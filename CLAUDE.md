@@ -198,6 +198,20 @@ The Artifacts feature provides rich preview of code outputs similar to Claude's 
   - Settings: theme switching, language switching
 - Keep console warnings/errors clean; lint via `npm run lint` before submitting.
 
+## Native Module Notes
+
+### electron-liquid-glass
+
+`electron-liquid-glass` 是含原生 Objective-C++ 代码的 npm 包，用于 macOS 26 Tahoe Liquid Glass 效果。使用时注意：
+
+1. **必须加入 Vite external**：在 `vite.config.ts` 的 `rollupOptions.external` 中添加 `'electron-liquid-glass'`，否则打包工具会内联该模块代码，导致 `node-gyp-build` 的 `__dirname` 解析到打包输出目录而非包目录，原生二进制加载失败（报错 `No native build was found`）。
+
+2. **安装后需重新编译**：每次 `npm install` 或更新 Electron 版本后，需运行以下命令为当前 Electron 版本重新编译原生模块：
+   ```bash
+   npx @electron/rebuild -f -o electron-liquid-glass
+   ```
+   注意用 `@electron/rebuild`（新版），不要用已废弃的 `electron-rebuild`（旧版在 Python 3.12+ 上因 `distutils` 缺失会报错）。
+
 ## Commit & Pull Request Guidelines
 
 - Recent history uses conventional prefixes like `feat:`, `refactor:`, and `chore:`; older commits include `feature:` and `Initial commit`.

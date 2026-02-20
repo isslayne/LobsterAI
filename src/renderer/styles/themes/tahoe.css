@@ -1,0 +1,40 @@
+[data-theme="tahoe"] {
+  /* Background layers */
+  --t-bg: #0F1117;
+  --t-sidebar: #161822;
+  --t-surface: #1C1E2C;
+  --t-surface-hover: #242830;
+  --t-surface-muted: #151820;
+  --t-surface-elevated: #232536;
+  --t-surface-inset: #0C0E14;
+
+  /* Borders */
+  --t-border: #2A2C40;
+  --t-border-elevated: #33354C;
+
+  /* Text */
+  --t-text: #EAEAF0;
+  --t-text-secondary: #8E90A6;
+  --t-text-tertiary: #5C5E76;
+
+  /* Accent */
+  --t-accent: #7C6EF6;
+  --t-accent-hover: #6B5DD8;
+  --t-accent-light: #9D92FA;
+  --t-accent-bg: rgba(124, 110, 246, 0.08);
+  --t-accent-border: rgba(124, 110, 246, 0.25);
+
+  /* Semantic */
+  --t-danger: #F06060;
+  --t-success: #28C840;
+  --t-warning: #FFBD2E;
+
+  /* Shadows */
+  --t-shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --t-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --t-shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --t-shadow-modal: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --t-shadow-popover: 0 4px 20px rgba(0, 0, 0, 0.5);
+
+  color-scheme: dark;
+}

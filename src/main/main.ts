@@ -26,6 +26,11 @@ import { initLogger, getLogFilePath } from './logger';
 app.name = APP_NAME;
 app.setName(APP_NAME);
 
+const isDev = process.env.NODE_ENV === 'development';
+if (isDev) {
+  app.commandLine.appendSwitch('remote-debugging-port', '9223');
+}
+
 const LEGACY_APP_NAMES = ['OctoBot', 'octobot'];
 const INVALID_FILE_NAME_PATTERN = /[<>:"/\\|?*\u0000-\u001F]/g;
 const MIN_MEMORY_USER_MEMORIES_MAX_ITEMS = 1;
@@ -284,7 +289,7 @@ const migrateLegacyUserData = (): void => {
 configureUserDataPath();
 initLogger();
 
-const isDev = process.env.NODE_ENV === 'development';
+// const isDev = process.env.NODE_ENV === 'development';
 const isLinux = process.platform === 'linux';
 const isMac = process.platform === 'darwin';
 const isWindows = process.platform === 'win32';
@@ -2005,6 +2010,7 @@ if (!gotTheLock) {
     mainWindow = new BrowserWindow({
       width: 1200,
       height: 800,
+      hasShadow: false,
       title: APP_NAME,
       icon: getAppIconPath(),
       ...(isMac
