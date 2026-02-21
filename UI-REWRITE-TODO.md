@@ -136,6 +136,11 @@
   - `hooks/useAppInit.ts:85-89` — subscribe 回调不触发 re-render
   - App.tsx 中有独立的 `forceLanguageRefresh` 处理，功能未受影响但架构不整洁
 
+- [ ] **session 崩溃后重试报 "No conversation found"（pre-existing bug，与 UI 重写无关）**
+  - 现象: Claude Code 子进程崩溃（OOM/SIGABRT）后，对同一 session 重试提交消息，报 `No conversation found with session ID: xxx`，session 永久卡死
+  - 根因: `coworkRunner.ts` `handleError()` 只更新 `status: error`，但未清除 `claudeSessionId`。下次重试时 runner 用残留 ID 作为 `resume` 参数，Claude Code 本地找不到该会话
+  - 修复: `src/main/libs/coworkRunner.ts` 约第 4422 行，改为 `this.store.updateSession(sessionId, { status: 'error', claudeSessionId: null })`
+
 ---
 
 ## Phase 6 待办（收尾 + 测试，尚未开始）
