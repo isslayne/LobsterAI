@@ -1,6 +1,4 @@
 import React, { useMemo } from 'react';
-import { useSelector } from 'react-redux';
-import { RootState } from '../../store';
 import type { CoworkSessionSummary } from '../../types/cowork';
 import { i18nService } from '../../services/i18n';
 import SessionItem from './SessionItem';
@@ -22,9 +20,6 @@ const SessionList: React.FC<SessionListProps> = ({
   onTogglePin,
   onRenameSession,
 }) => {
-  const unreadSessionIds = useSelector((state: RootState) => state.cowork.unreadSessionIds);
-  const unreadSet = useMemo(() => new Set(unreadSessionIds), [unreadSessionIds]);
-
   const sortedSessions = useMemo(() => {
     const byRecent = (a: CoworkSessionSummary, b: CoworkSessionSummary) => {
       if (b.updatedAt !== a.updatedAt) return b.updatedAt - a.updatedAt;
@@ -49,7 +44,6 @@ const SessionList: React.FC<SessionListProps> = ({
         <SessionItem
           key={session.id}
           session={session}
-          hasUnread={unreadSet.has(session.id)}
           isActive={session.id === currentSessionId}
           index={Math.min(index, 9)}
           onSelect={() => onSelectSession(session.id)}

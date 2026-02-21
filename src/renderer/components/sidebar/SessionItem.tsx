@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { CoworkSessionSummary, CoworkSessionStatus } from '../../types/cowork';
+import type { CoworkSessionSummary } from '../../types/cowork';
 import { i18nService } from '../../services/i18n';
 
 export interface SessionItemProps {
   session: CoworkSessionSummary;
-  hasUnread: boolean;
   isActive: boolean;
   index: number;
   onSelect: () => void;
@@ -14,12 +13,13 @@ export interface SessionItemProps {
   onRename: (title: string) => void;
 }
 
-const STATUS_KEYS: Record<CoworkSessionStatus, string> = {
-  idle: 'coworkStatusIdle',
-  running: 'coworkStatusRunning',
-  completed: 'coworkStatusCompleted',
-  error: 'coworkStatusError',
-};
+function getStatusMeta(session: CoworkSessionSummary): { label: string; className: string } | null {
+  if (session.status === 'running') return { label: i18nService.t('coworkStatusRunning'), className: 'text-accent' };
+  if (session.status === 'error') return { label: i18nService.t('coworkStatusError'), className: 'text-danger' };
+  if (session.pinned) return { label: i18nService.t('coworkStatusPinned'), className: 'text-accent-light' };
+  if (session.status === 'completed') return { label: i18nService.t('coworkStatusCompleted'), className: 'text-success' };
+  return null;
+}
 
 function formatRelativeTime(timestamp: number): { compact: string; full: string } {
   const diff = Date.now() - timestamp;
@@ -35,7 +35,7 @@ function formatRelativeTime(timestamp: number): { compact: string; full: string 
 }
 
 const SessionItem: React.FC<SessionItemProps> = ({
-  session, hasUnread, isActive, index, onSelect, onDelete, onTogglePin, onRename,
+  session, isActive, index, onSelect, onDelete, onTogglePin, onRename,
 }) => {
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [confirmDeleteExiting, setConfirmDeleteExiting] = useState(false);
@@ -161,8 +161,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
   }, [isRenaming]);
 
   const relativeTime = formatRelativeTime(session.updatedAt);
-  const showRunning = session.status === 'running';
-  const showUnread = !showRunning && hasUnread;
+  const statusMeta = getStatusMeta(session);
 
   const menuItems = useMemo(() => [
     {
@@ -205,13 +204,13 @@ const SessionItem: React.FC<SessionItemProps> = ({
     <div
       onClick={() => { if (isRenaming) return; closeMenu(); onSelect(); }}
       onMouseLeave={handleContainerMouseLeave}
-      className={`group relative flex items-center gap-2 rounded-lg h-[38px] px-2.5 cursor-pointer animate-list-item-in ${
+      className={`group relative flex items-start gap-2 rounded-lg h-[52px] px-2.5 py-[8px] cursor-pointer animate-list-item-in ${
         showMenu ? 'z-10' : ''
       } ${isActive ? 'bg-accent-bg' : 'hover:bg-surface-hover'}`}
       style={{ '--stagger': index } as React.CSSProperties}
     >
       {/* Icon */}
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${isActive ? 'text-accent' : 'text-content-tertiary'}`}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 mt-[4px] ${isActive ? 'text-accent' : 'text-content-tertiary'}`}>
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
       </svg>
 
@@ -224,20 +223,23 @@ const SessionItem: React.FC<SessionItemProps> = ({
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => { if (e.key === 'Enter') handleRenameSave(e); if (e.key === 'Escape') handleRenameCancel(e); }}
           onBlur={handleRenameBlur}
-          className="flex-1 min-w-0 rounded-md border border-accent bg-base px-1.5 py-0.5 text-[13px] font-medium text-content focus:outline-none focus:ring-1 focus:ring-accent"
+          className="flex-1 min-w-0 rounded-md border border-accent bg-base px-1.5 py-0.5 text-[12px] font-medium text-content focus:outline-none focus:ring-1 focus:ring-accent"
         />
       ) : (
-        <span
-          className={`flex-1 min-w-0 truncate text-[13px] ${isActive ? 'font-medium text-content' : 'text-content-secondary'}`}
-          title={`${session.title} · ${relativeTime.full} · ${i18nService.t(STATUS_KEYS[session.status])}`}
-        >
-          {session.title}
-        </span>
-      )}
-
-      {/* Status indicators */}
-      {(showRunning || showUnread) && (
-        <span className={`w-2 h-2 rounded-full bg-accent shrink-0 ${showRunning ? 'animate-pulse' : ''}`} />
+        <div className="flex-1 min-w-0 flex flex-col gap-[3px]">
+          <span className={`truncate text-[12px] ${isActive ? 'font-medium text-content' : 'text-content-secondary'}`}>
+            {session.title}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-content-tertiary">{relativeTime.full}</span>
+            {statusMeta && (
+              <>
+                <span className="w-[3px] h-[3px] rounded-full bg-content-tertiary shrink-0" />
+                <span className={`text-[10px] font-medium ${statusMeta.className}`}>{statusMeta.label}</span>
+              </>
+            )}
+          </div>
+        </div>
       )}
 
       {/* More button — pin icon for pinned sessions, ... on hover */}
@@ -245,7 +247,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
         ref={actionButtonRef}
         onClick={openMenu}
         onMouseEnter={handleActionButtonMouseEnter}
-        className={`relative shrink-0 w-6 h-6 flex items-center justify-center rounded ${
+        className={`relative shrink-0 w-6 h-6 flex items-center justify-center rounded self-center ${
           isRenaming
             ? 'hidden'
             : session.pinned
