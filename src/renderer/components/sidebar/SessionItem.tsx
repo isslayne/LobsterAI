@@ -39,7 +39,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(session.title);
-  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const actionButtonRef = useRef<HTMLButtonElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
@@ -52,26 +52,27 @@ const SessionItem: React.FC<SessionItemProps> = ({
     }
   }, [isRenaming, session.title]);
 
-  const calculateMenuPosition = (height: number) => {
-    const rect = actionButtonRef.current?.getBoundingClientRect();
-    if (!rect) return null;
-    const menuWidth = 160;
-    const padding = 8;
-    const x = Math.min(Math.max(padding, rect.right - menuWidth), window.innerWidth - menuWidth - padding);
-    const y = Math.min(rect.bottom + 4, window.innerHeight - height - padding);
-    return { x, y };
-  };
-
   const openMenu = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (isRenaming) return;
-    if (menuPosition) { closeMenu(); return; }
-    const position = calculateMenuPosition(120);
-    if (position) setMenuPosition(position);
+    if (showMenu) { setShowMenu(false); setShowConfirmDelete(false); return; }
+    setShowMenu(true);
     setShowConfirmDelete(false);
   };
 
-  const closeMenu = () => { setMenuPosition(null); setShowConfirmDelete(false); };
+  const handleActionButtonMouseEnter = () => {
+    if (isRenaming || showMenu) return;
+    setShowMenu(true);
+    setShowConfirmDelete(false);
+  };
+
+  const handleContainerMouseLeave = (e: React.MouseEvent) => {
+    const relatedTarget = e.relatedTarget as Node;
+    if (menuRef.current?.contains(relatedTarget)) return;
+    closeMenu();
+  };
+
+  const closeMenu = () => { setShowMenu(false); setShowConfirmDelete(false); };
 
   const handleTogglePin = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -84,7 +85,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
     ignoreNextBlurRef.current = false;
     setIsRenaming(true);
     setRenameValue(session.title);
-    setMenuPosition(null);
+    setShowMenu(false);
   };
 
   const handleRenameSave = (e?: React.SyntheticEvent) => {
@@ -110,40 +111,27 @@ const SessionItem: React.FC<SessionItemProps> = ({
   const handleDeleteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     setShowConfirmDelete(true);
-    setMenuPosition(null);
+    setShowMenu(false);
   };
 
   const handleConfirmDelete = () => { onDelete(); setShowConfirmDelete(false); };
   const handleCancelDelete = (e?: React.MouseEvent) => { e?.stopPropagation(); setShowConfirmDelete(false); };
 
-  // Close menu on outside click / escape / scroll
+  // Close menu on outside click / escape
   useEffect(() => {
-    if (!menuPosition) return;
+    if (!showMenu) return;
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
       if (!menuRef.current?.contains(target) && !actionButtonRef.current?.contains(target)) closeMenu();
     };
     const handleEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') closeMenu(); };
-    const handleScroll = () => closeMenu();
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleEscape);
-    window.addEventListener('scroll', handleScroll, true);
-    window.addEventListener('resize', handleScroll);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
-      window.removeEventListener('scroll', handleScroll, true);
-      window.removeEventListener('resize', handleScroll);
     };
-  }, [menuPosition]);
-
-  // Recalculate menu position on confirm toggle
-  useEffect(() => {
-    if (!menuPosition) return;
-    const menuHeight = showConfirmDelete ? 112 : 120;
-    const position = calculateMenuPosition(menuHeight);
-    if (position && (position.x !== menuPosition.x || position.y !== menuPosition.y)) setMenuPosition(position);
-  }, [menuPosition, showConfirmDelete]);
+  }, [showMenu]);
 
   // Focus rename input
   useEffect(() => {
@@ -156,17 +144,49 @@ const SessionItem: React.FC<SessionItemProps> = ({
   const showUnread = !showRunning && hasUnread;
 
   const menuItems = useMemo(() => [
-    { key: 'pin', label: session.pinned ? i18nService.t('coworkUnpinSession') : i18nService.t('coworkPinSession'), onClick: handleTogglePin },
-    { key: 'rename', label: i18nService.t('renameConversation'), onClick: handleRenameClick },
-    { key: 'delete', label: i18nService.t('deleteSession'), onClick: handleDeleteClick, danger: true },
+    {
+      key: 'pin',
+      label: session.pinned ? i18nService.t('coworkUnpinSession') : i18nService.t('coworkPinSession'),
+      onClick: handleTogglePin,
+      icon: (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="shrink-0 text-content-secondary">
+          <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6h2v-6h5v-2l-2-2z" />
+        </svg>
+      ),
+    },
+    {
+      key: 'rename',
+      label: i18nService.t('renameConversation'),
+      onClick: handleRenameClick,
+      icon: (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-content-secondary">
+          <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+          <path d="m15 5 4 4"/>
+        </svg>
+      ),
+    },
+    {
+      key: 'delete',
+      label: i18nService.t('deleteSession'),
+      onClick: handleDeleteClick,
+      danger: true,
+      icon: (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+          <line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>
+        </svg>
+      ),
+    },
   ], [session.pinned]);
 
   return (
     <div
       onClick={() => { if (isRenaming) return; closeMenu(); onSelect(); }}
+      onMouseLeave={handleContainerMouseLeave}
       className={`group relative flex items-center gap-2 rounded-lg h-[38px] px-2.5 cursor-pointer animate-list-item-in ${
-        isActive ? 'bg-accent-bg' : 'hover:bg-surface-hover'
-      }`}
+        showMenu ? 'z-10' : ''
+      } ${isActive ? 'bg-accent-bg' : 'hover:bg-surface-hover'}`}
       style={{ '--stagger': index } as React.CSSProperties}
     >
       {/* Icon */}
@@ -199,25 +219,41 @@ const SessionItem: React.FC<SessionItemProps> = ({
         <span className={`w-2 h-2 rounded-full bg-accent shrink-0 ${showRunning ? 'animate-pulse' : ''}`} />
       )}
 
-      {/* More button (hover) */}
+      {/* More button — pin icon for pinned sessions, ... on hover */}
       <button
         ref={actionButtonRef}
         onClick={openMenu}
-        className={`shrink-0 w-6 h-6 flex items-center justify-center rounded text-content-tertiary hover:text-content-secondary ${
-          isRenaming ? 'hidden' : session.pinned ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+        onMouseEnter={handleActionButtonMouseEnter}
+        className={`relative shrink-0 w-6 h-6 flex items-center justify-center rounded ${
+          isRenaming
+            ? 'hidden'
+            : session.pinned
+              ? 'opacity-100 hover:bg-surface-hover'
+              : 'opacity-0 group-hover:opacity-100 text-content-tertiary hover:text-content-secondary'
         }`}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" />
-        </svg>
+        {/* Pin icon: visible when pinned, fades out on group-hover */}
+        {session.pinned && (
+          <span className="absolute inset-0 flex items-center justify-center text-accent group-hover:opacity-0 pointer-events-none">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5v6h2v-6h5v-2l-2-2z" />
+            </svg>
+          </span>
+        )}
+        {/* ... icon: always visible on hover */}
+        <span className={`flex items-center justify-center text-content-tertiary ${session.pinned ? 'opacity-0 group-hover:opacity-100' : ''}`}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" />
+          </svg>
+        </span>
       </button>
 
-      {/* Context menu */}
-      {menuPosition && (
+      {/* Context menu — absolute positioned relative to session item */}
+      {showMenu && (
         <div
           ref={menuRef}
-          className="fixed z-50 w-40 rounded-lg border border-border-elevated bg-surface-elevated shadow-popover overflow-hidden animate-popover-in"
-          style={{ top: menuPosition.y, left: menuPosition.x }}
+          onMouseLeave={closeMenu}
+          className="absolute z-50 right-0 top-full w-40 rounded-lg border border-border-elevated bg-surface-elevated shadow-popover overflow-hidden animate-popover-in"
           role="menu"
         >
           {menuItems.map((item) => (
@@ -227,10 +263,11 @@ const SessionItem: React.FC<SessionItemProps> = ({
                 type="button"
                 onClick={item.onClick}
                 className={`w-full flex items-center gap-2 px-2.5 h-[34px] text-[13px] rounded-md mx-0.5 ${
-                  item.danger ? 'text-danger hover:bg-danger/10' : 'text-content hover:bg-accent-bg'
+                  item.danger ? 'text-danger hover:bg-danger-bg' : 'text-content hover:bg-accent-bg'
                 }`}
                 style={{ width: 'calc(100% - 4px)' }}
               >
+                {item.icon}
                 {item.label}
               </button>
             </React.Fragment>
@@ -240,7 +277,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
 
       {/* Delete confirmation modal */}
       {showConfirmDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={handleCancelDelete}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80" onClick={handleCancelDelete}>
           <div className="w-full max-w-sm mx-4 bg-surface-elevated rounded-2xl shadow-modal overflow-hidden animate-modal-in" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-3 px-5 py-4">
               <div className="p-2 rounded-full bg-danger/10">

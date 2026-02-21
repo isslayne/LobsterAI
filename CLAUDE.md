@@ -186,6 +186,7 @@ The Artifacts feature provides rich preview of code outputs similar to Claude's 
 - Match existing formatting: 2-space indentation, single quotes, and semicolons.
 - Naming: `PascalCase` for components (e.g., `Chat.tsx`), `camelCase` for functions/vars, and `*Slice.ts` for Redux slices.
 - Tailwind CSS is the primary styling approach; prefer utility classes over bespoke CSS.
+- **Tailwind 颜色透明度规范**：Tailwind v3 的 opacity modifier（`bg-color/10`）对 CSS 变量十六进制值无效。例如 `--t-danger: #F06060`，使用 `bg-danger/10` 会生成无效 CSS `rgb(var(--t-danger) / 0.1)` → 背景色不生效。**正确做法**：为透明变体单独定义预计算的 `rgba()` 变量（如 `--t-danger-bg: rgba(240, 96, 96, 0.1)`），并在 `tailwind.config.js` 中映射为独立 token（如 `danger: { DEFAULT: 'var(--t-danger)', bg: 'var(--t-danger-bg)' }`），与 `accent-bg`、`surface-hover` 等的模式保持一致。
 
 ## Testing Guidelines
 

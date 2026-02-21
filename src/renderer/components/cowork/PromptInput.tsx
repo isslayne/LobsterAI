@@ -71,11 +71,16 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
   const [attachments, setAttachments] = useState<CoworkAttachment[]>([]);
   const [showFolderRequiredWarning, setShowFolderRequiredWarning] = useState(false);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [showSkillPopover, setShowSkillPopover] = useState(false);
+  const [skillSearch, setSkillSearch] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const skillPopoverRef = useRef<HTMLDivElement>(null);
+  const skillButtonRef = useRef<HTMLButtonElement>(null);
   const dragDepthRef = useRef(0);
 
   const activeSkillIds = useSelector((state: RootState) => state.skill.activeSkillIds);
   const skills = useSelector((state: RootState) => state.skill.skills);
+  const selectedModel = useSelector((state: RootState) => state.model.selectedModel);
 
   const isLarge = size === 'large';
   const minHeight = isLarge ? 60 : 24;
@@ -243,8 +248,20 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
     } catch (error) { console.error('Failed to select directory:', error); }
   }, [onWorkingDirectoryChange]);
 
+  useEffect(() => {
+    if (!showSkillPopover) return;
+    const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowSkillPopover(false); };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [showSkillPopover]);
+
+  const filteredSkills = skills.filter(s => s.enabled && (!skillSearch.trim() || s.name.toLowerCase().includes(skillSearch.trim().toLowerCase())));
+
+  const handleToggleSkill = (skillId: string) => {
+    dispatch({ type: 'skill/toggleActiveSkill', payload: skillId });
+  };
+
   const canSubmit = !disabled && (!!value.trim() || attachments.length > 0);
-  void onManageSkills; // Phase 5 skills popover
 
   return (
     <div className="relative">
@@ -266,7 +283,7 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
       )}
 
       <div
-        className={`relative rounded-2xl border bg-surface shadow-card focus-within:shadow-elevated focus-within:ring-1 focus-within:ring-accent/40 focus-within:border-accent ${isDraggingFiles ? 'ring-2 ring-accent/50 border-accent/60' : 'border-border'}`}
+        className={`relative rounded-2xl border bg-surface shadow-card focus-within:shadow-elevated focus-within:ring-1 focus-within:ring-accent-border focus-within:border-accent-border ${isDraggingFiles ? 'ring-2 ring-accent/50 border-accent/60' : 'border-border'}`}
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -287,32 +304,101 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
           placeholder={placeholder}
           disabled={disabled}
           rows={isLarge ? 2 : 1}
-          className={`w-full resize-none bg-transparent px-4 text-content placeholder-content-tertiary focus:outline-none ${isLarge ? 'pt-3 pb-2 text-[15px] leading-6' : 'py-3 text-sm leading-relaxed'}`}
+          className={`w-full resize-none bg-transparent px-4 text-content placeholder-content-tertiary focus:outline-none ${isLarge ? 'pt-[14px] pb-[10px] text-sm leading-6' : 'py-3 text-sm leading-relaxed'}`}
           style={{ minHeight: `${minHeight}px`, maxHeight: `${maxHeight}px` }}
         />
 
-        {/* Bottom toolbar */}
-        <div className="flex items-center justify-between px-4 pb-2 pt-1">
-          <div className="flex items-center gap-1.5">
+        {/* Bottom toolbar — matches design: left(attach+skill+folder) right(model+send) */}
+        <div className="flex items-center justify-between px-4 pb-[10px] pt-1">
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={handleAddFile} disabled={disabled || isStreaming} className="w-8 h-8 flex items-center justify-center rounded-lg text-content-tertiary hover:text-content-secondary hover:bg-surface-hover" title={i18nService.t('coworkAddFile')}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
+            </button>
+            <div
+              className="relative"
+              onMouseEnter={() => { if (!showSkillPopover) { setShowSkillPopover(true); setSkillSearch(''); } }}
+              onMouseLeave={() => setShowSkillPopover(false)}
+            >
+              <button ref={skillButtonRef} type="button" onClick={() => setShowSkillPopover(prev => { if (!prev) setSkillSearch(''); return !prev; })} className={`flex items-center gap-1 h-7 px-2 rounded-md text-[11px] text-content-secondary hover:bg-surface-hover ${showSkillPopover ? 'bg-surface-hover' : 'bg-surface'}`}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-content-tertiary"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.315 8.685a.98.98 0 0 1 .836-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61A2.404 2.404 0 0 1 12 2c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.969a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" /></svg>
+                {i18nService.t('skills') || '技能'}
+              </button>
+              {showSkillPopover && (
+                <div className="absolute bottom-full left-0 z-50 pb-2">
+                <div ref={skillPopoverRef} className="w-[220px] rounded-xl border border-border-elevated bg-surface-elevated shadow-popover animate-popover-in" style={{ boxShadow: '0 -4px 20px rgba(0,0,0,0.5)' }}>
+                  <div className="p-1.5">
+                    <div className="px-2.5 h-[30px] flex items-center">
+                      <span className="text-[11px] font-semibold text-content-tertiary">{i18nService.t('skillList') || '技能列表'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 h-8 px-2.5 rounded-md bg-surface-inset border border-border mb-1">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-content-tertiary shrink-0"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                      <input
+                        value={skillSearch}
+                        onChange={(e) => setSkillSearch(e.target.value)}
+                        placeholder={i18nService.t('searchSkills') || '搜索技能...'}
+                        className="flex-1 bg-transparent text-xs text-content placeholder-content-tertiary focus:outline-none"
+                        autoFocus
+                      />
+                    </div>
+                    <div className="max-h-[240px] overflow-y-auto space-y-0.5">
+                      {filteredSkills.map((skill) => {
+                        const isActive = activeSkillIds.includes(skill.id);
+                        return (
+                          <button
+                            key={skill.id}
+                            type="button"
+                            onClick={() => handleToggleSkill(skill.id)}
+                            className={`w-full flex items-center gap-2.5 h-9 px-2.5 rounded-md text-[13px] ${isActive ? 'bg-accent-bg text-content' : 'text-content hover:bg-surface-hover'}`}
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={isActive ? 'text-accent-light' : 'text-content-secondary'}>
+                              <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.315 8.685a.98.98 0 0 1 .836-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61A2.404 2.404 0 0 1 12 2c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.969a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" />
+                            </svg>
+                            <span className="truncate">{skill.name}</span>
+                          </button>
+                        );
+                      })}
+                      {filteredSkills.length === 0 && (
+                        <div className="py-4 text-center text-xs text-content-tertiary">{i18nService.t('noSkills') || '暂无技能'}</div>
+                      )}
+                    </div>
+                    <div className="h-px bg-border-elevated my-1" />
+                    {onManageSkills && (
+                      <button type="button" onClick={() => { setShowSkillPopover(false); onManageSkills(); }} className="w-full flex items-center gap-2 h-[34px] px-2.5 rounded-md text-[13px] text-content-secondary hover:bg-surface-hover">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-content-secondary"><circle cx="12" cy="12" r="3" /><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /></svg>
+                        <span className="flex-1 text-left">{i18nService.t('manageSkills') || '管理技能'}</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-content-tertiary"><polyline points="9 18 15 12 9 6" /></svg>
+                      </button>
+                    )}
+                  </div>
+                </div>
+                </div>
+              )}
+            </div>
             {showFolderSelector && (
-              <button type="button" onClick={handleSelectFolder} className="flex items-center gap-1.5 px-2 py-1 rounded-lg text-content-tertiary hover:text-content-secondary hover:bg-surface-hover text-xs">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z" /></svg>
-                <span className="max-w-[150px] truncate">{workingDirectory ? getCompactFolderName(workingDirectory, 30) : i18nService.t('noFolderSelected')}</span>
+              <button type="button" onClick={handleSelectFolder} className="flex items-center gap-1 h-7 px-2 rounded-md bg-surface text-[11px] text-content-secondary hover:bg-surface-hover">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-content-tertiary"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" /></svg>
+                <span className="max-w-[150px] truncate">{workingDirectory ? getCompactFolderName(workingDirectory, 20) : i18nService.t('noFolderSelected')}</span>
               </button>
             )}
-            <button type="button" onClick={handleAddFile} disabled={disabled || isStreaming} className="p-1.5 rounded-lg text-content-tertiary hover:text-content-secondary hover:bg-surface-hover" title={i18nService.t('coworkAddFile')}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
-            </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            {selectedModel && (
+              <button type="button" className="flex items-center gap-1 h-7 px-2 rounded-md bg-surface text-[11px] text-content-secondary hover:bg-surface-hover">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
+                  <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+                </svg>
+                <span className="max-w-[100px] truncate font-medium">{selectedModel.name}</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-content-tertiary"><polyline points="6 9 12 15 18 9" /></svg>
+              </button>
+            )}
             {isStreaming ? (
-              <button type="button" onClick={onStop} className="p-2 rounded-xl bg-danger hover:bg-danger/90 text-white shadow-subtle active:scale-95" aria-label="Stop">
+              <button type="button" onClick={onStop} className="w-8 h-8 flex items-center justify-center rounded-lg bg-danger hover:bg-danger/90 text-white active:scale-95" aria-label="Stop">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1" /></svg>
               </button>
             ) : (
-              <button type="button" onClick={handleSubmit} disabled={!canSubmit} className="p-2 rounded-xl bg-accent hover:bg-accent-hover text-white shadow-subtle active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed" aria-label="Send">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" /></svg>
+              <button type="button" onClick={handleSubmit} disabled={!canSubmit} className="w-8 h-8 flex items-center justify-center rounded-lg bg-accent-bg-hover hover:bg-accent-bg-strong active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed" aria-label="Send">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent-light"><line x1="12" y1="19" x2="12" y2="5" /><polyline points="5 12 12 5 19 12" /></svg>
               </button>
             )}
           </div>

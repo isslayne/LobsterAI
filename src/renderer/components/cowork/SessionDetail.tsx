@@ -14,6 +14,7 @@ import {
   type ConversationTurn, type ToolGroupItem,
 } from './messageUtils';
 import { getCompactFolderName } from '../../utils/path';
+import { resolveLocalFilePath, mapSandboxGuestPathsInText } from './sandboxPaths';
 
 const AUTO_SCROLL_THRESHOLD = 120;
 
@@ -212,9 +213,43 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
   const [shouldAutoScroll, setShouldAutoScroll] = useState(true);
   const isMac = window.electron.platform === 'darwin';
 
+  // Header menu state
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const [showConfirmDelete, setShowConfirmDelete] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+  const renameInputRef = useRef<HTMLInputElement>(null);
+  const ignoreNextBlurRef = useRef(false);
+
   void onManageSkills; void updateBadge;
 
   useEffect(() => { setShouldAutoScroll(true); }, [currentSession?.id]);
+
+  useEffect(() => {
+    if (!isRenaming && currentSession) {
+      setRenameValue(currentSession.title);
+      ignoreNextBlurRef.current = false;
+    }
+  }, [isRenaming, currentSession?.title]);
+
+  useEffect(() => {
+    if (!isRenaming) return;
+    requestAnimationFrame(() => { renameInputRef.current?.focus(); renameInputRef.current?.select(); });
+  }, [isRenaming]);
+
+  // Close menu on outside click/escape
+  useEffect(() => {
+    if (!menuPosition) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (!menuRef.current?.contains(e.target as Node) && !menuButtonRef.current?.contains(e.target as Node)) closeMenu();
+    };
+    const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') closeMenu(); };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => { document.removeEventListener('mousedown', handleClickOutside); document.removeEventListener('keydown', handleEscape); };
+  }, [menuPosition]);
 
   const handleScroll = useCallback(() => {
     const el = scrollRef.current;
@@ -233,10 +268,99 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
     try { await window.electron.shell.openPath(currentSession.cwd); } catch (e) { console.error('Failed to open folder:', e); }
   }, [currentSession?.cwd]);
 
+  const openMenu = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (menuPosition) { closeMenu(); return; }
+    const rect = menuButtonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const x = Math.min(rect.right - 180, window.innerWidth - 188);
+    const y = rect.bottom + 4;
+    setMenuPosition({ x, y });
+    setShowConfirmDelete(false);
+  };
+
+  const closeMenu = () => { setMenuPosition(null); setShowConfirmDelete(false); };
+
+  const handleRenameClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!currentSession) return;
+    ignoreNextBlurRef.current = false;
+    setIsRenaming(true);
+    setRenameValue(currentSession.title);
+    setMenuPosition(null);
+  };
+
+  const handleRenameSave = async (e?: React.SyntheticEvent) => {
+    e?.stopPropagation();
+    if (!currentSession) return;
+    ignoreNextBlurRef.current = true;
+    const next = renameValue.trim();
+    if (next && next !== currentSession.title) await coworkService.renameSession(currentSession.id, next);
+    setIsRenaming(false);
+  };
+
+  const handleRenameCancel = (e?: React.SyntheticEvent) => {
+    e?.stopPropagation();
+    ignoreNextBlurRef.current = true;
+    if (currentSession) setRenameValue(currentSession.title);
+    setIsRenaming(false);
+  };
+
+  const handleRenameBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    if (ignoreNextBlurRef.current) { ignoreNextBlurRef.current = false; return; }
+    handleRenameSave(e);
+  };
+
+  const handleTogglePin = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!currentSession) return;
+    await coworkService.setSessionPinned(currentSession.id, !currentSession.pinned);
+    closeMenu();
+  };
+
+  const handleDeleteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setShowConfirmDelete(true);
+    setMenuPosition(null);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!currentSession) return;
+    await coworkService.deleteSession(currentSession.id);
+    setShowConfirmDelete(false);
+    onNavigateHome?.();
+  };
+
+  const handleExportImage = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    closeMenu();
+    if (!currentSession) return;
+    try {
+      const rect = scrollRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const captureRect = { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) };
+      await coworkService.exportSessionResultImage({ rect: captureRect });
+      window.dispatchEvent(new CustomEvent('app:showToast', { detail: i18nService.t('coworkExportImageSuccess') }));
+    } catch (err) {
+      console.error('Failed to export session image:', err);
+      window.dispatchEvent(new CustomEvent('app:showToast', { detail: i18nService.t('coworkExportImageFailed') }));
+    }
+  };
+
+  const handleResolveFilePath = useCallback((href: string, text: string) => {
+    return resolveLocalFilePath(href, text, currentSession?.cwd, currentSession?.executionMode);
+  }, [currentSession?.cwd, currentSession?.executionMode]);
+
+  const mapDisplayText = useCallback((value: string): string => {
+    if (currentSession?.executionMode !== 'sandbox') return value;
+    return mapSandboxGuestPathsInText(value, currentSession?.cwd);
+  }, [currentSession?.cwd, currentSession?.executionMode]);
+
   if (!currentSession) return null;
 
   const displayItems = buildDisplayItems(currentSession.messages);
   const turns = buildConversationTurns(displayItems);
+  void handleResolveFilePath; void mapDisplayText;
 
   return (
     <div className="flex-1 flex flex-col bg-base h-full">
@@ -253,12 +377,29 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
               </button>
             </div>
           )}
-          <h1 className="text-sm font-medium text-content truncate max-w-[360px]">
-            {currentSession.title || i18nService.t('coworkNewSession')}
-          </h1>
+          {isRenaming ? (
+            <input
+              ref={renameInputRef}
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleRenameSave(e); if (e.key === 'Escape') handleRenameCancel(e); }}
+              onBlur={handleRenameBlur}
+              className="non-draggable min-w-0 max-w-[300px] rounded-lg border border-accent bg-base px-2 py-1 text-sm font-medium text-content focus:outline-none focus:ring-1 focus:ring-accent"
+            />
+          ) : (
+            <h1 className="text-sm font-medium text-content truncate max-w-[360px]">
+              {currentSession.title || i18nService.t('coworkNewSession')}
+            </h1>
+          )}
           {currentSession.executionMode === 'sandbox' && (
             <span className="inline-flex items-center rounded-full bg-success/10 text-success border border-success/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
               {i18nService.t('coworkSandboxBadge')}
+            </span>
+          )}
+          {currentSession.executionMode === 'local' && (
+            <span className="inline-flex items-center rounded-full bg-warning/10 text-warning border border-warning/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
+              {i18nService.t('coworkLocalBadge')}
             </span>
           )}
         </div>
@@ -267,11 +408,55 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z" /></svg>
             <span className="max-w-[120px] truncate text-xs">{currentSession.cwd ? getCompactFolderName(currentSession.cwd, 20) : ''}</span>
           </button>
-          <button type="button" onClick={() => { if (onNavigateHome) { coworkService.deleteSession(currentSession.id); onNavigateHome(); } }} className="p-1.5 rounded-lg text-content-secondary hover:bg-surface-hover">
+          <button ref={menuButtonRef} type="button" onClick={openMenu} className="p-1.5 rounded-lg text-content-secondary hover:bg-surface-hover">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg>
           </button>
         </div>
       </div>
+
+      {/* Floating context menu */}
+      {menuPosition && (
+        <div ref={menuRef} className="fixed z-50 w-[180px] rounded-lg border border-border-elevated bg-surface-elevated shadow-popover overflow-hidden animate-popover-in" style={{ top: menuPosition.y, left: menuPosition.x }} role="menu">
+          <button type="button" onClick={handleRenameClick} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-content hover:bg-accent-bg">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+            {i18nService.t('renameConversation')}
+          </button>
+          <button type="button" onClick={handleTogglePin} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-content hover:bg-accent-bg">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 17v5" /><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 1-1V4a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1 1 1 0 0 1 1 1z" /></svg>
+            {currentSession.pinned ? i18nService.t('coworkUnpinSession') : i18nService.t('coworkPinSession')}
+          </button>
+          <button type="button" onClick={handleExportImage} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-content hover:bg-accent-bg">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" /></svg>
+            {i18nService.t('coworkShareSession')}
+          </button>
+          <div className="h-px bg-border-elevated mx-1" />
+          <button type="button" onClick={handleDeleteClick} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-danger/10">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /></svg>
+            {i18nService.t('deleteSession')}
+          </button>
+        </div>
+      )}
+
+      {/* Delete confirmation modal */}
+      {showConfirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowConfirmDelete(false)}>
+          <div className="w-full max-w-sm mx-4 bg-surface-elevated rounded-2xl shadow-modal overflow-hidden animate-modal-in" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-3 px-5 py-4">
+              <div className="p-2 rounded-full bg-danger/10">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-danger">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+              </div>
+              <h2 className="text-base font-semibold text-content">{i18nService.t('deleteTaskConfirmTitle')}</h2>
+            </div>
+            <div className="px-5 pb-4"><p className="text-sm text-content-secondary">{i18nService.t('deleteTaskConfirmMessage')}</p></div>
+            <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-border">
+              <button type="button" onClick={() => setShowConfirmDelete(false)} className="px-4 py-2 text-sm font-medium rounded-lg text-content-secondary hover:bg-surface-hover">{i18nService.t('cancel')}</button>
+              <button type="button" onClick={handleConfirmDelete} className="px-4 py-2 text-sm font-medium rounded-lg bg-danger hover:bg-danger/90 text-white">{i18nService.t('deleteSession')}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Messages */}
       <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto min-h-0 pt-3">

@@ -27,9 +27,14 @@ module.exports = {
           hover: 'var(--t-accent-hover)',
           light: 'var(--t-accent-light)',
           bg: 'var(--t-accent-bg)',
+          'bg-hover': 'var(--t-accent-bg-hover)',
+          'bg-strong': 'var(--t-accent-bg-strong)',
           border: 'var(--t-accent-border)',
         },
-        danger: 'var(--t-danger)',
+        danger: {
+          DEFAULT: 'var(--t-danger)',
+          bg: 'var(--t-danger-bg)',
+        },
         success: 'var(--t-success)',
         warning: 'var(--t-warning)',
       },
@@ -95,7 +100,7 @@ module.exports = {
         },
         'list-item-in': {
           from: { opacity: '0', transform: 'translateY(8px)' },
-          to: { opacity: '1', transform: 'translateY(0)' },
+          to: { opacity: '1' },
         },
         'shimmer': {
           '0%': { transform: 'translateX(-100%)' },

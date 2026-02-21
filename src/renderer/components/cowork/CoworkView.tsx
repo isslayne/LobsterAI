@@ -236,9 +236,7 @@ const CoworkView: React.FC<CoworkViewProps> = ({
     return () => window.removeEventListener('cowork:shortcut:new-session', handleNewSession);
   }, [dispatch]);
 
-  // Suppress unused var warnings for Phase 5 integration
-  void selectedAction; void handleActionSelect; void handleQuickActionPromptSelect;
-  void isMac; void isSidebarCollapsed; void onToggleSidebar; void onNewChat; void updateBadge;
+  void isMac; void updateBadge;
 
   if (!isInitialized) {
     return (
@@ -268,13 +266,13 @@ const CoworkView: React.FC<CoworkViewProps> = ({
       {/* Welcome content */}
       <div className="flex-1 flex items-center justify-center overflow-y-auto">
         <div className="w-full max-w-[960px] px-4 py-16 space-y-12">
-          <div className="text-center space-y-5">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-accent flex items-center justify-center">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          <div className="text-center space-y-4">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-accent flex items-center justify-center">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1C1E2C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" />
               </svg>
             </div>
-            <h2 className="text-2xl font-bold text-content">{i18nService.t('coworkWelcome')}</h2>
+            <h2 className="text-[30px] font-bold tracking-tight text-content">{i18nService.t('coworkWelcome')}</h2>
             <p className="text-sm text-content-secondary max-w-md mx-auto">{i18nService.t('coworkDescription')}</p>
           </div>
 
@@ -295,17 +293,52 @@ const CoworkView: React.FC<CoworkViewProps> = ({
             />
           </div>
 
-          {/* Quick actions placeholder - will be implemented in Phase 5 */}
-          <div className="flex flex-wrap gap-3 justify-center">
-            {quickActions.slice(0, 4).map((action) => (
-              <button
-                key={action.id}
-                onClick={() => handleActionSelect(action.id)}
-                className="px-4 py-2 rounded-xl border border-border text-sm text-content-secondary hover:text-content hover:bg-surface-hover hover:border-accent-border"
-              >
-                {action.label}
-              </button>
-            ))}
+          {/* Quick actions */}
+          <div className="space-y-4">
+            {selectedAction ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-medium text-content">{selectedAction.label}</h3>
+                  <button onClick={() => dispatch(clearSelection())} className="text-xs text-content-tertiary hover:text-content-secondary">
+                    {i18nService.t('back') || '返回'}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {selectedAction.prompts.map((prompt) => (
+                    <button
+                      key={prompt.id}
+                      onClick={() => handleQuickActionPromptSelect(prompt.prompt)}
+                      className="text-left px-4 py-3 rounded-xl border border-border bg-surface hover:bg-surface-hover hover:border-accent-border"
+                    >
+                      <div className="text-sm font-medium text-content">{prompt.label}</div>
+                      {prompt.description && <div className="text-xs text-content-secondary mt-1">{prompt.description}</div>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-3 justify-center">
+                {quickActions.slice(0, 4).map((action, idx) => {
+                  const iconMap: Record<number, { icon: React.ReactNode; color: string }> = {
+                    0: { color: '#F59E0B', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></svg> },
+                    1: { color: '#8B5CF6', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg> },
+                    2: { color: '#10B981', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z" /><path d="M6 12v5c3 3 6 3 6 3s3 0 6-3v-5" /></svg> },
+                    3: { color: '#7C6EF6', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7C6EF6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></svg> },
+                  };
+                  const meta = iconMap[idx] || { color: '#8E90A6', icon: null };
+                  return (
+                    <button
+                      key={action.id}
+                      onClick={() => handleActionSelect(action.id)}
+                      className="flex items-center gap-2 h-10 px-4 rounded-[20px] bg-surface border border-border text-[13px] font-medium text-content-secondary hover:bg-surface-hover hover:border-accent-border"
+                    >
+                      {meta.icon}
+                      {action.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
