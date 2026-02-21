@@ -308,6 +308,37 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
           style={{ minHeight: `${minHeight}px`, maxHeight: `${maxHeight}px` }}
         />
 
+        {/* Selected Skills chips */}
+        {activeSkillIds.length > 0 && (
+          <div className="flex items-center gap-1.5 flex-wrap px-4 pb-2">
+            {activeSkillIds.map(id => {
+              const skill = skills.find(s => s.id === id);
+              if (!skill) return null;
+              return (
+                <div
+                  key={id}
+                  className="inline-flex items-center gap-1 h-6 pl-2 rounded-[5px] border"
+                  style={{ paddingRight: 5, background: 'rgba(124, 110, 246, 0.06)', borderColor: 'rgba(124, 110, 246, 0.19)' }}
+                >
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-accent-light">
+                    <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.315 8.685a.98.98 0 0 1 .836-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61A2.404 2.404 0 0 1 12 2c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.969a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" />
+                  </svg>
+                  <span className="text-[10px] font-medium" style={{ color: '#C4BFFA' }}>{skill.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSkill(id)}
+                    className="w-4 h-4 flex items-center justify-center rounded text-content-secondary hover:bg-surface-hover"
+                  >
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {/* Bottom toolbar — matches design: left(attach+skill+folder) right(model+send) */}
         <div className="flex items-center justify-between px-4 pb-[10px] pt-1">
           <div className="flex items-center gap-1">
