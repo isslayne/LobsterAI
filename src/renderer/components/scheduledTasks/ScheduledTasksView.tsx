@@ -50,7 +50,7 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
               {updateBadge}
             </div>
           )}
-          <h1 className="text-lg font-semibold text-content">{i18nService.t('scheduledTasks')}</h1>
+          <h1 className="text-sm font-medium text-content">{i18nService.t('scheduledTasks')}</h1>
         </div>
         <div className="non-draggable flex items-center gap-2">
           <div className="flex rounded-lg border border-border overflow-hidden">

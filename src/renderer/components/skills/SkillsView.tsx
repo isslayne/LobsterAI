@@ -154,7 +154,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, onToggleSid
   return (
     <div className="flex-1 flex flex-col bg-base h-full">
       {/* Header */}
-      <div className="draggable flex h-[60px] items-center justify-between px-[40px] border-b border-border shrink-0">
+      <div className="draggable flex h-12 items-center justify-between px-4 border-b border-border shrink-0">
         <div className="flex items-center gap-3">
           {isSidebarCollapsed && (
             <div className={`non-draggable flex items-center gap-1 ${isMac ? 'pl-[68px]' : ''}`}>
@@ -167,7 +167,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, onToggleSid
               {updateBadge}
             </div>
           )}
-          <h1 className="text-[20px] font-semibold text-content">{i18nService.t('manageSkills')}</h1>
+          <h1 className="text-sm font-medium text-content">{i18nService.t('manageSkills')}</h1>
           <div className="h-[22px] px-2 rounded-[11px] bg-[rgba(124,110,246,0.09)] flex items-center">
             <span className="text-[11px] text-accent-light">{skills.length} {i18nService.t('skillsCount') || '个技能'}</span>
           </div>

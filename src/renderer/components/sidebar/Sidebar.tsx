@@ -17,6 +17,7 @@ export interface SidebarProps {
   onNewChat: () => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
+  onCollapsed?: () => void;
   updateBadge?: React.ReactNode;
 }
 
@@ -29,6 +30,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   onNewChat,
   isCollapsed,
   onToggleCollapse,
+  onCollapsed,
   updateBadge,
 }) => {
   const sessions = useSelector((state: RootState) => state.cowork.sessions);
@@ -71,6 +73,9 @@ const Sidebar: React.FC<SidebarProps> = ({
       className={`shrink-0 bg-sidebar flex flex-col sidebar-transition overflow-hidden border-r border-border ${
         isCollapsed ? 'w-0 sidebar-collapsed' : 'w-60'
       }`}
+      onTransitionEnd={(e) => {
+        if (e.propertyName === 'width' && isCollapsed) onCollapsed?.();
+      }}
     >
       <div className={`sidebar-content h-full flex flex-col ${isCollapsed ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
         {/* Traffic light area + toggle */}

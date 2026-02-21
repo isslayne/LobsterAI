@@ -263,9 +263,9 @@ const CoworkView: React.FC<CoworkViewProps> = ({
 
   return (
     <div className="h-full flex flex-col bg-base">
-      {/* Titlebar — show sidebar toggle when sidebar is collapsed */}
-      {isSidebarCollapsed && (
-        <div className="draggable flex h-12 items-center px-4 shrink-0">
+      {/* Titlebar */}
+      <div className="draggable flex h-12 items-center px-4 shrink-0">
+        {isSidebarCollapsed && (
           <div className={`non-draggable flex items-center gap-1 ${isMac ? 'pl-[68px]' : ''}`}>
             <button
               type="button"
@@ -279,8 +279,8 @@ const CoworkView: React.FC<CoworkViewProps> = ({
               </svg>
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
       {/* Welcome content */}
       <div className="flex-1 flex items-center justify-center overflow-y-auto">
         <div className="w-full max-w-[960px] px-4 py-16 space-y-12">

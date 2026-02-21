@@ -37,6 +37,7 @@ const App: React.FC = () => {
   const [settingsOptions, setSettingsOptions] = useState<SettingsOpenOptions>({});
   const [mainView, setMainView] = useState<MainView>('cowork');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isSidebarFullyCollapsed, setIsSidebarFullyCollapsed] = useState(false);
   const [, forceLanguageRefresh] = useState(0);
 
   const dispatch = useDispatch();
@@ -93,7 +94,10 @@ const App: React.FC = () => {
   }, []);
 
   const handleToggleSidebar = useCallback(() => {
-    setIsSidebarCollapsed((prev) => !prev);
+    setIsSidebarCollapsed((prev) => {
+      if (prev) setIsSidebarFullyCollapsed(false); // 展开时立即隐藏按钮
+      return !prev;
+    });
   }, []);
 
   useGlobalShortcuts({ onNewChat: handleNewChat, onShowSettings: handleShowSettings, onViewSession: handleViewSession });
@@ -126,6 +130,7 @@ const App: React.FC = () => {
           onNewChat={handleNewChat}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={handleToggleSidebar}
+          onCollapsed={() => setIsSidebarFullyCollapsed(true)}
           updateBadge={!isSidebarCollapsed ? updateBadge : null}
         />
 
@@ -135,26 +140,26 @@ const App: React.FC = () => {
               <CoworkView
                 onRequestAppSettings={handleShowSettings}
                 onShowSkills={() => setMainView('skills')}
-                isSidebarCollapsed={isSidebarCollapsed}
+                isSidebarCollapsed={isSidebarFullyCollapsed}
                 onToggleSidebar={handleToggleSidebar}
                 onNewChat={handleNewChat}
-                updateBadge={isSidebarCollapsed ? updateBadge : undefined}
+                updateBadge={isSidebarFullyCollapsed ? updateBadge : undefined}
               />
             )}
             {mainView === 'skills' && (
               <SkillsView
-                isSidebarCollapsed={isSidebarCollapsed}
+                isSidebarCollapsed={isSidebarFullyCollapsed}
                 onToggleSidebar={handleToggleSidebar}
                 onNewChat={handleNewChat}
-                updateBadge={isSidebarCollapsed ? updateBadge : undefined}
+                updateBadge={isSidebarFullyCollapsed ? updateBadge : undefined}
               />
             )}
             {mainView === 'scheduledTasks' && (
               <ScheduledTasksView
-                isSidebarCollapsed={isSidebarCollapsed}
+                isSidebarCollapsed={isSidebarFullyCollapsed}
                 onToggleSidebar={handleToggleSidebar}
                 onNewChat={handleNewChat}
-                updateBadge={isSidebarCollapsed ? updateBadge : undefined}
+                updateBadge={isSidebarFullyCollapsed ? updateBadge : undefined}
               />
             )}
           </div>
