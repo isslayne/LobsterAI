@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { CoworkSessionSummary, CoworkSessionStatus } from '../../types/cowork';
 import { i18nService } from '../../services/i18n';
 
@@ -37,6 +38,8 @@ const SessionItem: React.FC<SessionItemProps> = ({
   session, hasUnread, isActive, index, onSelect, onDelete, onTogglePin, onRename,
 }) => {
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
+  const [confirmDeleteExiting, setConfirmDeleteExiting] = useState(false);
+  const shouldDeleteRef = useRef(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(session.title);
   const [showMenu, setShowMenu] = useState(false);
@@ -110,12 +113,30 @@ const SessionItem: React.FC<SessionItemProps> = ({
 
   const handleDeleteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
+    shouldDeleteRef.current = false;
+    setConfirmDeleteExiting(false);
     setShowConfirmDelete(true);
     setShowMenu(false);
   };
 
-  const handleConfirmDelete = () => { onDelete(); setShowConfirmDelete(false); };
-  const handleCancelDelete = (e?: React.MouseEvent) => { e?.stopPropagation(); setShowConfirmDelete(false); };
+  const handleConfirmDelete = () => {
+    shouldDeleteRef.current = true;
+    setConfirmDeleteExiting(true);
+  };
+
+  const handleCancelDelete = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    shouldDeleteRef.current = false;
+    setConfirmDeleteExiting(true);
+  };
+
+  const handleConfirmModalAnimationEnd = () => {
+    if (!confirmDeleteExiting) return;
+    if (shouldDeleteRef.current) onDelete();
+    setShowConfirmDelete(false);
+    setConfirmDeleteExiting(false);
+    shouldDeleteRef.current = false;
+  };
 
   // Close menu on outside click / escape
   useEffect(() => {
@@ -275,32 +296,52 @@ const SessionItem: React.FC<SessionItemProps> = ({
         </div>
       )}
 
-      {/* Delete confirmation modal */}
-      {showConfirmDelete && (
+      {/* Delete confirmation modal — rendered via portal to escape GPU compositor layer stacking context */}
+      {showConfirmDelete && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80" onClick={handleCancelDelete}>
-          <div className="w-full max-w-sm mx-4 bg-surface-elevated rounded-2xl shadow-modal overflow-hidden animate-modal-in" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3 px-5 py-4">
-              <div className="p-2 rounded-full bg-danger/10">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-danger">
-                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                  <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+          <div
+            className={`w-[360px] bg-surface rounded-[14px] shadow-modal ${confirmDeleteExiting ? 'animate-modal-out' : 'animate-modal-in'}`}
+            onClick={(e) => e.stopPropagation()}
+            onAnimationEnd={handleConfirmModalAnimationEnd}
+          >
+            {/* Header */}
+            <div className="flex items-center gap-3 px-6 py-5">
+              <div className="w-9 h-9 rounded-full bg-danger-bg flex items-center justify-center shrink-0">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-danger">
+                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                  <path d="M12 9v4"/><path d="M12 17h.01"/>
                 </svg>
               </div>
-              <h2 className="text-base font-semibold text-content">{i18nService.t('deleteTaskConfirmTitle')}</h2>
+              <div className="flex flex-col gap-0.5">
+                <h2 className="text-[15px] font-semibold text-content">{i18nService.t('deleteTaskConfirmTitle')}</h2>
+                <p className="text-xs text-content-secondary">{i18nService.t('deleteCannotUndo')}</p>
+              </div>
             </div>
-            <div className="px-5 pb-4">
-              <p className="text-sm text-content-secondary">{i18nService.t('deleteTaskConfirmMessage')}</p>
+            {/* Divider */}
+            <div className="h-px bg-border" />
+            {/* Body */}
+            <div className="px-6 py-4">
+              <p className="text-[13px] text-content-secondary leading-relaxed">{i18nService.t('deleteTaskConfirmMessage')}</p>
             </div>
-            <div className="flex items-center justify-end gap-3 px-5 py-4 border-t border-border">
-              <button onClick={handleCancelDelete} className="px-4 py-2 text-sm font-medium rounded-lg text-content-secondary hover:bg-surface-hover">
+            {/* Divider */}
+            <div className="h-px bg-border" />
+            {/* Footer */}
+            <div className="flex items-center justify-end gap-3 px-6 py-4">
+              <button onClick={handleCancelDelete} className="h-9 px-4 text-[13px] font-medium rounded-lg bg-surface-hover border border-border-elevated text-content-secondary hover:bg-border-elevated">
                 {i18nService.t('cancel')}
               </button>
-              <button onClick={handleConfirmDelete} className="px-4 py-2 text-sm font-medium rounded-lg bg-danger hover:bg-danger/90 text-white">
+              <button onClick={handleConfirmDelete} className="h-9 px-4 flex items-center gap-1.5 text-[13px] font-semibold rounded-lg bg-danger hover:opacity-90 text-white">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                  <line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>
+                </svg>
                 {i18nService.t('deleteSession')}
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
