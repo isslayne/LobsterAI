@@ -47,6 +47,7 @@ module.exports = {
         elevated: 'var(--t-shadow-elevated)',
         modal: 'var(--t-shadow-modal)',
         popover: 'var(--t-shadow-popover)',
+        search: 'var(--t-shadow-search)',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],

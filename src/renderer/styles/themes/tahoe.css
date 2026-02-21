@@ -38,6 +38,7 @@
   --t-shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.4);
   --t-shadow-modal: 0 8px 32px rgba(0, 0, 0, 0.5);
   --t-shadow-popover: 0 4px 20px rgba(0, 0, 0, 0.5);
+  --t-shadow-search: 0 16px 48px rgba(0, 0, 0, 0.38);
 
   color-scheme: dark;
 }
