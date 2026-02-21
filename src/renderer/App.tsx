@@ -7,8 +7,13 @@ import { useAppUpdate } from './hooks/useAppUpdate';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import LoadingScreen from './components/shared/LoadingScreen';
 import ErrorScreen from './components/shared/ErrorScreen';
+import Toast from './components/shared/Toast';
 import Sidebar from './components/sidebar/Sidebar';
 import CoworkView from './components/cowork/CoworkView';
+import PermissionOverlay from './components/cowork/PermissionOverlay';
+import Settings from './components/settings/Settings';
+import SkillsView from './components/skills/SkillsView';
+import ScheduledTasksView from './components/scheduledTasks/ScheduledTasksView';
 import { coworkService } from './services/cowork';
 import { configService } from './services/config';
 import { apiService } from './services/api';
@@ -25,7 +30,7 @@ export interface SettingsOpenOptions {
 
 const App: React.FC = () => {
   const { isInitialized, initError } = useAppInit();
-  const { toastMessage, showToast } = useToast();
+  const { toastMessage, showToast, clearToast } = useToast();
   const { updateInfo, handleOpenUpdateModal, handleConfirmUpdate, showUpdateModal, setShowUpdateModal } = useAppUpdate(isInitialized, showToast);
 
   const [showSettings, setShowSettings] = useState(false);
@@ -37,17 +42,9 @@ const App: React.FC = () => {
   const dispatch = useDispatch();
   const selectedModel = useSelector((state: RootState) => state.model.selectedModel);
   const currentSessionId = useSelector((state: RootState) => state.cowork.currentSessionId);
-  const isWindows = window.electron.platform === 'win32';
-
-  // Phase 4+ will use these
-  void showSettings; void settingsOptions; void isWindows;
-  void updateInfo; void showUpdateModal; void setShowUpdateModal;
-  void handleOpenUpdateModal; void handleConfirmUpdate;
 
   useEffect(() => {
-    const unsubscribe = i18nService.subscribe(() => {
-      forceLanguageRefresh((prev) => prev + 1);
-    });
+    const unsubscribe = i18nService.subscribe(() => forceLanguageRefresh((p) => p + 1));
     return unsubscribe;
   }, []);
 
@@ -55,9 +52,7 @@ const App: React.FC = () => {
     if (!isInitialized || !selectedModel?.id) return;
     const config = configService.getConfig();
     if (config.model.defaultModel === selectedModel.id) return;
-    void configService.updateConfig({
-      model: { ...config.model, defaultModel: selectedModel.id },
-    });
+    void configService.updateConfig({ model: { ...config.model, defaultModel: selectedModel.id } });
   }, [isInitialized, selectedModel?.id]);
 
   const handleShowSettings = useCallback((options?: SettingsOpenOptions) => {
@@ -74,19 +69,13 @@ const App: React.FC = () => {
       Object.entries(config.providers).forEach(([providerName, providerConfig]) => {
         if (providerConfig.enabled && providerConfig.models) {
           providerConfig.models.forEach((model: { id: string; name: string; supportsImage?: boolean }) => {
-            allModels.push({
-              id: model.id,
-              name: model.name,
-              provider: providerName.charAt(0).toUpperCase() + providerName.slice(1),
-              supportsImage: model.supportsImage ?? false,
-            });
+            allModels.push({ id: model.id, name: model.name, provider: providerName.charAt(0).toUpperCase() + providerName.slice(1), supportsImage: model.supportsImage ?? false });
           });
         }
       });
       if (allModels.length > 0) dispatch(setAvailableModels(allModels));
     }
   }, [dispatch]);
-  void handleCloseSettings;
 
   const handleNewChat = useCallback(() => {
     const shouldClearInput = mainView === 'cowork' || !!currentSessionId;
@@ -107,35 +96,26 @@ const App: React.FC = () => {
     setIsSidebarCollapsed((prev) => !prev);
   }, []);
 
-  useGlobalShortcuts({
-    onNewChat: handleNewChat,
-    onShowSettings: handleShowSettings,
-    onViewSession: handleViewSession,
-  });
+  useGlobalShortcuts({ onNewChat: handleNewChat, onShowSettings: handleShowSettings, onViewSession: handleViewSession });
+
+  const updateBadge = updateInfo ? (
+    <button onClick={handleOpenUpdateModal} className="text-xs text-accent hover:text-accent-light">
+      v{updateInfo.latestVersion}
+    </button>
+  ) : undefined;
 
   if (!isInitialized) {
-    return (
-      <div className="h-screen overflow-hidden flex flex-col bg-surface-muted">
-        <LoadingScreen />
-      </div>
-    );
+    return <div className="h-screen overflow-hidden flex flex-col bg-surface-muted"><LoadingScreen /></div>;
   }
 
   if (initError) {
-    return (
-      <div className="h-screen overflow-hidden flex flex-col bg-surface-muted">
-        <ErrorScreen error={initError} onShowSettings={() => handleShowSettings()} />
-      </div>
-    );
+    return <div className="h-screen overflow-hidden flex flex-col bg-surface-muted"><ErrorScreen error={initError} onShowSettings={() => handleShowSettings()} /></div>;
   }
 
   return (
     <div className="h-screen overflow-hidden flex flex-col bg-surface-muted">
-      {toastMessage && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-surface border border-border text-content text-sm shadow-elevated animate-toast-in">
-          {toastMessage}
-        </div>
-      )}
+      {toastMessage && <Toast message={toastMessage} onClose={clearToast} />}
+
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <Sidebar
           onShowSettings={handleShowSettings}
@@ -146,39 +126,63 @@ const App: React.FC = () => {
           onNewChat={handleNewChat}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={handleToggleSidebar}
-          updateBadge={!isSidebarCollapsed && updateInfo ? (
-            <button onClick={handleOpenUpdateModal} className="text-xs text-accent hover:text-accent-light">
-              v{updateInfo.latestVersion}
-            </button>
-          ) : null}
+          updateBadge={!isSidebarCollapsed ? updateBadge : null}
         />
 
-        {/* Main content */}
         <div className={`flex-1 min-w-0 py-1.5 pr-1.5 ${isSidebarCollapsed ? 'pl-1.5' : ''}`}>
           <div className="h-full rounded-xl bg-base overflow-hidden">
-            {mainView === 'cowork' ? (
+            {mainView === 'cowork' && (
               <CoworkView
                 onRequestAppSettings={handleShowSettings}
                 onShowSkills={() => setMainView('skills')}
                 isSidebarCollapsed={isSidebarCollapsed}
                 onToggleSidebar={handleToggleSidebar}
                 onNewChat={handleNewChat}
-                updateBadge={updateInfo ? (
-                  <button onClick={handleOpenUpdateModal} className="text-xs text-accent hover:text-accent-light">v{updateInfo.latestVersion}</button>
-                ) : undefined}
+                updateBadge={isSidebarCollapsed ? updateBadge : undefined}
               />
-            ) : mainView === 'skills' ? (
-              <div className="h-full flex items-center justify-center text-content-secondary text-sm">
-                {i18nService.t('skills')} - Phase 5
-              </div>
-            ) : (
-              <div className="h-full flex items-center justify-center text-content-secondary text-sm">
-                {i18nService.t('scheduledTasks')} - Phase 5
-              </div>
+            )}
+            {mainView === 'skills' && (
+              <SkillsView
+                isSidebarCollapsed={isSidebarCollapsed}
+                onToggleSidebar={handleToggleSidebar}
+                onNewChat={handleNewChat}
+                updateBadge={isSidebarCollapsed ? updateBadge : undefined}
+              />
+            )}
+            {mainView === 'scheduledTasks' && (
+              <ScheduledTasksView
+                isSidebarCollapsed={isSidebarCollapsed}
+                onToggleSidebar={handleToggleSidebar}
+                onNewChat={handleNewChat}
+                updateBadge={isSidebarCollapsed ? updateBadge : undefined}
+              />
             )}
           </div>
         </div>
       </div>
+
+      {showSettings && (
+        <Settings
+          onClose={handleCloseSettings}
+          initialTab={settingsOptions.initialTab}
+          notice={settingsOptions.notice}
+        />
+      )}
+
+      {showUpdateModal && updateInfo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowUpdateModal(false)}>
+          <div className="w-full max-w-sm mx-4 bg-surface rounded-2xl shadow-modal p-6 animate-modal-in" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-content mb-2">{i18nService.t('updateAvailable') || '有新版本可用'}</h3>
+            <p className="text-sm text-content-secondary mb-6">v{updateInfo.latestVersion}</p>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setShowUpdateModal(false)} className="px-4 py-2 text-sm rounded-lg border border-border text-content hover:bg-surface-hover">{i18nService.t('later') || '稍后'}</button>
+              <button onClick={handleConfirmUpdate} className="px-4 py-2 text-sm rounded-lg bg-accent hover:bg-accent-hover text-white">{i18nService.t('update') || '更新'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <PermissionOverlay />
     </div>
   );
 };
