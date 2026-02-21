@@ -403,6 +403,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     clearSkill: '清除技能',
     clearAll: '全部清除',
     clearAllSkills: '清除所有已选技能',
+    skillsCount: '个技能',
 
     // 邮箱技能配置
     emailTab: '邮箱',
@@ -1010,6 +1011,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     clearSkill: 'Clear Skill',
     clearAll: 'Clear All',
     clearAllSkills: 'Clear all selected skills',
+    skillsCount: 'skills',
 
     // Email Skill Config
     emailTab: 'Email',
