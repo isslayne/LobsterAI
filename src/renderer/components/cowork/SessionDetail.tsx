@@ -103,13 +103,13 @@ const UserMessageView: React.FC<{ message: CoworkMessage; skills: Skill[] }> = (
   const messageSkills = skillIds.map(id => skills.find(s => s.id === id)).filter((s): s is Skill => s !== undefined);
 
   return (
-    <div className="py-2 px-4">
+    <div className="py-3 px-4">
       <div className="max-w-3xl mx-auto">
         <div className="pl-4 sm:pl-8 md:pl-12">
           <div className="flex items-start gap-3 flex-row-reverse">
             <div className="w-full min-w-0 flex flex-col items-end">
-              <div className="w-fit max-w-[42rem] rounded-2xl px-4 py-2.5 bg-surface text-content shadow-subtle">
-                <MarkdownContent content={message.content} className="max-w-none whitespace-pre-wrap break-words" />
+              <div className="w-fit max-w-[42rem] rounded-2xl rounded-br-[4px] px-4 py-3 bg-gradient-to-br from-[#7C6EF6] to-[#5B8DEF] text-white shadow-subtle">
+                <MarkdownContent content={message.content} className="text-sm max-w-none whitespace-pre-wrap break-words text-white [&_*]:text-white [&_code]:bg-white/10 [&_a]:text-white/80" />
               </div>
               {messageSkills.length > 0 && (
                 <div className="flex items-center gap-1.5 mt-1">
@@ -135,15 +135,23 @@ const AssistantTurnBlockView: React.FC<{
   const visible = getVisibleAssistantItems(turn.assistantItems);
 
   return (
-    <div className="px-4 py-2">
+    <div className="px-4 py-3">
       <div className="max-w-3xl mx-auto">
-        <div className="flex-1 min-w-0 px-4 py-3 space-y-3">
+        <div className="flex items-start gap-3">
+          {/* AI 头像 */}
+          <div className="shrink-0 w-7 h-7 rounded-[8px] flex items-center justify-center bg-gradient-to-br from-[#3B82F6] to-[#8B5CF6] mt-0.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1C1E2C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="11" width="18" height="10" rx="2" /><circle cx="12" cy="5" r="2" /><path d="M12 7v4" /><path d="M8 15h.01M12 15h.01M16 15h.01" />
+            </svg>
+          </div>
+          {/* AI 气泡 */}
+          <div className="w-fit max-w-[42rem] min-w-0 rounded-2xl rounded-bl-[4px] px-5 py-4 bg-surface border border-border space-y-3">
           {visible.map((item, idx) => {
             if (item.type === 'assistant') {
               if (item.message.metadata?.isThinking) return <ThinkingBlockView key={item.message.id} message={item.message} />;
               return (
                 <div key={item.message.id} className="text-content">
-                  <MarkdownContent content={item.message.content} className="prose prose-invert max-w-none" />
+                  <MarkdownContent content={item.message.content} className="prose-sm prose-invert max-w-none" />
                 </div>
               );
             }
@@ -169,6 +177,7 @@ const AssistantTurnBlockView: React.FC<{
               <div className="w-2 h-2 rounded-full bg-accent animate-bounce" style={{ animationDelay: '300ms' }} />
             </div>
           )}
+          </div>
         </div>
       </div>
     </div>
