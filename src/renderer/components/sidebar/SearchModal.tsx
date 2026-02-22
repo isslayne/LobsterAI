@@ -36,7 +36,7 @@ const SearchModal: React.FC<SearchModalProps> = ({
   onSelectSession,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [isVisible, setIsVisible] = useState(false);
   const [isExiting, setIsExiting] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -50,13 +50,15 @@ const SearchModal: React.FC<SearchModalProps> = ({
 
   // Reset active index when query changes
   useEffect(() => {
-    setActiveIndex(0);
+    setActiveIndex(-1);
   }, [searchQuery]);
 
   useEffect(() => {
     if (isOpen) {
       setIsVisible(true);
       setIsExiting(false);
+      setActiveIndex(-1);
+      setSearchQuery('');
       requestAnimationFrame(() => { searchInputRef.current?.focus(); searchInputRef.current?.select(); });
     } else {
       setIsExiting(true);
