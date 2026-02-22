@@ -434,7 +434,7 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
                   </svg>
                 </button>
                 {showModelDropdown && (
-                  <div className="absolute bottom-full right-0 mb-1.5 z-50" onMouseEnter={showModelMenu} onMouseLeave={scheduleHideModel}>
+                  <div className="absolute top-full right-0 mt-1.5 z-50" onMouseEnter={showModelMenu} onMouseLeave={scheduleHideModel}>
                     <div className="w-60 rounded-xl bg-surface-elevated border border-border-elevated shadow-popover animate-popover-in py-2 px-1.5">
                       <div className="h-[30px] flex items-center px-2.5">
                         <span className="text-[11px] font-semibold text-content-tertiary">{i18nService.t('selectModel') || '选择模型'}</span>
