@@ -84,8 +84,17 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
   const selectedModel = useSelector((state: RootState) => state.model.selectedModel);
   const availableModels = useSelector((state: RootState) => state.model.availableModels);
   const [showModelDropdown, setShowModelDropdown] = useState(false);
+  const [dropdownAbove, setDropdownAbove] = useState(false);
+  const modelBtnRef = useRef<HTMLDivElement>(null);
   const modelHideTimerRef = useRef<ReturnType<typeof setTimeout>>();
-  const showModelMenu = () => { clearTimeout(modelHideTimerRef.current); setShowModelDropdown(true); };
+  const showModelMenu = () => {
+    clearTimeout(modelHideTimerRef.current);
+    if (modelBtnRef.current) {
+      const rect = modelBtnRef.current.getBoundingClientRect();
+      setDropdownAbove(window.innerHeight - rect.bottom < 260);
+    }
+    setShowModelDropdown(true);
+  };
   const scheduleHideModel = () => { modelHideTimerRef.current = setTimeout(() => setShowModelDropdown(false), 150); };
 
   const isLarge = size === 'large';
@@ -422,7 +431,7 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
 
           <div className="flex items-center gap-1.5">
             {selectedModel && (
-              <div className="relative" onMouseEnter={showModelMenu} onMouseLeave={scheduleHideModel}>
+              <div ref={modelBtnRef} className="relative" onMouseEnter={showModelMenu} onMouseLeave={scheduleHideModel}>
                 <button type="button" className="flex items-center gap-1 h-7 px-2 rounded-md bg-surface text-[11px] text-content-secondary hover:bg-surface-hover">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
                     <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
@@ -434,7 +443,7 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
                   </svg>
                 </button>
                 {showModelDropdown && (
-                  <div className="absolute top-full right-0 mt-1.5 z-50" onMouseEnter={showModelMenu} onMouseLeave={scheduleHideModel}>
+                  <div className={`absolute right-0 z-50 ${dropdownAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`} onMouseEnter={showModelMenu} onMouseLeave={scheduleHideModel}>
                     <div className="w-60 rounded-xl bg-surface-elevated border border-border-elevated shadow-popover animate-popover-in py-2 px-1.5">
                       <div className="h-[30px] flex items-center px-2.5">
                         <span className="text-[11px] font-semibold text-content-tertiary">{i18nService.t('selectModel') || '选择模型'}</span>
