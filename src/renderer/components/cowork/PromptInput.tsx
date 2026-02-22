@@ -84,18 +84,20 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
   const selectedModel = useSelector((state: RootState) => state.model.selectedModel);
   const availableModels = useSelector((state: RootState) => state.model.availableModels);
   const [showModelDropdown, setShowModelDropdown] = useState(false);
+  const [isModelDropdownExiting, setIsModelDropdownExiting] = useState(false);
   const [dropdownAbove, setDropdownAbove] = useState(false);
   const modelBtnRef = useRef<HTMLDivElement>(null);
   const modelHideTimerRef = useRef<ReturnType<typeof setTimeout>>();
   const showModelMenu = () => {
     clearTimeout(modelHideTimerRef.current);
+    setIsModelDropdownExiting(false);
     if (modelBtnRef.current) {
       const rect = modelBtnRef.current.getBoundingClientRect();
       setDropdownAbove(window.innerHeight - rect.bottom < 260);
     }
     setShowModelDropdown(true);
   };
-  const scheduleHideModel = () => { modelHideTimerRef.current = setTimeout(() => setShowModelDropdown(false), 150); };
+  const scheduleHideModel = () => { modelHideTimerRef.current = setTimeout(() => setIsModelDropdownExiting(true), 150); };
 
   const isLarge = size === 'large';
   const minHeight = isLarge ? 60 : 24;
@@ -444,7 +446,15 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
                 </button>
                 {showModelDropdown && (
                   <div className={`absolute right-0 z-50 ${dropdownAbove ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`} onMouseEnter={showModelMenu} onMouseLeave={scheduleHideModel}>
-                    <div className="w-60 rounded-xl bg-surface-elevated border border-border-elevated shadow-popover animate-popover-in py-2 px-1.5">
+                    <div
+                      className={`w-60 rounded-xl bg-surface-elevated border border-border-elevated shadow-popover py-2 px-1.5 ${isModelDropdownExiting ? 'animate-popover-out' : 'animate-popover-in'}`}
+                      onAnimationEnd={() => {
+                        if (isModelDropdownExiting) {
+                          setShowModelDropdown(false);
+                          setIsModelDropdownExiting(false);
+                        }
+                      }}
+                    >
                       <div className="h-[30px] flex items-center px-2.5">
                         <span className="text-[11px] font-semibold text-content-tertiary">{i18nService.t('selectModel') || '选择模型'}</span>
                       </div>
