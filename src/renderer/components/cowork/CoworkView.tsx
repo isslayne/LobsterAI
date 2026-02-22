@@ -17,13 +17,14 @@ export interface CoworkViewProps {
   onRequestAppSettings?: (options?: SettingsOpenOptions) => void;
   onShowSkills?: () => void;
   isSidebarCollapsed?: boolean;
+  isCollapsing?: boolean;
   onToggleSidebar?: () => void;
   onNewChat?: () => void;
   updateBadge?: React.ReactNode;
 }
 
 const CoworkView: React.FC<CoworkViewProps> = ({
-  onRequestAppSettings, onShowSkills, isSidebarCollapsed, onToggleSidebar, onNewChat, updateBadge,
+  onRequestAppSettings, onShowSkills, isSidebarCollapsed, isCollapsing, onToggleSidebar, onNewChat, updateBadge,
 }) => {
   const dispatch = useDispatch();
   const isMac = window.electron.platform === 'darwin';
@@ -254,6 +255,7 @@ const CoworkView: React.FC<CoworkViewProps> = ({
         onStop={handleStopSession}
         onNavigateHome={() => dispatch(clearCurrentSession())}
         isSidebarCollapsed={isSidebarCollapsed}
+        isCollapsing={isCollapsing}
         onToggleSidebar={onToggleSidebar}
         onNewChat={onNewChat}
         updateBadge={updateBadge}
