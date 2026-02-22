@@ -5,6 +5,7 @@ import { skillService } from '../../services/skill';
 import { RootState } from '../../store';
 import { setDraftPrompt } from '../../store/slices/coworkSlice';
 import { setSkills } from '../../store/slices/skillSlice';
+import { setSelectedModel } from '../../store/slices/modelSlice';
 import type { Skill } from '../../types/skill';
 import { getCompactFolderName } from '../../utils/path';
 
@@ -81,6 +82,11 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
   const activeSkillIds = useSelector((state: RootState) => state.skill.activeSkillIds);
   const skills = useSelector((state: RootState) => state.skill.skills);
   const selectedModel = useSelector((state: RootState) => state.model.selectedModel);
+  const availableModels = useSelector((state: RootState) => state.model.availableModels);
+  const [showModelDropdown, setShowModelDropdown] = useState(false);
+  const modelHideTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const showModelMenu = () => { clearTimeout(modelHideTimerRef.current); setShowModelDropdown(true); };
+  const scheduleHideModel = () => { modelHideTimerRef.current = setTimeout(() => setShowModelDropdown(false), 150); };
 
   const isLarge = size === 'large';
   const minHeight = isLarge ? 60 : 24;
@@ -96,6 +102,8 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
     },
     focus: () => textareaRef.current?.focus(),
   }));
+
+  useEffect(() => () => clearTimeout(modelHideTimerRef.current), []);
 
   useEffect(() => {
     const loadSkills = async () => { dispatch(setSkills(await skillService.loadSkills())); };
@@ -414,13 +422,49 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
 
           <div className="flex items-center gap-1.5">
             {selectedModel && (
-              <button type="button" className="flex items-center gap-1 h-7 px-2 rounded-md bg-surface text-[11px] text-content-secondary hover:bg-surface-hover">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
-                  <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
-                </svg>
-                <span className="max-w-[100px] truncate font-medium">{selectedModel.name}</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-content-tertiary"><polyline points="6 9 12 15 18 9" /></svg>
-              </button>
+              <div className="relative" onMouseEnter={showModelMenu} onMouseLeave={scheduleHideModel}>
+                <button type="button" className="flex items-center gap-1 h-7 px-2 rounded-md bg-surface text-[11px] text-content-secondary hover:bg-surface-hover">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-accent">
+                    <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+                  </svg>
+                  <span className="max-w-[100px] truncate font-medium">{selectedModel.name}</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-content-tertiary shrink-0"
+                    style={{ transform: showModelDropdown ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 200ms ease' }}>
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                {showModelDropdown && (
+                  <div className="absolute bottom-full right-0 mb-1.5 z-50" onMouseEnter={showModelMenu} onMouseLeave={scheduleHideModel}>
+                    <div className="w-60 rounded-xl bg-surface-elevated border border-border-elevated shadow-popover animate-popover-in py-2 px-1.5">
+                      <div className="h-[30px] flex items-center px-2.5">
+                        <span className="text-[11px] font-semibold text-content-tertiary">{i18nService.t('selectModel') || '选择模型'}</span>
+                      </div>
+                      {availableModels.map((model) => {
+                        const isSelected = model.id === selectedModel.id;
+                        return (
+                          <button key={model.id} type="button"
+                            onClick={() => { dispatch(setSelectedModel(model)); setShowModelDropdown(false); }}
+                            className={`w-full flex items-center gap-2.5 rounded-md h-10 px-3 ${isSelected ? 'bg-accent-bg' : 'hover:bg-surface-hover'}`}
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${isSelected ? 'text-accent-light' : 'text-content-tertiary'}`}>
+                              <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+                            </svg>
+                            <div className="flex-1 text-left min-w-0">
+                              <div className="text-[13px] font-medium text-content truncate">{model.name}</div>
+                              {model.provider && <div className="text-[10px] text-content-tertiary">{model.provider}</div>}
+                            </div>
+                            {isSelected && (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-light shrink-0">
+                                <polyline points="20 6 9 17 4 12" />
+                              </svg>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
             {isStreaming ? (
               <button type="button" onClick={onStop} className="w-8 h-8 flex items-center justify-center rounded-lg bg-danger hover:bg-danger/90 text-white active:scale-95" aria-label="Stop">
