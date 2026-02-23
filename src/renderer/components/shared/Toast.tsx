@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 
 export interface ToastProps {
   message: string;
@@ -7,6 +7,28 @@ export interface ToastProps {
 }
 
 const Toast: React.FC<ToastProps> = ({ message, type = 'info', onClose }) => {
+  const [isExiting, setIsExiting] = useState(false);
+
+  const handleClose = useCallback(() => {
+    setIsExiting(true);
+  }, []);
+
+  const handleAnimationEnd = useCallback(() => {
+    if (isExiting) onClose?.();
+  }, [isExiting, onClose]);
+
+  // Reset exit state when a new message arrives
+  useEffect(() => {
+    setIsExiting(false);
+  }, [message]);
+
+  // Listen for timer-triggered close event
+  useEffect(() => {
+    const handler = () => setIsExiting(true);
+    window.addEventListener('toast:requestClose', handler);
+    return () => window.removeEventListener('toast:requestClose', handler);
+  }, []);
+
   const iconColor = {
     info: 'text-accent',
     success: 'text-success',
@@ -15,7 +37,10 @@ const Toast: React.FC<ToastProps> = ({ message, type = 'info', onClose }) => {
   }[type];
 
   return (
-    <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 animate-toast-in">
+    <div
+      className={`fixed top-6 left-1/2 -translate-x-1/2 z-50 ${isExiting ? 'animate-toast-out' : 'animate-toast-in'}`}
+      onAnimationEnd={handleAnimationEnd}
+    >
       <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-surface border border-border text-content text-sm shadow-elevated min-w-[200px] max-w-md">
         <span className={`shrink-0 ${iconColor}`}>
           {type === 'success' && (
@@ -33,7 +58,7 @@ const Toast: React.FC<ToastProps> = ({ message, type = 'info', onClose }) => {
         </span>
         <span className="flex-1">{message}</span>
         {onClose && (
-          <button type="button" onClick={onClose} className="shrink-0 text-content-tertiary hover:text-content-secondary">
+          <button type="button" onClick={handleClose} className="shrink-0 text-content-tertiary hover:text-content-secondary">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
           </button>
         )}

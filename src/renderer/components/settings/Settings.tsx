@@ -11,9 +11,13 @@ import { setAvailableModels } from '../../store/slices/modelSlice';
 import { type AppConfig, defaultConfig } from '../../config';
 import SettingsGeneral from './SettingsGeneral';
 import SettingsModel from './SettingsModel';
+import SettingsIM from './SettingsIM';
+import SettingsEmail from './SettingsEmail';
+import SettingsCoworkMemory from './SettingsCoworkMemory';
+import SettingsCoworkSandbox from './SettingsCoworkSandbox';
 import SettingsShortcuts from './SettingsShortcuts';
 
-type TabKey = 'general' | 'model' | 'shortcuts' | 'about';
+type TabKey = 'general' | 'model' | 'im' | 'email' | 'coworkMemory' | 'coworkSandbox' | 'shortcuts' | 'about';
 
 export interface SettingsOpenOptions {
   initialTab?: string;
@@ -34,8 +38,28 @@ const TAB_ITEMS: { key: TabKey; labelKey: string; icon: React.ReactNode }[] = [
   },
   {
     key: 'model',
-    labelKey: 'modelSettings',
+    labelKey: 'model',
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><polyline points="3.27 6.96 12 12.01 20.73 6.96" /><line x1="12" y1="22.08" x2="12" y2="12" /></svg>,
+  },
+  {
+    key: 'im',
+    labelKey: 'imBot',
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>,
+  },
+  {
+    key: 'email',
+    labelKey: 'emailTab',
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="4" width="20" height="16" rx="2" /><polyline points="22,7 12,13 2,7" /></svg>,
+  },
+  {
+    key: 'coworkMemory',
+    labelKey: 'coworkMemoryTitle',
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z" /><line x1="10" y1="22" x2="14" y2="22" /><line x1="9" y1="17" x2="15" y2="17" /></svg>,
+  },
+  {
+    key: 'coworkSandbox',
+    labelKey: 'coworkSandbox',
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>,
   },
   {
     key: 'shortcuts',
@@ -191,9 +215,9 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
 
           {(noticeMessage || error) && (
             <div className="px-6">
-              <div className="rounded-lg bg-danger/10 border border-danger/30 px-4 py-3 text-sm text-danger flex items-center justify-between">
+              <div className="rounded-lg bg-danger-bg border border-[rgba(240,96,96,0.3)] px-4 py-3 text-sm text-danger flex items-center justify-between">
                 <span>{noticeMessage || error}</span>
-                <button type="button" onClick={() => { setNoticeMessage(null); setError(null); }} className="ml-2 text-danger/60 hover:text-danger">
+                <button type="button" onClick={() => { setNoticeMessage(null); setError(null); }} className="ml-2 text-danger hover:text-danger">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
                 </button>
               </div>
@@ -218,6 +242,25 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                   onProvidersChange={setProviders}
                   activeProvider={activeProvider}
                   onActiveProviderChange={setActiveProvider}
+                  error={error}
+                  onError={setError}
+                  onNotice={setNoticeMessage}
+                />
+              )}
+              {activeTab === 'im' && <SettingsIM />}
+              {activeTab === 'email' && <SettingsEmail />}
+              {activeTab === 'coworkMemory' && (
+                <SettingsCoworkMemory
+                  memoryEnabled={coworkMemoryEnabled}
+                  onMemoryEnabledChange={setCoworkMemoryEnabled}
+                  memoryLlmJudgeEnabled={coworkMemoryLlmJudgeEnabled}
+                  onMemoryLlmJudgeEnabledChange={setCoworkMemoryLlmJudgeEnabled}
+                />
+              )}
+              {activeTab === 'coworkSandbox' && (
+                <SettingsCoworkSandbox
+                  executionMode={coworkExecutionMode}
+                  onExecutionModeChange={setCoworkExecutionMode}
                 />
               )}
               {activeTab === 'shortcuts' && (
@@ -230,7 +273,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                 <div className="space-y-4">
                   <div className="text-sm text-content-secondary">
                     <p className="font-medium text-content mb-2">LobsterAI</p>
-                    <p>{i18nService.t('aboutDescription') || '7×24 小时帮你干活的全场景个人助理 Agent'}</p>
+                    <p>{i18nService.t('aboutDescription') || '7x24 小时帮你干活的全场景个人助理 Agent'}</p>
                   </div>
                 </div>
               )}

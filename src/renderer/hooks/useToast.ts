@@ -22,7 +22,7 @@ export function useToast(): ToastState {
       window.clearTimeout(timerRef.current);
     }
     timerRef.current = window.setTimeout(() => {
-      setToastMessage(null);
+      window.dispatchEvent(new CustomEvent('toast:requestClose'));
       timerRef.current = null;
     }, TOAST_DURATION_MS);
   }, []);

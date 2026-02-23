@@ -95,4 +95,4 @@ export interface ScheduledTaskRunEvent {
 }
 
 // UI 视图模式
-export type ScheduledTaskViewMode = 'list' | 'create' | 'edit' | 'detail';
+export type ScheduledTaskViewMode = 'list' | 'create' | 'edit' | 'detail' | 'allRuns';
