@@ -3,10 +3,50 @@ import ReactMarkdown from 'react-markdown';
 // @ts-ignore
 import remarkGfm from 'remark-gfm';
 // @ts-ignore
+import remarkMath from 'remark-math';
+// @ts-ignore
+import rehypeKatex from 'rehype-katex';
+// @ts-ignore
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 // @ts-ignore
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { i18nService } from '../../services/i18n';
+
+// --- Local file path helpers ---
+const safeDecodeURIComponent = (value: string): string => {
+  try { return decodeURIComponent(value); } catch { return value; }
+};
+const stripHashAndQuery = (value: string): string => value.split('#')[0].split('?')[0];
+const stripFileProtocol = (value: string): string => {
+  let cleaned = value.replace(/^file:\/\//i, '');
+  if (/^\/[A-Za-z]:/.test(cleaned)) cleaned = cleaned.slice(1);
+  return cleaned;
+};
+const isLikelyLocalFilePath = (href: string): boolean => {
+  if (!href) return false;
+  if (/^file:\/\//i.test(href)) return true;
+  if (/^[A-Za-z]:[\\/]/.test(href)) return true;
+  if (href.startsWith('/') || href.startsWith('./') || href.startsWith('../')) return true;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return false;
+  const base = stripHashAndQuery(href);
+  if (base.includes('/') || base.includes('\\')) return true;
+  const extMatch = base.match(/\.([A-Za-z0-9]{1,6})$/);
+  if (!extMatch) return false;
+  const ext = extMatch[1].toLowerCase();
+  return !new Set(['com', 'net', 'org', 'io', 'cn', 'co', 'ai', 'app', 'dev', 'gov', 'edu']).has(ext);
+};
+const getLocalPathFromLink = (
+  href: string | null,
+  text: string,
+  resolveLocalFilePath?: (href: string, text: string) => string | null
+): string | null => {
+  if (!href) return null;
+  const resolved = resolveLocalFilePath ? resolveLocalFilePath(href, text) : null;
+  if (resolved) return resolved;
+  if (!isLikelyLocalFilePath(href)) return null;
+  const rawPath = stripFileProtocol(stripHashAndQuery(href));
+  return safeDecodeURIComponent(rawPath) || rawPath || null;
+};
 
 const CODE_BLOCK_LINE_LIMIT = 200;
 const SYNTAX_HIGHLIGHTER_STYLE = { margin: 0, borderRadius: 0, background: 'transparent' };
@@ -44,15 +84,16 @@ const CopyButton: React.FC<{ text: string }> = ({ text }) => {
 };
 
 const MarkdownContent: React.FC<MarkdownContentProps> = ({ content, className, resolveLocalFilePath }) => {
-  void resolveLocalFilePath;
-  const remarkPlugins = useMemo(() => [remarkGfm], []);
+  const remarkPlugins = useMemo(() => [remarkGfm, remarkMath], []);
+  const rehypePlugins = useMemo(() => [rehypeKatex], []);
 
   if (!content?.trim()) return null;
 
   return (
-    <div className={className}>
+    <div className={`relative ${className}`}>
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
+        rehypePlugins={rehypePlugins}
         components={{
           pre: ({ children }) => {
             const codeChild = React.Children.toArray(children).find(
@@ -102,11 +143,39 @@ const MarkdownContent: React.FC<MarkdownContentProps> = ({ content, className, r
 
             return <code className={codeClassName} {...props}>{children}</code>;
           },
-          a: ({ href, children }) => (
-            <a href={href} className="text-accent hover:text-accent-light underline" target="_blank" rel="noopener noreferrer">
-              {children}
-            </a>
-          ),
+          a: ({ href, children }) => {
+            const text = typeof children === 'string' ? children : '';
+            const filePath = getLocalPathFromLink(href ?? null, text, resolveLocalFilePath);
+            if (filePath) {
+              const looksLikeDir = filePath.endsWith('/') || filePath.endsWith('\\') || (!filePath.includes('.') && !filePath.startsWith('~'));
+              return (
+                <a
+                  href="#"
+                  className="text-accent hover:text-accent-light underline inline-flex items-center gap-0.5"
+                  onClick={async (e) => { e.preventDefault(); await window.electron.shell.openPath(filePath); }}
+                  title={filePath}
+                >
+                  {children}
+                  {looksLikeDir ? (
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="inline-block shrink-0"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>
+                  ) : (
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="inline-block shrink-0"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>
+                  )}
+                </a>
+              );
+            }
+            return (
+              <a
+                href={href}
+                className="text-accent hover:text-accent-light underline"
+                onClick={async (e) => {
+                  if (href) { e.preventDefault(); try { await window.electron.shell.openExternal(href); } catch { window.open(href, '_blank'); } }
+                }}
+              >
+                {children}
+              </a>
+            );
+          },
           table: ({ children }) => (
             <div className="overflow-x-auto my-2">
               <table className="min-w-full text-sm border border-border">{children}</table>

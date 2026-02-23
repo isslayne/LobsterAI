@@ -14,6 +14,7 @@ import PermissionOverlay from './components/cowork/PermissionOverlay';
 import Settings from './components/settings/Settings';
 import SkillsView from './components/skills/SkillsView';
 import ScheduledTasksView from './components/scheduledTasks/ScheduledTasksView';
+import WindowTitleBar from './components/window/WindowTitleBar';
 import { coworkService } from './services/cowork';
 import { configService } from './services/config';
 import { apiService } from './services/api';
@@ -117,7 +118,8 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col bg-surface-muted">
+    <div className="relative h-screen overflow-hidden flex flex-col bg-surface-muted">
+      <WindowTitleBar />
       {toastMessage && <Toast message={toastMessage} onClose={clearToast} />}
 
       <div className="flex flex-1 min-h-0 overflow-hidden">

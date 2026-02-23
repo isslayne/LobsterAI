@@ -22,10 +22,8 @@
   - 当前: 用简单的 `dialog.selectDirectory()` 替代，缺少最近目录历史列表
   - 影响: 用户体验降级
 
-- [ ] **PromptInput 缺少 SkillsButton + ActiveSkillBadge**
-  - 旧代码: `renderer-bak/components/skills/SkillsButton.tsx`, `ActiveSkillBadge.tsx`
-  - 当前: `onManageSkills` 回调被 `void` 掉了
-  - 影响: 输入框无法直接选择/查看技能
+- [x] **PromptInput 缺少 SkillsButton + ActiveSkillBadge** ✅
+  - 已实现：技能按钮 + 已选技能 chip，通过 Redux activeSkillIds 管理
 
 - [x] **PromptInput ModelSelector pill** ✅ (sparkles icon + 模型名 + chevron)
 
@@ -37,23 +35,19 @@
   - 旧代码: `renderer-bak/components/MarkdownContent.tsx` (ClipboardDocumentIcon + navigator.clipboard)
   - 当前: 无
 
-- [ ] **MarkdownContent 缺少 LaTeX 数学公式支持**
-  - 旧代码: 使用 remark-math + rehype-katex
-  - 当前: 未导入这些插件
+- [x] **MarkdownContent 缺少 LaTeX 数学公式支持** ✅
+  - 已实现：remark-math + rehype-katex + katex CSS 导入
 
-- [ ] **MarkdownContent 缺少本地文件路径解析**
-  - 旧代码: `resolveLocalFilePath` prop 的完整实现
-  - 当前: prop 定义了但 `void` 掉了
+- [x] **MarkdownContent 缺少本地文件路径解析** ✅
+  - 已实现：5 个 helper 函数 + link 组件支持本地路径点击打开（shell.openPath）
 
 - [x] **CoworkView QuickAction 已连接** ✅ (点击 action → 展开 prompts → 点击填充输入框)
 
-- [ ] **CoworkView 缺少 ModelSelector 在 Header 中**
-  - 旧代码: `renderer-bak/components/cowork/CoworkView.tsx:368` (`<ModelSelector />`)
-  - 当前: Welcome 页面 Header 无模型选择器
+- [x] **CoworkView 缺少 ModelSelector 在 Header 中** ✅
+  - 已实现：ModelSelector 位于 PromptInput 底部工具栏（悬停展开下拉，含进入/退出动画）
 
-- [ ] **WindowTitleBar 组件缺失**
-  - 旧代码: `renderer-bak/components/window/WindowTitleBar.tsx`
-  - 影响: Windows 平台无标题栏按钮（最小化/最大化/关闭）
+- [x] **WindowTitleBar 组件缺失** ✅
+  - 已实现：`components/window/WindowTitleBar.tsx`，集成到 App.tsx，仅 Windows 渲染
 
 ### 本 Session 新增 — Sidebar SessionItem 交互问题
 
@@ -115,9 +109,8 @@
 
 ### HIGH — Skills
 
-- [ ] **SkillsView 缺少本地目录导入**
-  - 旧代码: `renderer-bak/components/skills/SkillsManager.tsx:60-83`（Add 菜单含 "Import from Local Folder"）
-  - 当前: 只有 GitHub 导入
+- [x] **SkillsView 缺少本地目录导入** ✅
+  - 已实现：SkillsView.tsx 有"导入文件夹"选项，调用 dialog.selectDirectory()
 
 ### MEDIUM — Toast/动画
 
