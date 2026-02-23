@@ -6,11 +6,15 @@ import type { CoworkExecutionMode, CoworkSandboxStatus, CoworkSandboxProgress } 
 export interface SettingsCoworkSandboxProps {
   executionMode: CoworkExecutionMode;
   onExecutionModeChange: (mode: CoworkExecutionMode) => void;
+  codeExecutionEnabled?: boolean;
+  onCodeExecutionEnabledChange?: (enabled: boolean) => void;
 }
 
 const SettingsCoworkSandbox: React.FC<SettingsCoworkSandboxProps> = ({
   executionMode,
   onExecutionModeChange,
+  codeExecutionEnabled = true,
+  onCodeExecutionEnabledChange,
 }) => {
   const [sandboxStatus, setSandboxStatus] = useState<CoworkSandboxStatus | null>(null);
   const [sandboxLoading, setSandboxLoading] = useState(true);
@@ -81,18 +85,45 @@ const SettingsCoworkSandbox: React.FC<SettingsCoworkSandboxProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3">
+      <p className="text-xs text-content-secondary -mt-1">
+        {i18nService.t('coworkSandboxDesc') || '配置代码执行沙箱环境'}
+      </p>
+
+      {/* 启用代码执行 toggle */}
+      <div className="space-y-0 -mt-2">
+        <div className="flex items-center justify-between py-1">
+          <span className="text-sm font-medium text-content">
+            {i18nService.t('coworkCodeExecutionEnabled') || '启用代码执行'}
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={codeExecutionEnabled}
+            onClick={() => onCodeExecutionEnabledChange?.(!codeExecutionEnabled)}
+            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+              codeExecutionEnabled ? 'bg-accent' : 'bg-content-tertiary/40'
+            }`}
+          >
+            <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+              codeExecutionEnabled ? 'translate-x-[18px]' : 'translate-x-[3px]'
+            }`} />
+          </button>
+        </div>
+        <div className="border-t border-border" />
+      </div>
+
+      <div className={`space-y-3 ${codeExecutionEnabled ? '' : 'opacity-50 pointer-events-none'}`}>
         <label className="block text-sm font-medium text-content">
           {i18nService.t('coworkExecutionMode') || 'Execution Mode'}
         </label>
-        <div className="space-y-2">
+        <div className="grid grid-cols-3 gap-3">
           {executionModes.map((option) => {
             const isDisabled = option.value === 'sandbox' && sandboxDisabled;
             const isSelected = executionMode === option.value;
             return (
               <label
                 key={option.value}
-                className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm transition-colors ${
+                className={`flex flex-col items-center gap-2 rounded-xl border px-3 py-4 text-center transition-colors ${
                   isDisabled
                     ? 'cursor-not-allowed opacity-60 border-border'
                     : isSelected
@@ -107,15 +138,32 @@ const SettingsCoworkSandbox: React.FC<SettingsCoworkSandboxProps> = ({
                   checked={isSelected}
                   onChange={() => onExecutionModeChange(option.value)}
                   disabled={isDisabled}
-                  className="mt-0.5 accent-[var(--t-accent)]"
+                  className="sr-only"
                 />
-                <span>
-                  <span className={`block font-medium ${isSelected ? 'text-accent' : 'text-content'}`}>
-                    {i18nService.t(option.labelKey) || option.value}
-                  </span>
-                  <span className="block text-xs text-content-secondary mt-0.5">
-                    {i18nService.t(option.hintKey) || ''}
-                  </span>
+                {option.value === 'auto' && (
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={isSelected ? 'text-accent' : 'text-content-tertiary'}>
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                  </svg>
+                )}
+                {option.value === 'local' && (
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={isSelected ? 'text-accent' : 'text-content-tertiary'}>
+                    <rect x="2" y="3" width="20" height="14" rx="2" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                    <line x1="12" y1="17" x2="12" y2="21" />
+                  </svg>
+                )}
+                {option.value === 'sandbox' && (
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={isSelected ? 'text-accent' : 'text-content-tertiary'}>
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                    <line x1="12" y1="22.08" x2="12" y2="12" />
+                  </svg>
+                )}
+                <span className={`text-xs font-medium ${isSelected ? 'text-accent' : 'text-content'}`}>
+                  {i18nService.t(option.labelKey) || option.value}
+                </span>
+                <span className="text-[10px] text-content-secondary leading-tight">
+                  {i18nService.t(option.hintKey) || ''}
                 </span>
               </label>
             );

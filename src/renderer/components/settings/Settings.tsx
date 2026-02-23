@@ -39,12 +39,17 @@ const TAB_ITEMS: { key: TabKey; labelKey: string; icon: React.ReactNode }[] = [
   {
     key: 'model',
     labelKey: 'model',
-    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><polyline points="3.27 6.96 12 12.01 20.73 6.96" /><line x1="12" y1="22.08" x2="12" y2="12" /></svg>,
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" /><circle cx="4" cy="20" r="2" /></svg>,
+  },
+  {
+    key: 'shortcuts',
+    labelKey: 'shortcuts',
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M6 8h.001" /><path d="M10 8h.001" /><path d="M14 8h.001" /><path d="M18 8h.001" /><path d="M8 12h.001" /><path d="M12 12h.001" /><path d="M16 12h.001" /><path d="M7 16h10" /></svg>,
   },
   {
     key: 'im',
     labelKey: 'imBot',
-    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>,
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></svg>,
   },
   {
     key: 'email',
@@ -54,17 +59,12 @@ const TAB_ITEMS: { key: TabKey; labelKey: string; icon: React.ReactNode }[] = [
   {
     key: 'coworkMemory',
     labelKey: 'coworkMemoryTitle',
-    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z" /><line x1="10" y1="22" x2="14" y2="22" /><line x1="9" y1="17" x2="15" y2="17" /></svg>,
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 18V5" /><path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4" /><path d="M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5" /><path d="M17.997 5.125a4 4 0 0 1 2.526 5.77" /><path d="M18 18a4 4 0 0 0 2-7.464" /><path d="M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517" /><path d="M6 18a4 4 0 0 1-2-7.464" /><path d="M6.003 5.125a4 4 0 0 0-2.526 5.77" /></svg>,
   },
   {
     key: 'coworkSandbox',
     labelKey: 'coworkSandbox',
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>,
-  },
-  {
-    key: 'shortcuts',
-    labelKey: 'shortcuts',
-    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M6 8h.001" /><path d="M10 8h.001" /><path d="M14 8h.001" /><path d="M18 8h.001" /><path d="M8 12h.001" /><path d="M12 12h.001" /><path d="M16 12h.001" /><path d="M7 16h10" /></svg>,
   },
   {
     key: 'about',
@@ -96,6 +96,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
   const [coworkExecutionMode, setCoworkExecutionMode] = useState(coworkConfig.executionMode || 'local');
   const [coworkMemoryEnabled, setCoworkMemoryEnabled] = useState(coworkConfig.memoryEnabled ?? true);
   const [coworkMemoryLlmJudgeEnabled, setCoworkMemoryLlmJudgeEnabled] = useState(coworkConfig.memoryLlmJudgeEnabled ?? false);
+  const [coworkSystemPrompt, setCoworkSystemPrompt] = useState(coworkConfig.systemPrompt || '');
   const imConfig = useSelector((state: RootState) => state.im.config);
 
   useEffect(() => {
@@ -130,6 +131,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
     setCoworkExecutionMode(coworkConfig.executionMode || 'local');
     setCoworkMemoryEnabled(coworkConfig.memoryEnabled ?? true);
     setCoworkMemoryLlmJudgeEnabled(coworkConfig.memoryLlmJudgeEnabled ?? false);
+    setCoworkSystemPrompt(coworkConfig.systemPrompt || '');
   }, [coworkConfig]);
 
   useEffect(() => {
@@ -163,7 +165,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
       });
       dispatch(setAvailableModels(allModels));
 
-      await coworkService.updateConfig({ executionMode: coworkExecutionMode, memoryEnabled: coworkMemoryEnabled, memoryLlmJudgeEnabled: coworkMemoryLlmJudgeEnabled });
+      await coworkService.updateConfig({ executionMode: coworkExecutionMode, memoryEnabled: coworkMemoryEnabled, memoryLlmJudgeEnabled: coworkMemoryLlmJudgeEnabled, systemPrompt: coworkSystemPrompt });
       await imService.updateConfig(imConfig);
 
       didSaveRef.current = true;
@@ -179,9 +181,9 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
-      <div className="flex w-[900px] h-[80vh] rounded-2xl border border-border shadow-modal overflow-hidden animate-modal-in" onClick={(e) => e.stopPropagation()}>
+      <div className="flex w-[900px] h-[80vh] rounded-2xl border border-border shadow-modal overflow-hidden animate-modal-in bg-surface" onClick={(e) => e.stopPropagation()}>
         {/* Left sidebar */}
-        <div className="w-[220px] shrink-0 flex flex-col bg-surface-muted border-r border-border rounded-l-2xl overflow-y-auto">
+        <div className="w-[220px] shrink-0 flex flex-col bg-sidebar border-r border-border rounded-l-2xl overflow-y-auto">
           <div className="px-5 pt-5 pb-3">
             <h2 className="text-lg font-semibold text-content">{i18nService.t('settings')}</h2>
           </div>
@@ -191,10 +193,10 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-left ${
+                className={`flex items-center h-[38px] gap-[10px] px-3 rounded-lg text-sm text-left ${
                   activeTab === tab.key
-                    ? 'bg-accent-bg text-accent'
-                    : 'text-content-secondary hover:text-content hover:bg-surface-hover'
+                    ? 'bg-accent-bg text-accent font-medium'
+                    : 'text-content-secondary hover:bg-surface-hover'
                 }`}
               >
                 {tab.icon}
@@ -205,7 +207,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
         </div>
 
         {/* Right content */}
-        <div className="relative flex-1 flex flex-col min-w-0 overflow-hidden bg-base rounded-r-2xl">
+        <div className="relative flex-1 flex flex-col min-w-0 overflow-hidden rounded-r-2xl">
           <div className="flex justify-between items-center px-6 pt-5 pb-3 shrink-0">
             <h3 className="text-lg font-semibold text-content">{i18nService.t(activeTabLabel)}</h3>
             <button type="button" onClick={onClose} className="text-content-secondary hover:text-content p-1.5 hover:bg-surface-hover rounded-lg">
@@ -225,7 +227,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
           )}
 
           <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
-            <div className="px-6 py-4 flex-1 overflow-y-auto">
+            <div className={activeTab === 'model' || activeTab === 'im' ? 'flex-1 overflow-hidden' : 'px-6 py-4 flex-1 overflow-y-auto'}>
               {activeTab === 'general' && (
                 <SettingsGeneral
                   theme={theme}
@@ -234,6 +236,8 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                   onLanguageChange={(l) => { setLanguage(l); i18nService.setLanguage(l, { persist: false }); }}
                   autoLaunch={autoLaunch}
                   onAutoLaunchChange={setAutoLaunch}
+                  systemPrompt={coworkSystemPrompt}
+                  onSystemPromptChange={setCoworkSystemPrompt}
                 />
               )}
               {activeTab === 'model' && (
@@ -270,20 +274,84 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                 />
               )}
               {activeTab === 'about' && (
-                <div className="space-y-4">
-                  <div className="text-sm text-content-secondary">
-                    <p className="font-medium text-content mb-2">LobsterAI</p>
-                    <p>{i18nService.t('aboutDescription') || '7x24 小时帮你干活的全场景个人助理 Agent'}</p>
+                <div className="space-y-6">
+                  {/* App identity */}
+                  <div className="flex flex-col items-center gap-3 pt-4">
+                    <div className="w-16 h-16 rounded-2xl bg-accent-bg border border-accent-border flex items-center justify-center">
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-accent">
+                        <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13A2.5 2.5 0 0 0 5 15.5 2.5 2.5 0 0 0 7.5 18 2.5 2.5 0 0 0 10 15.5 2.5 2.5 0 0 0 7.5 13m9 0a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5 2.5 2.5 0 0 0-2.5-2.5z" />
+                      </svg>
+                    </div>
+                    <div className="text-center">
+                      <h2 className="text-xl font-semibold text-content">LobsterAI</h2>
+                      <p className="text-sm text-content-secondary mt-1">{i18nService.t('aboutDescription') || '智能 AI 工作助手'}</p>
+                    </div>
                   </div>
+
+                  {/* Info rows */}
+                  <div className="border-t border-border pt-4 space-y-3">
+                    {[
+                      { label: i18nService.t('aboutVersion') || '版本', value: 'v1.0.0' },
+                      { label: i18nService.t('aboutEngine') || '驱动引擎', value: 'Claude Agent SDK' },
+                      { label: i18nService.t('aboutPlatform') || '平台', value: 'Electron + React' },
+                      { label: i18nService.t('aboutRuntime') || '运行环境', value: 'Node.js ≥24' },
+                    ].map(({ label, value }) => (
+                      <div key={label} className="flex items-center justify-between">
+                        <span className="text-sm text-content-secondary">{label}</span>
+                        <span className="text-sm text-content">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Action buttons */}
+                  <div className="flex items-center gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => window.electron.shell?.openExternal?.('https://github.com/anthropics/lobsterai')}
+                      className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-border text-xs text-content-secondary hover:bg-surface-hover transition-colors"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z" /></svg>
+                      GitHub
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.electron.shell?.openExternal?.('https://github.com/anthropics/lobsterai/issues')}
+                      className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-border text-xs text-content-secondary hover:bg-surface-hover transition-colors"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 20v-9" />
+                        <path d="M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z" />
+                        <path d="M14.12 3.88 16 2" />
+                        <path d="M21 21a4 4 0 0 0-3.81-4" />
+                        <path d="M21 5a4 4 0 0 1-3.55 3.97" />
+                        <path d="M22 13h-4" />
+                        <path d="M3 21a4 4 0 0 1 3.81-4" />
+                        <path d="M3 5a4 4 0 0 0 3.55 3.97" />
+                        <path d="M6 13H2" />
+                        <path d="m8 2 1.88 1.88" />
+                        <path d="M9 7.13V6a3 3 0 1 1 6 0v1.13" />
+                      </svg>
+                      {i18nService.t('aboutFeedback') || '反馈问题'}
+                    </button>
+                    <button
+                      type="button"
+                      className="ml-auto inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-border text-xs text-content-secondary hover:bg-surface-hover transition-colors"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 .49-3.5" /></svg>
+                      {i18nService.t('aboutCheckUpdate') || '检查更新'}
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-content-tertiary text-center pt-2">© 2025 LobsterAI. All rights reserved.</p>
                 </div>
               )}
             </div>
 
-            <div className="flex justify-end gap-3 p-4 border-t border-border bg-base shrink-0">
-              <button type="button" onClick={onClose} className="px-4 py-2 text-content text-sm font-medium rounded-xl border border-border hover:bg-surface-hover active:scale-[0.98]">
+            <div className="flex justify-end gap-3 p-4 border-t border-border bg-surface shrink-0">
+              <button type="button" onClick={onClose} className="px-5 h-[34px] text-content-secondary text-sm font-medium rounded-lg border border-border hover:bg-surface-hover active:scale-[0.98]">
                 {i18nService.t('cancel')}
               </button>
-              <button type="submit" disabled={isSaving} className="px-4 py-2 bg-accent hover:bg-accent-hover text-white text-sm font-medium rounded-xl disabled:opacity-50 active:scale-[0.98]">
+              <button type="submit" disabled={isSaving} className="px-5 h-[34px] bg-accent-bg border border-accent-border text-accent text-sm font-semibold rounded-lg disabled:opacity-50 active:scale-[0.98] hover:opacity-90">
                 {isSaving ? i18nService.t('saving') : i18nService.t('save')}
               </button>
             </div>

@@ -102,50 +102,55 @@ const SettingsCoworkMemory: React.FC<SettingsCoworkMemoryProps> = ({
   return (
     <div className="space-y-6">
       {/* Toggles section */}
-      <div className="space-y-3 rounded-xl border border-border px-4 py-4">
-        <div className="text-sm font-medium text-content">
-          {i18nService.t('coworkMemoryTitle') || 'Memory'}
-        </div>
-        <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={memoryEnabled}
-            onChange={(e) => onMemoryEnabledChange(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-[var(--t-accent)] rounded"
-          />
-          <span>
-            <span className="block text-sm text-content">
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="block text-sm font-medium text-content">
               {i18nService.t('coworkMemoryEnabled') || 'Enable Memory'}
             </span>
             <span className="block text-xs text-content-secondary mt-0.5">
               {i18nService.t('coworkMemoryEnabledHint') || 'Automatically extract and remember information from conversations'}
             </span>
-            <span className="block text-xs text-content-tertiary mt-0.5">
-              {i18nService.t('coworkMemorySimpleHint') || ''}
-            </span>
-          </span>
-        </label>
-        <label className={`flex items-start gap-3 ${memoryEnabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}>
-          <input
-            type="checkbox"
-            checked={memoryLlmJudgeEnabled}
-            onChange={(e) => onMemoryLlmJudgeEnabledChange(e.target.checked)}
-            disabled={!memoryEnabled}
-            className="mt-0.5 h-4 w-4 accent-[var(--t-accent)] rounded"
-          />
-          <span>
-            <span className="block text-sm text-content">
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={memoryEnabled}
+            onClick={() => onMemoryEnabledChange(!memoryEnabled)}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+              memoryEnabled ? 'bg-accent' : 'bg-content-tertiary/40'
+            }`}
+          >
+            <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${memoryEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
+          </button>
+        </div>
+        <div className={`flex items-center justify-between ${memoryEnabled ? '' : 'opacity-60'}`}>
+          <div>
+            <span className="block text-sm font-medium text-content">
               {i18nService.t('coworkMemoryLlmJudgeEnabled') || 'LLM Judge'}
             </span>
             <span className="block text-xs text-content-secondary mt-0.5">
               {i18nService.t('coworkMemoryLlmJudgeEnabledHint') || 'Use LLM to validate memory candidates for higher accuracy'}
             </span>
-          </span>
-        </label>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={memoryLlmJudgeEnabled}
+            onClick={() => { if (memoryEnabled) onMemoryLlmJudgeEnabledChange(!memoryLlmJudgeEnabled); }}
+            disabled={!memoryEnabled}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+              memoryLlmJudgeEnabled && memoryEnabled ? 'bg-accent' : 'bg-content-tertiary/40'
+            } ${!memoryEnabled ? 'cursor-not-allowed' : ''}`}
+          >
+            <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${memoryLlmJudgeEnabled && memoryEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
+          </button>
+        </div>
+        <div className="border-t border-border" />
       </div>
 
       {/* Memory entries section */}
-      <div className="space-y-4 rounded-xl border border-border px-4 py-4">
+      <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <div className="text-sm font-medium text-content">
@@ -167,8 +172,16 @@ const SettingsCoworkMemory: React.FC<SettingsCoworkMemoryProps> = ({
 
         {/* Stats */}
         {stats && (
-          <div className="text-xs text-content-secondary">
-            {`${i18nService.t('coworkMemoryTotalLabel') || 'Total'}: ${stats.created + stats.stale} · ${i18nService.t('coworkMemoryActiveLabel') || 'Active'}: ${stats.created} · ${i18nService.t('coworkMemoryInactiveLabel') || 'Inactive'}: ${stats.stale}`}
+          <div className="text-xs text-content-secondary flex items-center gap-3">
+            <span>共 {stats.created + stats.stale} 条</span>
+            <span className="flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e] shrink-0" />
+              {i18nService.t('coworkMemoryActiveLabel') || '生效'} {stats.created}
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-content-tertiary shrink-0" />
+              {i18nService.t('coworkMemoryInactiveLabel') || '未激活'} {stats.stale}
+            </span>
           </div>
         )}
 
@@ -194,35 +207,41 @@ const SettingsCoworkMemory: React.FC<SettingsCoworkMemoryProps> = ({
           ) : (
             <div className="divide-y divide-border">
               {entries.map((entry) => (
-                <div key={entry.id} className="px-3 py-3 text-xs hover:bg-surface-hover transition-colors">
+                <div key={entry.id} className="group px-3 py-3 text-xs hover:bg-surface-hover transition-colors">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 space-y-1 min-w-0">
-                      <div className="font-medium text-content break-words">{entry.text}</div>
-                      <div className="flex flex-wrap items-center gap-2 text-content-tertiary">
-                        <span className="rounded-full border border-border px-2 py-0.5">
-                          {getStatusLabel(entry.status)}
-                        </span>
-                        <span>
-                          {`${i18nService.t('coworkMemoryUpdatedAt') || 'Updated'}: ${formatUpdatedAt(entry.updatedAt)}`}
-                        </span>
+                      <div className="text-xs text-content break-words">{entry.text}</div>
+                      <div className="text-[10px] text-content-tertiary">
+                        {formatUpdatedAt(entry.updatedAt)}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleEditEntry(entry)}
-                        className="px-2 py-1 rounded border border-border text-content hover:bg-surface-hover transition-colors"
-                      >
-                        {i18nService.t('edit') || 'Edit'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteEntry(entry)}
-                        className="px-2 py-1 rounded border border-border text-[#ef4444] hover:bg-danger-bg transition-colors disabled:opacity-60"
-                        disabled={listLoading}
-                      >
-                        {i18nService.t('delete') || 'Delete'}
-                      </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                        entry.status === 'created'
+                          ? 'bg-[rgba(34,197,94,0.15)] text-[#22c55e]'
+                          : 'bg-surface border border-border text-content-secondary'
+                      }`}>
+                        {getStatusLabel(entry.status)}
+                      </span>
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          type="button"
+                          onClick={() => handleEditEntry(entry)}
+                          className="p-1 rounded text-content-secondary hover:text-content hover:bg-surface-hover transition-colors"
+                          title={i18nService.t('edit') || 'Edit'}
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEntry(entry)}
+                          className="p-1 rounded text-content-secondary hover:text-[#ef4444] hover:bg-danger-bg transition-colors disabled:opacity-60"
+                          disabled={listLoading}
+                          title={i18nService.t('delete') || 'Delete'}
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /></svg>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>

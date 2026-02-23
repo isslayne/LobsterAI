@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { i18nService } from '../../services/i18n';
 import { skillService } from '../../services/skill';
+import HoverSelect from '../shared/HoverSelect';
 
 const SKILL_ID = 'imap-smtp-email';
 
@@ -48,7 +49,7 @@ const detectProvider = (config: Record<string, string>): string => {
 };
 
 const inputClass = 'w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent';
-const labelClass = 'block text-xs font-medium text-content-secondary mb-1';
+const labelClass = 'block text-[11px] font-medium text-content-secondary mb-1';
 
 const SettingsEmail: React.FC = () => {
   const [provider, setProvider] = useState('');
@@ -152,19 +153,18 @@ const SettingsEmail: React.FC = () => {
       {/* Provider Selection */}
       <div>
         <label className={labelClass}>{i18nService.t('emailProvider') || 'Email Provider'}</label>
-        <select
+        <HoverSelect
           value={provider}
-          onChange={(e) => handleProviderChange(e.target.value)}
-          onBlur={queuePersist}
-          className={inputClass}
-        >
-          <option value="">{i18nService.t('emailSelectProvider') || 'Select provider...'}</option>
-          {Object.entries(PROVIDER_PRESETS).map(([key, preset]) => (
-            <option key={key} value={key}>
-              {key === 'custom' ? (i18nService.t('emailCustomProvider') || 'Custom') : preset.label}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => { handleProviderChange(v); queuePersist(); }}
+          options={[
+            { value: '', label: i18nService.t('emailSelectProvider') || 'Select provider...' },
+            ...Object.entries(PROVIDER_PRESETS).map(([key, preset]) => ({
+              value: key,
+              label: key === 'custom' ? (i18nService.t('emailCustomProvider') || 'Custom') : preset.label,
+            })),
+          ]}
+          placeholder={i18nService.t('emailSelectProvider') || 'Select provider...'}
+        />
       </div>
 
       {/* Hint */}

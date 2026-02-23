@@ -62,6 +62,7 @@ export interface CoworkConfig {
 export type CoworkConfigUpdate = Partial<Pick<
   CoworkConfig,
   | 'workingDirectory'
+  | 'systemPrompt'
   | 'executionMode'
   | 'memoryEnabled'
   | 'memoryImplicitUpdateEnabled'

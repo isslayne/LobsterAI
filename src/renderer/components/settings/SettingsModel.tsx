@@ -392,19 +392,19 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
   };
 
   return (
-    <div className="flex h-full gap-4">
+    <div className="flex h-full">
       {/* Left: Provider List */}
-      <div className="w-[220px] shrink-0 flex flex-col overflow-y-auto border-r border-border pr-3">
-        <div className="flex items-center justify-between mb-2 px-1">
-          <h3 className="text-xs font-medium text-content-secondary">
-            {i18nService.t('modelProviders') || 'Providers'}
+      <div className="w-[220px] shrink-0 flex flex-col overflow-y-auto border-r border-border bg-sidebar px-3 py-4">
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-xs font-semibold text-content">
+            {i18nService.t('modelProviders')}
           </h3>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={handleImportClick}
               disabled={isImporting || isExporting}
-              className="px-2 py-0.5 text-[11px] font-medium rounded-md border border-border text-content-secondary hover:bg-surface-hover disabled:opacity-50 transition-colors"
+              className="px-2 py-0.5 text-[10px] font-medium rounded-md border border-border text-content-secondary hover:bg-surface-hover disabled:opacity-50 transition-colors"
             >
               {i18nService.t('import') || 'Import'}
             </button>
@@ -412,7 +412,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
               type="button"
               onClick={handleExport}
               disabled={isImporting || isExporting}
-              className="px-2 py-0.5 text-[11px] font-medium rounded-md border border-border text-content-secondary hover:bg-surface-hover disabled:opacity-50 transition-colors"
+              className="px-2 py-0.5 text-[10px] font-medium rounded-md border border-border text-content-secondary hover:bg-surface-hover disabled:opacity-50 transition-colors"
             >
               {i18nService.t('export') || 'Export'}
             </button>
@@ -420,6 +420,8 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
         </div>
 
         <input ref={importInputRef} type="file" accept="application/json" className="hidden" onChange={handleImportFile} />
+
+        <div className="border-t border-[#2A2C40] -mx-3 my-1" />
 
         <div className="space-y-1">
           {visibleProviderKeys.map((key) => {
@@ -433,27 +435,27 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
               <div
                 key={key}
                 onClick={() => { onActiveProviderChange(key); setTestResult(null); }}
-                className={`flex items-center h-9 px-2.5 rounded-lg cursor-pointer transition-colors ${
+                className={`flex items-center h-9 px-2 rounded-lg cursor-pointer transition-colors ${
                   isActive
                     ? 'bg-accent-bg border border-accent-border text-accent'
                     : 'hover:bg-surface-hover text-content'
                 }`}
               >
                 <div className="flex flex-1 items-center gap-2 min-w-0">
-                  <span className="shrink-0 w-4 h-4 flex items-center justify-center">{meta.icon}</span>
-                  <span className={`text-sm font-medium truncate ${isActive ? 'text-accent' : 'text-content'}`}>
+                  <span className="shrink-0 w-[18px] h-[18px] flex items-center justify-center">{meta.icon}</span>
+                  <span className={`text-[12px] truncate ${isActive ? 'text-accent font-medium' : 'text-content-secondary'}`}>
                     {meta.label}
                   </span>
                 </div>
                 <div
                   title={!canToggle ? (i18nService.t('configureApiKey') || 'Configure API Key first') : undefined}
                   className={`relative w-7 h-4 rounded-full flex items-center transition-colors shrink-0 ${
-                    config.enabled ? 'bg-accent' : 'bg-content-tertiary/40'
+                    config.enabled ? 'bg-accent' : 'bg-[#2A2C40]'
                   } ${canToggle ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
                   onClick={(e) => { e.stopPropagation(); if (canToggle) toggleProviderEnabled(key); }}
                 >
-                  <div className={`w-3 h-3 rounded-full bg-white shadow-sm transform transition-transform ${
-                    config.enabled ? 'translate-x-3.5' : 'translate-x-0.5'
+                  <div className={`w-3 h-3 rounded-full shadow-sm transform transition-transform ${
+                    config.enabled ? 'translate-x-3.5 bg-white' : 'translate-x-0.5 bg-[#5C5E76]'
                   }`} />
                 </div>
               </div>
@@ -464,14 +466,14 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
 
       {/* Right: Config Panel */}
       {currentProvider && (
-        <div className="flex-1 min-w-0 space-y-4 overflow-y-auto">
+        <div className="flex-1 min-w-0 space-y-4 overflow-y-auto p-5">
           {/* Header */}
           <div className="flex items-center justify-between pb-2 border-b border-border">
             <div className="flex items-center gap-2">
               <span className="w-4 h-4 flex items-center justify-center">
                 {providerMeta[activeProvider as ProviderType]?.icon}
               </span>
-              <h3 className="text-sm font-medium text-content">
+              <h3 className="text-sm font-semibold text-content">
                 {providerMeta[activeProvider as ProviderType]?.label ?? activeProvider}
               </h3>
             </div>
@@ -487,7 +489,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
           {/* API Key */}
           {providerRequiresApiKey(activeProvider) && (
             <div>
-              <label className="block text-xs font-medium text-content-secondary mb-1.5">API Key</label>
+              <label className="block text-[11px] font-medium text-content-secondary mb-1.5">API Key</label>
               <div className="relative">
                 <input
                   type={showApiKey ? 'text' : 'password'}
@@ -513,7 +515,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
 
           {/* Base URL */}
           <div>
-            <label className="block text-xs font-medium text-content-secondary mb-1.5">Base URL</label>
+            <label className="block text-[11px] font-medium text-content-secondary mb-1.5">Base URL</label>
             <input
               type="text"
               value={currentProvider.baseUrl}
@@ -526,7 +528,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
           {/* API Format */}
           {shouldShowApiFormatSelector(activeProvider) && (
             <div>
-              <label className="block text-xs font-medium text-content-secondary mb-1.5">
+              <label className="block text-[11px] font-medium text-content-secondary mb-1.5">
                 {i18nService.t('apiFormat') || 'API Format'}
               </label>
               <div className="flex items-center gap-4">

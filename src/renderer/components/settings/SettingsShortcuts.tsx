@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import { i18nService } from '../../services/i18n';
 
 export interface SettingsShortcutsProps {
@@ -17,6 +17,7 @@ const ShortcutInput: React.FC<{
   onChange: (value: string) => void;
 }> = ({ value, onChange }) => {
   const [isRecording, setIsRecording] = useState(false);
+  const hiddenInputRef = useRef<HTMLInputElement>(null);
 
   const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
     if (!isRecording) return;
@@ -36,35 +37,71 @@ const ShortcutInput: React.FC<{
     }
   }, [isRecording, onChange]);
 
+  const startRecording = () => {
+    setIsRecording(true);
+    hiddenInputRef.current?.focus();
+  };
+
+  const keyParts = value ? value.split('+') : [];
+
   return (
-    <input
-      type="text"
-      value={isRecording ? i18nService.t('pressShortcut') || '按下快捷键...' : value}
-      readOnly
-      data-shortcut-input="true"
-      onFocus={() => setIsRecording(true)}
-      onBlur={() => setIsRecording(false)}
-      onKeyDown={handleKeyDown}
-      className={`w-[200px] text-center rounded-lg border px-3 py-1.5 text-xs font-mono cursor-pointer focus:outline-none ${
-        isRecording
-          ? 'border-accent bg-accent-bg text-accent ring-1 ring-accent/40'
-          : 'border-border bg-surface-inset text-content hover:border-accent/50'
-      }`}
-    />
+    <div className="flex items-center gap-1.5">
+      <input
+        ref={hiddenInputRef}
+        className="sr-only"
+        readOnly
+        data-shortcut-input="true"
+        onKeyDown={handleKeyDown}
+        onBlur={() => setIsRecording(false)}
+      />
+      {isRecording ? (
+        <span className="text-xs text-content-secondary">{i18nService.t('pressShortcut')}</span>
+      ) : (
+        <div className="flex items-center gap-1">
+          {keyParts.length > 0 ? keyParts.map((part, i) => (
+            <span
+              key={i}
+              className="inline-flex items-center justify-center h-6 px-2 rounded-md border border-[#3A3C50] bg-[#1C1E2C] text-xs text-content font-mono"
+            >
+              {part}
+            </span>
+          )) : (
+            <span className="text-xs text-content-tertiary">—</span>
+          )}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={startRecording}
+        className="w-7 h-7 flex items-center justify-center rounded-lg text-content-secondary hover:text-content hover:bg-surface-hover transition-colors"
+        title={i18nService.t('edit') || 'Edit'}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+          <path d="m15 5 4 4" />
+        </svg>
+      </button>
+    </div>
   );
 };
 
 const SettingsShortcuts: React.FC<SettingsShortcutsProps> = ({ shortcuts, onShortcutChange }) => {
   return (
-    <div className="space-y-4">
-      {SHORTCUT_ITEMS.map((item) => (
-        <div key={item.key} className="flex items-center justify-between">
-          <span className="text-sm text-content">{i18nService.t(item.labelKey) || item.key}</span>
-          <ShortcutInput
-            value={shortcuts[item.key] || ''}
-            onChange={(value) => onShortcutChange(item.key, value)}
-          />
-        </div>
+    <div className="space-y-0">
+      <p className="text-xs text-content-secondary mb-4">
+        {i18nService.t('shortcutsDesc') || '自定义应用快捷键绑定'}
+      </p>
+      {SHORTCUT_ITEMS.map((item, index) => (
+        <React.Fragment key={item.key}>
+          {index > 0 && <div className="border-t border-border" />}
+          <div className="flex items-center justify-between py-3">
+            <span className="text-sm text-content">{i18nService.t(item.labelKey) || item.key}</span>
+            <ShortcutInput
+              value={shortcuts[item.key] || ''}
+              onChange={(value) => onShortcutChange(item.key, value)}
+            />
+          </div>
+        </React.Fragment>
       ))}
     </div>
   );
