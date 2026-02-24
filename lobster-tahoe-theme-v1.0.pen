@@ -23245,36 +23245,60 @@
                 "fill": "#2A2C40"
               },
               "layout": "vertical",
+              "gap": 4,
               "padding": [
                 16,
-                0
+                12
               ],
               "children": [
                 {
-                  "type": "text",
-                  "id": "tLMFi",
-                  "name": "secTitle",
-                  "fill": "#8E90A6",
-                  "textGrowth": "fixed-width",
+                  "type": "frame",
+                  "id": "t4SaU",
+                  "name": "secTitleWrap",
                   "width": "fill_container",
-                  "content": "IM 机器人",
-                  "fontFamily": "Inter",
-                  "fontSize": 11,
-                  "fontWeight": "500",
-                  "letterSpacing": 0.5
+                  "height": 28,
+                  "stroke": {
+                    "align": "inside",
+                    "thickness": 0,
+                    "fill": "#2A2C40"
+                  },
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "tLMFi",
+                      "name": "secTitle",
+                      "fill": "#EAEAF0",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "IM 机器人",
+                      "fontFamily": "Inter",
+                      "fontSize": 12,
+                      "fontWeight": "600",
+                      "letterSpacing": 0.5
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "id": "9iYew",
+                  "name": "divider",
+                  "fill": "#2A2C40",
+                  "width": "fill_container",
+                  "height": 1
                 },
                 {
                   "type": "frame",
                   "id": "Y8U0G",
                   "name": "DingTalk Row",
                   "width": "fill_container",
-                  "height": 44,
+                  "height": 36,
                   "fill": "#7C6EF614",
                   "cornerRadius": 8,
-                  "gap": 10,
+                  "gap": 8,
                   "padding": [
                     0,
-                    12
+                    8
                   ],
                   "alignItems": "center",
                   "children": [
@@ -23333,13 +23357,13 @@
                   "id": "GAhs2",
                   "name": "Feishu Row",
                   "width": "fill_container",
-                  "height": 44,
+                  "height": 36,
                   "fill": "",
                   "cornerRadius": 8,
-                  "gap": 10,
+                  "gap": 8,
                   "padding": [
                     0,
-                    12
+                    8
                   ],
                   "alignItems": "center",
                   "children": [
@@ -23404,13 +23428,13 @@
                   "id": "zkWjB",
                   "name": "Telegram Row",
                   "width": "fill_container",
-                  "height": 44,
+                  "height": 36,
                   "fill": "",
                   "cornerRadius": 8,
-                  "gap": 10,
+                  "gap": 8,
                   "padding": [
                     0,
-                    12
+                    8
                   ],
                   "alignItems": "center",
                   "children": [
@@ -23469,13 +23493,13 @@
                   "id": "qdofX",
                   "name": "Discord Row",
                   "width": "fill_container",
-                  "height": 44,
+                  "height": 36,
                   "fill": "",
                   "cornerRadius": 8,
-                  "gap": 10,
+                  "gap": 8,
                   "padding": [
                     0,
-                    12
+                    8
                   ],
                   "alignItems": "center",
                   "children": [
@@ -24267,7 +24291,7 @@
       "name": "Tahoe - Settings·模型",
       "clip": true,
       "width": 800,
-      "height": 560,
+      "height": 600,
       "fill": "#1C1E2C",
       "cornerRadius": 20,
       "stroke": {
@@ -24294,7 +24318,7 @@
           "y": 0,
           "name": "Tab Nav",
           "width": 200,
-          "height": 560,
+          "height": 600,
           "fill": "#161822",
           "stroke": {
             "align": "inside",
@@ -24644,7 +24668,7 @@
           "y": 0,
           "name": "Content Panel",
           "width": 600,
-          "height": 560,
+          "height": 600,
           "layout": "none",
           "children": [
             {
@@ -24654,7 +24678,7 @@
               "y": 0,
               "name": "Provider List Panel",
               "width": 220,
-              "height": 560,
+              "height": 600,
               "fill": "#161822",
               "stroke": {
                 "align": "inside",
@@ -24800,6 +24824,8 @@
                       "id": "3hDAz",
                       "name": "label",
                       "fill": "#C4B5FD",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "OpenAI",
                       "fontFamily": "Inter",
                       "fontSize": 12,
@@ -24858,6 +24884,8 @@
                       "id": "AiGQ7",
                       "name": "label",
                       "fill": "#8E90A6",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "Gemini",
                       "fontFamily": "Inter",
                       "fontSize": 12,
@@ -24916,6 +24944,8 @@
                       "id": "Hc8lA",
                       "name": "label",
                       "fill": "#8E90A6",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "Anthropic",
                       "fontFamily": "Inter",
                       "fontSize": 12,
@@ -24974,6 +25004,8 @@
                       "id": "AKNqy",
                       "name": "label",
                       "fill": "#8E90A6",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "DeepSeek",
                       "fontFamily": "Inter",
                       "fontSize": 12,
@@ -25032,6 +25064,8 @@
                       "id": "qoGvj",
                       "name": "label",
                       "fill": "#8E90A6",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "Moonshot",
                       "fontFamily": "Inter",
                       "fontSize": 12,
@@ -25090,6 +25124,8 @@
                       "id": "a227Q",
                       "name": "label",
                       "fill": "#8E90A6",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "Zhipu",
                       "fontFamily": "Inter",
                       "fontSize": 12,
@@ -25148,6 +25184,8 @@
                       "id": "yMcDN",
                       "name": "label",
                       "fill": "#8E90A6",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "MiniMax",
                       "fontFamily": "Inter",
                       "fontSize": 12,
@@ -25206,6 +25244,8 @@
                       "id": "J3iTg",
                       "name": "label",
                       "fill": "#8E90A6",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "Qwen",
                       "fontFamily": "Inter",
                       "fontSize": 12,
@@ -25264,6 +25304,8 @@
                       "id": "q3Qtx",
                       "name": "label",
                       "fill": "#8E90A6",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "OpenRouter",
                       "fontFamily": "Inter",
                       "fontSize": 12,
@@ -25322,6 +25364,8 @@
                       "id": "eKw07",
                       "name": "label",
                       "fill": "#8E90A6",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
                       "content": "Ollama",
                       "fontFamily": "Inter",
                       "fontSize": 12,
@@ -25360,10 +25404,15 @@
               "y": 0,
               "name": "Provider Config Panel",
               "width": 380,
-              "height": 560,
+              "height": 600,
               "layout": "vertical",
               "gap": 16,
-              "padding": 20,
+              "padding": [
+                20,
+                20,
+                16,
+                20
+              ],
               "children": [
                 {
                   "type": "frame",
@@ -26029,6 +26078,88 @@
                           "iconFontName": "trash-2",
                           "iconFontFamily": "lucide",
                           "fill": "#5C5E76"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "yYt5x",
+                  "name": "spacer",
+                  "width": "fill_container",
+                  "height": "fill_container"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "tKVRJ",
+                  "name": "btnDivider",
+                  "fill": "#2A2C40",
+                  "width": "fill_container",
+                  "height": 1
+                },
+                {
+                  "type": "frame",
+                  "id": "MnqE2",
+                  "name": "Btns Row",
+                  "width": "fill_container",
+                  "height": 34,
+                  "gap": 12,
+                  "justifyContent": "end",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "KOOvJ",
+                      "name": "Cancel",
+                      "width": 80,
+                      "height": 34,
+                      "fill": "#1C1E2C",
+                      "cornerRadius": 8,
+                      "stroke": {
+                        "align": "inside",
+                        "thickness": 1,
+                        "fill": "#2A2C40"
+                      },
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "cSqmS",
+                          "name": "canceltx",
+                          "fill": "#8E90A6",
+                          "content": "取消",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "JJugP",
+                      "name": "Save",
+                      "width": 80,
+                      "height": 34,
+                      "fill": "#7C6EF618",
+                      "cornerRadius": 8,
+                      "stroke": {
+                        "align": "inside",
+                        "thickness": 1,
+                        "fill": "#7C6EF640"
+                      },
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "GNA22",
+                          "name": "savetx",
+                          "fill": "#C4B5FD",
+                          "content": "保存",
+                          "fontFamily": "Inter",
+                          "fontSize": 13,
+                          "fontWeight": "500"
                         }
                       ]
                     }
