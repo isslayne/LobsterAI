@@ -19,7 +19,7 @@ const platformMeta: Record<IMPlatform, { label: string; icon: React.ReactNode }>
   },
   feishu: {
     label: '飞书',
-    icon: <img src="feishu.png" alt="飞书" className="w-4 h-4 object-contain" />,
+    icon: <img src="feishu-lark.png" alt="飞书" className="w-4 h-4 object-contain" />,
   },
   telegram: {
     label: 'Telegram',
