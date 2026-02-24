@@ -236,6 +236,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     coworkExecutionModeLocalHint: '始终在本机运行',
     coworkExecutionModeSandboxHint: '要求内置 VM 沙箱可用，否则报错',
     coworkMemoryTitle: '记忆',
+    coworkMemoryDesc: '管理 AI 记忆功能，让助手记住重要信息',
     coworkMemoryEnabled: '启用记忆功能',
     coworkMemoryEnabledHint: '将稳定事实注入到系统提示词中的 <userMemories> 区块。',
     coworkMemorySimpleHint: '建议开启后直接使用下方“记忆条目管理”，无需额外配置。',
@@ -426,6 +427,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
 
     // 邮箱技能配置
     emailTab: '邮箱',
+    emailDesc: '配置 IMAP/SMTP 邮件服务，用于邮件通知和接收任务',
     emailConfig: '邮箱配置',
     emailProvider: '邮箱服务商',
     emailSelectProvider: '请选择邮箱服务商',
@@ -889,6 +891,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     coworkExecutionModeLocalHint: 'Always run on this machine',
     coworkExecutionModeSandboxHint: 'Require the built-in VM sandbox or fail',
     coworkMemoryTitle: 'Memory',
+    coworkMemoryDesc: 'Manage AI memory to help the assistant remember important information',
     coworkMemoryEnabled: 'Enable memory',
     coworkMemoryEnabledHint: 'Inject stable user facts into the <userMemories> prompt block.',
     coworkMemorySimpleHint: 'For most users, keep this on and manage entries below. No extra tuning needed.',
@@ -1079,6 +1082,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
 
     // Email Skill Config
     emailTab: 'Email',
+    emailDesc: 'Configure IMAP/SMTP email service for notifications and task delivery',
     emailConfig: 'Email Configuration',
     emailProvider: 'Email Provider',
     emailSelectProvider: 'Select email provider',

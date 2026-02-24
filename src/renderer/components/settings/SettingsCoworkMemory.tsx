@@ -101,6 +101,15 @@ const SettingsCoworkMemory: React.FC<SettingsCoworkMemoryProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Page Header */}
+      <div>
+        <h2 className="text-[14px] font-semibold text-[#EAEAF0] tracking-[0.5px] mb-1">
+          {i18nService.t('coworkMemoryTitle') || '记忆'}
+        </h2>
+        <p className="text-xs text-content-secondary">
+          {i18nService.t('coworkMemoryDesc') || '管理 AI 记忆功能，让助手记住重要信息'}
+        </p>
+      </div>
       {/* Toggles section */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">

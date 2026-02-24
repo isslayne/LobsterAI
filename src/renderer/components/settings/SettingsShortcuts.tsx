@@ -88,6 +88,9 @@ const ShortcutInput: React.FC<{
 const SettingsShortcuts: React.FC<SettingsShortcutsProps> = ({ shortcuts, onShortcutChange }) => {
   return (
     <div className="space-y-0">
+      <h2 className="text-[14px] font-semibold text-[#EAEAF0] tracking-[0.5px] mb-1">
+        {i18nService.t('shortcuts') || '快捷键'}
+      </h2>
       <p className="text-xs text-content-secondary mb-4">
         {i18nService.t('shortcutsDesc') || '自定义应用快捷键绑定'}
       </p>

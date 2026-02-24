@@ -85,9 +85,14 @@ const SettingsCoworkSandbox: React.FC<SettingsCoworkSandboxProps> = ({
 
   return (
     <div className="space-y-6">
-      <p className="text-xs text-content-secondary -mt-1">
-        {i18nService.t('coworkSandboxDesc') || '配置代码执行沙箱环境'}
-      </p>
+      <div>
+        <h2 className="text-[14px] font-semibold text-[#EAEAF0] tracking-[0.5px] mb-1">
+          {i18nService.t('coworkSandbox') || '沙箱'}
+        </h2>
+        <p className="text-xs text-content-secondary">
+          {i18nService.t('coworkSandboxDesc') || '配置代码执行沙箱环境'}
+        </p>
+      </div>
 
       {/* 启用代码执行 toggle */}
       <div className="space-y-0 -mt-2">

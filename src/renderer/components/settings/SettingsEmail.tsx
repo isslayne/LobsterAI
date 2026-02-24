@@ -150,6 +150,15 @@ const SettingsEmail: React.FC = () => {
 
   return (
     <div className="space-y-4">
+      {/* Page Header */}
+      <div className="pb-2">
+        <h2 className="text-[14px] font-semibold text-[#EAEAF0] tracking-[0.5px] mb-1">
+          {i18nService.t('emailTab') || '邮箱'}
+        </h2>
+        <p className="text-xs text-content-secondary">
+          {i18nService.t('emailDesc') || '配置 IMAP/SMTP 邮件服务，用于邮件通知和接收任务'}
+        </p>
+      </div>
       {/* Provider Selection */}
       <div>
         <label className={labelClass}>{i18nService.t('emailProvider') || 'Email Provider'}</label>
