@@ -127,10 +127,10 @@ const SettingsCoworkMemory: React.FC<SettingsCoworkMemoryProps> = ({
             aria-checked={memoryEnabled}
             onClick={() => onMemoryEnabledChange(!memoryEnabled)}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-              memoryEnabled ? 'bg-accent' : 'bg-content-tertiary/40'
+              memoryEnabled ? 'bg-accent' : 'bg-border'
             }`}
           >
-            <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${memoryEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
+            <span className={`inline-block h-4 w-4 transform rounded-full transition-transform ${memoryEnabled ? 'bg-white translate-x-6' : 'bg-content-secondary translate-x-1'}`} />
           </button>
         </div>
         <div className={`flex items-center justify-between ${memoryEnabled ? '' : 'opacity-60'}`}>
@@ -149,10 +149,10 @@ const SettingsCoworkMemory: React.FC<SettingsCoworkMemoryProps> = ({
             onClick={() => { if (memoryEnabled) onMemoryLlmJudgeEnabledChange(!memoryLlmJudgeEnabled); }}
             disabled={!memoryEnabled}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-              memoryLlmJudgeEnabled && memoryEnabled ? 'bg-accent' : 'bg-content-tertiary/40'
+              memoryLlmJudgeEnabled && memoryEnabled ? 'bg-accent' : 'bg-border'
             } ${!memoryEnabled ? 'cursor-not-allowed' : ''}`}
           >
-            <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${memoryLlmJudgeEnabled && memoryEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
+            <span className={`inline-block h-4 w-4 transform rounded-full transition-transform ${memoryLlmJudgeEnabled && memoryEnabled ? 'bg-white translate-x-6' : 'bg-content-secondary translate-x-1'}`} />
           </button>
         </div>
         <div className="border-t border-border" />
