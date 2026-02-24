@@ -34,11 +34,30 @@ function formatScheduleLabel(schedule: Schedule): string {
   }
 }
 
-const statusBadge: Record<string, { bg: string; text: string; label: string }> = {
-  running: { bg: 'bg-accent/10', text: 'text-accent', label: 'scheduledTasksStatusRunning' },
-  success: { bg: 'bg-success/10', text: 'text-success', label: 'scheduledTasksStatusSuccess' },
-  error: { bg: 'bg-danger-bg', text: 'text-danger', label: 'scheduledTasksStatusError' },
-};
+function getTaskOperationalStatus(task: ScheduledTask) {
+  if (task.state.runningAtMs) {
+    return {
+      label: i18nService.t('scheduledTasksStatusExecuting'),
+      dotColor: '#7C6EF6',
+      textColor: '#7C6EF6',
+      bg: 'rgba(124,110,246,0.08)',
+    };
+  }
+  if (task.enabled) {
+    return {
+      label: i18nService.t('scheduledTasksStatusActive'),
+      dotColor: '#3AC075',
+      textColor: '#3AC075',
+      bg: 'rgba(58,192,117,0.08)',
+    };
+  }
+  return {
+    label: i18nService.t('scheduledTasksStatusPaused'),
+    dotColor: '#F0A030',
+    textColor: '#F0A030',
+    bg: 'rgba(240,160,48,0.08)',
+  };
+}
 
 const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
   isSidebarCollapsed, isCollapsing, onToggleSidebar, onNewChat, updateBadge,
@@ -134,7 +153,6 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
     );
   }
 
-  // allRuns from detail view (with task context for breadcrumb)
   if (viewMode === 'allRuns' && selectedTaskId) {
     return (
       <div className="flex-1 flex flex-col bg-base h-full">
@@ -146,10 +164,10 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
   // Main list/history view
   return (
     <div className="flex-1 flex flex-col bg-base h-full">
-      {/* Header */}
+      {/* Topbar */}
       <div className="draggable relative flex h-12 items-center justify-between px-4 border-b border-border shrink-0">
         <div
-          className="flex items-center gap-3 h-8"
+          className="flex items-center gap-3"
           style={{
             paddingLeft: isMac ? (isCollapsing ? '128px' : '0px') : (isCollapsing ? '72px' : '0px'),
             transition: 'padding-left 300ms ease-in-out',
@@ -168,169 +186,184 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
           )}
           <h1 className="text-sm font-medium text-content">{i18nService.t('scheduledTasks')}</h1>
         </div>
-        <div className="non-draggable flex items-center gap-2">
-          <div className="flex rounded-lg border border-border overflow-hidden">
-            <button
-              type="button"
-              onClick={() => handleTabChange('tasks')}
-              className={`px-3 py-1 text-xs font-medium transition-colors ${
-                activeTab === 'tasks' ? 'bg-accent text-white' : 'text-content-secondary hover:bg-surface-hover'
-              }`}
-            >
-              {i18nService.t('scheduledTasksTabTasks')}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleTabChange('history')}
-              className={`px-3 py-1 text-xs font-medium transition-colors ${
-                activeTab === 'history' ? 'bg-accent text-white' : 'text-content-secondary hover:bg-surface-hover'
-              }`}
-            >
-              {i18nService.t('scheduledTasksTabHistory')}
-            </button>
-          </div>
-          {activeTab === 'tasks' && (
-            <button
-              type="button"
-              onClick={handleCreateTask}
-              className="px-3 py-1.5 rounded-lg text-xs text-white bg-accent hover:bg-accent-hover transition-colors"
-            >
-              + {i18nService.t('scheduledTasksNewTask')}
-            </button>
-          )}
+        <div className="non-draggable">
+          <button
+            type="button"
+            onClick={handleCreateTask}
+            className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-lg text-[13px] transition-colors hover:bg-[rgba(124,110,246,0.15)]"
+            style={{
+              background: 'rgba(124,110,246,0.09)',
+              border: '1px solid rgba(124,110,246,0.25)',
+              color: '#C4BFFA',
+            }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            {i18nService.t('scheduledTasksNewTask')}
+          </button>
         </div>
       </div>
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="max-w-4xl mx-auto px-4 py-6">
-          {activeTab === 'tasks' ? (
-            <div className="space-y-2">
-              {tasks.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16">
-                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="text-content-tertiary/40 mb-4">
-                    <circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />
-                  </svg>
-                  <p className="text-sm text-content-secondary mb-1">{i18nService.t('scheduledTasksEmptyState')}</p>
-                  <p className="text-xs text-content-tertiary">{i18nService.t('scheduledTasksEmptyHint')}</p>
-                </div>
-              ) : (
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-border text-content-tertiary text-left">
-                      <th className="pb-2 font-medium text-xs">{i18nService.t('scheduledTasksListColTitle')}</th>
-                      <th className="pb-2 font-medium text-xs">{i18nService.t('scheduledTasksListColSchedule')}</th>
-                      <th className="pb-2 font-medium text-xs">{i18nService.t('scheduledTasksListColStatus')}</th>
-                      <th className="pb-2 font-medium text-xs w-28"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tasks.map((task) => {
-                      const badge = task.state.lastStatus ? statusBadge[task.state.lastStatus] : null;
-                      return (
-                        <tr
-                          key={task.id}
-                          className="group border-b border-border/50 hover:bg-surface-hover/50 cursor-pointer transition-colors"
-                          onClick={() => handleViewTask(task.id)}
-                        >
-                          <td className="py-3 text-content">
-                            <span className="font-medium">{task.name}</span>
-                            {!task.enabled && (
-                              <span className="ml-2 text-[10px] text-content-tertiary bg-surface-hover px-1.5 py-0.5 rounded">
-                                {i18nService.t('scheduledTasksDisabled')}
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3 text-content-secondary text-xs font-mono">
-                            {formatScheduleLabel(task.schedule)}
-                          </td>
-                          <td className="py-3">
-                            {badge && (
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${badge.bg} ${badge.text}`}>
-                                {i18nService.t(badge.label)}
-                              </span>
-                            )}
-                            {!badge && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-hover text-content-tertiary">
-                                {i18nService.t('scheduledTasksStatusIdle')}
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3 text-right">
-                            <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              {/* Run now */}
-                              <button
-                                type="button"
-                                onClick={(e) => handleRunNow(task.id, e)}
-                                disabled={!!task.state.runningAtMs}
-                                className="p-1.5 rounded-md text-content-secondary hover:bg-accent-bg hover:text-accent transition-colors disabled:opacity-30"
-                                title={i18nService.t('scheduledTasksRun')}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                                  <polygon points="5,3 19,12 5,21" />
-                                </svg>
-                              </button>
-                              {/* Edit */}
-                              <button
-                                type="button"
-                                onClick={(e) => handleEditTask(task.id, e)}
-                                className="p-1.5 rounded-md text-content-secondary hover:bg-accent-bg hover:text-accent transition-colors"
-                                title={i18nService.t('scheduledTasksEdit')}
-                              >
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                  <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
-                                  <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                </svg>
-                              </button>
-                              {/* More menu */}
-                              <div className="relative">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setMenuOpenId(menuOpenId === task.id ? null : task.id);
-                                  }}
-                                  className="p-1.5 rounded-md text-content-secondary hover:bg-surface-hover transition-colors"
-                                >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                                    <circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" />
-                                  </svg>
-                                </button>
-                                {menuOpenId === task.id && (
-                                  <>
-                                    <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setMenuOpenId(null); }} />
-                                    <div className="absolute right-0 top-full mt-1 z-50 w-36 rounded-lg border border-border bg-surface-elevated shadow-popover py-1 animate-popover-in">
-                                      <button
-                                        type="button"
-                                        onClick={(e) => { e.stopPropagation(); handleToggleTask(task, e); setMenuOpenId(null); }}
-                                        className="w-full text-left px-3 py-2 text-sm text-content hover:bg-surface-hover transition-colors"
-                                      >
-                                        {task.enabled ? i18nService.t('scheduledTasksPause') : i18nService.t('scheduledTasksResume')}
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => handleRequestDelete(task.id, task.name, e)}
-                                        className="w-full text-left px-3 py-2 text-sm text-danger hover:bg-danger-bg transition-colors"
-                                      >
-                                        {i18nService.t('scheduledTasksDelete')}
-                                      </button>
-                                    </div>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
+      <div className="px-4 pt-3 pb-4 flex flex-col gap-3">
+
+        {/* Tabs */}
+        <div className="flex border-b border-[#2A2C40]">
+          <button
+            type="button"
+            onClick={() => handleTabChange('tasks')}
+            className={`h-10 px-4 text-[13px] transition-colors -mb-px ${
+              activeTab === 'tasks'
+                ? 'font-semibold text-accent border-b-2 border-accent'
+                : 'font-normal text-content-secondary hover:text-content'
+            }`}
+          >
+            {i18nService.t('scheduledTasksTabTasks')}
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTabChange('history')}
+            className={`h-10 px-4 text-[13px] transition-colors -mb-px ${
+              activeTab === 'history'
+                ? 'font-semibold text-accent border-b-2 border-accent'
+                : 'font-normal text-content-secondary hover:text-content'
+            }`}
+          >
+            {i18nService.t('scheduledTasksTabHistory')}
+          </button>
+        </div>
+
+        {/* Content */}
+        {activeTab === 'tasks' ? (
+          tasks.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="text-content-tertiary mb-4" style={{ opacity: 0.4 }}>
+                <circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />
+              </svg>
+              <p className="text-sm text-content-secondary mb-1">{i18nService.t('scheduledTasksEmptyState')}</p>
+              <p className="text-xs text-content-tertiary">{i18nService.t('scheduledTasksEmptyHint')}</p>
             </div>
           ) : (
-            <AllRunsHistory />
-          )}
-        </div>
+            <div className="rounded-xl border border-[#2A2C40] bg-[#1C1E2C] overflow-hidden">
+              <table className="w-full">
+                <colgroup>
+                  <col style={{ width: '43%' }} />
+                  <col style={{ width: '22%' }} />
+                  <col style={{ width: '22%' }} />
+                  <col style={{ width: '13%' }} />
+                </colgroup>
+                <thead>
+                  <tr className="h-11 border-b border-[#2A2C40]">
+                    <th className="pl-5 text-[11px] font-semibold text-content-secondary tracking-wider text-left">
+                      {i18nService.t('scheduledTasksListColTitle')}
+                    </th>
+                    <th className="text-[12px] font-normal text-content-secondary text-left">
+                      {i18nService.t('scheduledTasksListColSchedule')}
+                    </th>
+                    <th className="text-[11px] font-semibold text-content-secondary tracking-wider text-left">
+                      {i18nService.t('scheduledTasksListColStatus')}
+                    </th>
+                    <th className="text-[11px] font-semibold text-content-secondary tracking-wider text-left">
+                      {i18nService.t('scheduledTasksListColMore')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tasks.map((task) => {
+                    const status = getTaskOperationalStatus(task);
+                    return (
+                      <tr
+                        key={task.id}
+                        className="h-14 border-b border-[#2A2C40] last:border-0 cursor-pointer transition-colors hover:bg-white/[0.03]"
+                        onClick={() => handleViewTask(task.id)}
+                      >
+                        <td className="pl-5 text-[13px] font-medium text-content-secondary">
+                          {task.name}
+                        </td>
+                        <td className="text-[12px] text-content-secondary">
+                          {formatScheduleLabel(task.schedule)}
+                        </td>
+                        <td>
+                          <span
+                            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[11px]"
+                            style={{ background: status.bg, color: status.textColor }}
+                          >
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ background: status.dotColor }}
+                            />
+                            {status.label}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="relative inline-flex">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setMenuOpenId(menuOpenId === task.id ? null : task.id);
+                              }}
+                              className="p-1.5 rounded-md transition-colors hover:bg-white/10"
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style={{ color: '#5C5E76' }}>
+                                <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+                              </svg>
+                            </button>
+                            {menuOpenId === task.id && (
+                              <>
+                                <div
+                                  className="fixed inset-0 z-40"
+                                  onClick={(e) => { e.stopPropagation(); setMenuOpenId(null); }}
+                                />
+                                <div className="absolute left-0 top-full mt-1 z-50 w-36 rounded-lg border border-border bg-surface-elevated shadow-popover py-1 animate-popover-in">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); handleToggleTask(task, e); setMenuOpenId(null); }}
+                                    className="w-full text-left px-3 py-2 text-sm hover:bg-surface-hover transition-colors"
+                                    style={{ color: task.enabled ? '#F0A030' : '#3AC075' }}
+                                  >
+                                    {task.enabled ? i18nService.t('scheduledTasksPauseTask') : i18nService.t('scheduledTasksStartTask')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); handleRunNow(task.id, e); setMenuOpenId(null); }}
+                                    disabled={!!task.state.runningAtMs}
+                                    className="w-full text-left px-3 py-2 text-sm text-content hover:bg-surface-hover transition-colors disabled:opacity-40"
+                                  >
+                                    {i18nService.t('scheduledTasksRun')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); handleEditTask(task.id, e); setMenuOpenId(null); }}
+                                    className="w-full text-left px-3 py-2 text-sm text-content hover:bg-surface-hover transition-colors"
+                                  >
+                                    {i18nService.t('scheduledTasksEdit')}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleRequestDelete(task.id, task.name, e)}
+                                    className="w-full text-left px-3 py-2 text-sm text-danger hover:bg-danger-bg transition-colors"
+                                  >
+                                    {i18nService.t('scheduledTasksDelete')}
+                                  </button>
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : (
+          <AllRunsHistory />
+        )}
+      </div>
       </div>
 
       {/* Delete confirmation modal */}
