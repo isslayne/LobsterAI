@@ -327,7 +327,7 @@ const translations: Record<LanguageType, Record<string, string>> = {
     coworkStatusIdle: '已停止',
     coworkStatusRunning: '运行中',
     coworkStatusCompleted: '已完成',
-    coworkStatusError: '错误',
+    coworkStatusError: '有错误',
     coworkStatusPinned: '已置顶',
     coworkPermissionRequired: '需要权限确认',
     coworkPermissionDescription: 'LobsterAI 请求执行以下操作',
