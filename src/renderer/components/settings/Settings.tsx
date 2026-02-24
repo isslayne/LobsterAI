@@ -97,6 +97,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
   const [coworkMemoryEnabled, setCoworkMemoryEnabled] = useState(coworkConfig.memoryEnabled ?? true);
   const [coworkMemoryLlmJudgeEnabled, setCoworkMemoryLlmJudgeEnabled] = useState(coworkConfig.memoryLlmJudgeEnabled ?? false);
   const [coworkSystemPrompt, setCoworkSystemPrompt] = useState(coworkConfig.systemPrompt || '');
+  const [isExiting, setIsExiting] = useState(false);
   const imConfig = useSelector((state: RootState) => state.im.config);
 
   useEffect(() => {
@@ -183,13 +184,22 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
 
   const activeTabLabel = TAB_ITEMS.find(t => t.key === activeTab)?.labelKey ?? '';
 
+  const handleClose = () => {
+    if (isExiting) return;
+    setIsExiting(true);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
-      <div className="relative flex w-[900px] h-[80vh] rounded-2xl border border-border shadow-modal overflow-hidden animate-modal-in bg-surface" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={handleClose}>
+      <div
+        className={`relative flex w-[900px] h-[80vh] rounded-2xl border border-border shadow-modal overflow-hidden bg-surface ${isExiting ? 'animate-modal-out' : 'animate-modal-in'}`}
+        onClick={(e) => e.stopPropagation()}
+        onAnimationEnd={() => { if (isExiting) onClose(); }}
+      >
         {/* Absolute close button */}
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleClose}
           className="absolute top-2 right-2 z-10 w-7 h-7 rounded-[14px] bg-[#282A3E] flex items-center justify-center text-[#5C5E76] hover:text-content transition-colors"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
