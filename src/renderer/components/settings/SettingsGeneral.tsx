@@ -61,7 +61,7 @@ const SettingsGeneral: React.FC<SettingsGeneralProps> = ({
                 className={`flex flex-col items-center justify-center gap-1.5 rounded-xl h-16 cursor-pointer transition-colors ${
                   isSelected
                     ? 'bg-accent-bg border border-accent'
-                    : 'bg-[#282A3E] border border-[#2A2C40] hover:border-accent/50'
+                    : 'bg-[#282A3E] border border-[#2A2C40] hover:border-accent-border hover:bg-surface-hover'
                 }`}
               >
                 {option.value === 'light' && (
