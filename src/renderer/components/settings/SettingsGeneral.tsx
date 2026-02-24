@@ -136,7 +136,7 @@ const SettingsGeneral: React.FC<SettingsGeneralProps> = ({
             value={systemPrompt}
             onChange={(e) => onSystemPromptChange(e.target.value)}
             placeholder={i18nService.t('systemPromptPlaceholder')}
-            className="min-h-[80px] w-full rounded-lg border border-border bg-surface-inset px-3 py-2 text-xs text-content focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent resize-none"
+            className="min-h-[80px] w-full rounded-lg border border-border bg-surface-inset px-3 py-2 text-xs text-content focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent resize-y"
           />
           <p className="mt-1 text-xs text-content-tertiary">
             {i18nService.t('systemPromptHint')}
