@@ -31,9 +31,16 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
 
   // 下拉菜单：JS hover 状态（避免 CSS group-hover pointer-events 问题）
   const [dropdownVisible, setDropdownVisible] = useState(false);
+  const [isDropdownClosing, setIsDropdownClosing] = useState(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout>>();
-  const showMenu = () => { clearTimeout(hideTimerRef.current); setDropdownVisible(true); };
-  const scheduleHide = () => { hideTimerRef.current = setTimeout(() => setDropdownVisible(false), 150); };
+  const showMenu = () => {
+    clearTimeout(hideTimerRef.current);
+    setDropdownVisible(true);
+    setIsDropdownClosing(false);
+  };
+  const scheduleHide = () => {
+    hideTimerRef.current = setTimeout(() => setIsDropdownClosing(true), 150);
+  };
 
   // GitHub import modal 动画状态
   const [githubImportVisible, setGithubImportVisible] = useState(false);
@@ -208,13 +215,21 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
               </svg>
               {i18nService.t('addSkill') || '添加技能'}
             </button>
-            {dropdownVisible && (
+            {(dropdownVisible || isDropdownClosing) && (
               <div
                 className="absolute right-0 top-full pt-1.5 z-50"
                 onMouseEnter={showMenu}
                 onMouseLeave={scheduleHide}
               >
-                <div className="w-[200px] rounded-lg border border-[#33354C] bg-[#232536] p-1 shadow-[0_4px_16px_rgba(0,0,0,0.25)]">
+                <div
+                  className={`w-[200px] rounded-lg border border-[#33354C] bg-[#232536] p-1 shadow-[0_4px_16px_rgba(0,0,0,0.25)] ${isDropdownClosing ? 'animate-popover-out' : 'animate-popover-in'}`}
+                  onAnimationEnd={() => {
+                    if (isDropdownClosing) {
+                      setDropdownVisible(false);
+                      setIsDropdownClosing(false);
+                    }
+                  }}
+                >
                   {/* 导入 ZIP 文件 */}
                   <button
                     type="button"
