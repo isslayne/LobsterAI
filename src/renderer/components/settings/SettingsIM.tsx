@@ -158,13 +158,13 @@ const SettingsIM: React.FC = () => {
                 </span>
               </div>
               <div
-                className={`w-9 h-5 rounded-[10px] flex items-center transition-colors shrink-0 ${
+                className={`relative w-7 h-4 rounded-full flex items-center transition-colors shrink-0 ${
                   isEnabled ? 'bg-[#7C6EF6]' : 'bg-[#2A2C40]'
                 } ${!canToggle ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                 onClick={(e) => { e.stopPropagation(); handlePlatformToggle(platform); }}
               >
-                <div className={`w-4 h-4 rounded-full shadow-sm transform transition-transform ${
-                  isEnabled ? 'translate-x-[18px] bg-white' : 'translate-x-[2px] bg-[#8E90A6]'
+                <div className={`w-3 h-3 rounded-full shadow-sm transform transition-transform ${
+                  isEnabled ? 'translate-x-3.5 bg-white' : 'translate-x-0.5 bg-[#8E90A6]'
                 }`} />
               </div>
             </div>
