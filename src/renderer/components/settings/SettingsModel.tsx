@@ -567,20 +567,29 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
               type="button"
               onClick={handleTestConnection}
               disabled={isTesting || (providerRequiresApiKey(activeProvider) && !currentProvider.apiKey)}
-              className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border border-border text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 px-4 h-[34px] text-[13px] rounded-[8px] border border-[#2A2C40] bg-[#1C1E2C] text-[#8E90A6] hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity active:scale-[0.98]"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1.5"><path d="M2 20h.01" /><path d="M7 20v-4" /><path d="M12 20v-8" /><path d="M17 20V8" /><path d="M22 4v16" /></svg>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8E90A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
               {isTesting ? (i18nService.t('testing') || 'Testing...') : (i18nService.t('testConnection') || 'Test Connection')}
             </button>
             {testResult && (
-              <div className={`flex items-center gap-1 text-xs ${testResult.success ? 'text-[#22c55e]' : 'text-[#ef4444]'}`}>
-                {testResult.success ? (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-                ) : (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></svg>
-                )}
-                <span className="truncate max-w-[200px]">{testResult.message}</span>
-              </div>
+              testResult.success ? (
+                <div className="inline-flex items-center gap-1.5 px-3 h-[34px] rounded-[8px] border border-[#16A34A30] bg-[#16A34A14] text-xs text-[#4ADE80]">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                  </svg>
+                  <span className="truncate max-w-[200px]">{testResult.message}</span>
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 px-3 h-[34px] rounded-[8px] border border-[#EF444430] bg-[#EF444414] text-xs text-[#ef4444]">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+                  </svg>
+                  <span className="truncate max-w-[200px]">{testResult.message}</span>
+                </div>
+              )
             )}
           </div>
 
