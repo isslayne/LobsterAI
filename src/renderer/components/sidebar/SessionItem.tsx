@@ -267,7 +267,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
             ? 'hidden'
             : session.pinned
               ? 'opacity-100 hover:bg-surface-hover'
-              : 'opacity-0 group-hover:opacity-100 text-content-tertiary hover:text-content-secondary'
+              : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto text-content-tertiary hover:text-content-secondary'
         }`}
       >
         {/* Pin icon: visible when pinned, fades out on group-hover */}
