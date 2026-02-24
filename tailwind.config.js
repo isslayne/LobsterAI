@@ -65,6 +65,8 @@ module.exports = {
         'list-item-in': 'list-item-in 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
         'shimmer': 'shimmer 2s linear infinite',
         'spin-slow': 'spin 3s linear infinite',
+        'panel-slide-in': 'panel-slide-in 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        'panel-slide-out': 'panel-slide-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards',
       },
       keyframes: {
         'popover-in': {
@@ -106,6 +108,14 @@ module.exports = {
         'shimmer': {
           '0%': { transform: 'translateX(-100%)' },
           '100%': { transform: 'translateX(200%)' },
+        },
+        'panel-slide-in': {
+          from: { opacity: '0', transform: 'translateY(-12px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        'panel-slide-out': {
+          from: { opacity: '1', transform: 'translateY(0)' },
+          to: { opacity: '0', transform: 'translateY(-12px)' },
         },
       },
     },

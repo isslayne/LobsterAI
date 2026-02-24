@@ -40,6 +40,9 @@ const CoworkView: React.FC<CoworkViewProps> = ({
   const quickActions = useSelector((state: RootState) => state.quickAction.actions);
   const selectedActionId = useSelector((state: RootState) => state.quickAction.selectedActionId);
 
+  const [isPanelExiting, setIsPanelExiting] = useState(false);
+  const nextActionIdRef = useRef<string | null | undefined>(undefined);
+
   const buildApiConfigNotice = (error?: string) => {
     const baseNotice = i18nService.t('coworkModelSettingsRequired');
     if (!error) return baseNotice;
@@ -205,12 +208,32 @@ const CoworkView: React.FC<CoworkViewProps> = ({
   }, [quickActions, selectedActionId]);
 
   const handleActionSelect = (actionId: string) => {
-    dispatch(selectAction(actionId));
+    if (isPanelExiting) return;
+    nextActionIdRef.current = actionId;
+    setIsPanelExiting(true);
     const action = quickActions.find(a => a.id === actionId);
     if (action) {
       const targetSkill = skills.find(s => s.id === action.skillMapping);
       if (targetSkill) dispatch(setActiveSkillIds([targetSkill.id]));
     }
+  };
+
+  const handleBackClick = () => {
+    if (isPanelExiting) return;
+    nextActionIdRef.current = null;
+    setIsPanelExiting(true);
+  };
+
+  const handlePanelAnimationEnd = () => {
+    if (!isPanelExiting) return;
+    const next = nextActionIdRef.current;
+    if (next === null) {
+      dispatch(clearSelection());
+    } else if (next !== undefined) {
+      dispatch(selectAction(next));
+    }
+    nextActionIdRef.current = undefined;
+    setIsPanelExiting(false);
   };
 
   useEffect(() => {
@@ -314,52 +337,84 @@ const CoworkView: React.FC<CoworkViewProps> = ({
           </div>
 
           {/* Quick actions */}
-          <div className="space-y-4">
-            {selectedAction ? (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-medium text-content">{selectedAction.label}</h3>
-                  <button onClick={() => dispatch(clearSelection())} className="text-xs text-content-tertiary hover:text-content-secondary">
-                    {i18nService.t('back') || '返回'}
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {selectedAction.prompts.map((prompt) => (
-                    <button
-                      key={prompt.id}
-                      onClick={() => handleQuickActionPromptSelect(prompt.prompt)}
-                      className="text-left px-4 py-3 rounded-xl border border-border bg-surface hover:bg-surface-hover hover:border-accent-border"
-                    >
-                      <div className="text-sm font-medium text-content">{prompt.label}</div>
-                      {prompt.description && <div className="text-xs text-content-secondary mt-1">{prompt.description}</div>}
-                    </button>
-                  ))}
-                </div>
+          {(() => {
+            const cardMeta = [
+              {
+                color: '#F59E0B',
+                activeClass: 'bg-[#F59E0B18] border-[#F59E0B60] text-[#F59E0B]',
+                hoverClass: 'hover:bg-[#F59E0B18] hover:border-[#F59E0B60] hover:text-[#F59E0B]',
+                icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>,
+              },
+              {
+                color: '#8B5CF6',
+                activeClass: 'bg-[#8B5CF618] border-[#8B5CF660] text-[#8B5CF6]',
+                hoverClass: 'hover:bg-[#8B5CF618] hover:border-[#8B5CF660] hover:text-[#8B5CF6]',
+                icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>,
+              },
+              {
+                color: '#10B981',
+                activeClass: 'bg-[#10B98118] border-[#10B98160] text-[#10B981]',
+                hoverClass: 'hover:bg-[#10B98118] hover:border-[#10B98160] hover:text-[#10B981]',
+                icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>,
+              },
+              {
+                color: '#7C6EF6',
+                activeClass: 'bg-[#7C6EF618] border-[#7C6EF660] text-[#7C6EF6]',
+                hoverClass: 'hover:bg-[#7C6EF618] hover:border-[#7C6EF660] hover:text-[#7C6EF6]',
+                icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
+              },
+            ];
+            return (
+              <div
+                className={isPanelExiting ? 'animate-panel-slide-out' : 'animate-panel-slide-in'}
+                onAnimationEnd={handlePanelAnimationEnd}
+              >
+                {selectedAction ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-sm font-medium text-content">{selectedAction.label}</h3>
+                      <button onClick={handleBackClick} className="text-xs text-content-tertiary hover:text-content-secondary">
+                        {i18nService.t('back') || '返回'}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {selectedAction.prompts.map((prompt) => (
+                        <button
+                          key={prompt.id}
+                          onClick={() => handleQuickActionPromptSelect(prompt.prompt)}
+                          className="text-left px-4 py-3 rounded-xl border border-border bg-surface hover:bg-surface-hover hover:border-accent-border"
+                        >
+                          <div className="text-sm font-medium text-content">{prompt.label}</div>
+                          {prompt.description && <div className="text-xs text-content-secondary mt-1">{prompt.description}</div>}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-3 justify-center">
+                    {quickActions.slice(0, 4).map((action, idx) => {
+                      const meta = cardMeta[idx] || { color: '#8E90A6', activeClass: '', hoverClass: '', icon: null };
+                      const isSelected = selectedActionId === action.id;
+                      return (
+                        <button
+                          key={action.id}
+                          onClick={() => handleActionSelect(action.id)}
+                          className={`flex items-center gap-2 h-10 px-4 rounded-[20px] border text-[13px] font-medium transition-colors duration-200 ${
+                            isSelected
+                              ? meta.activeClass
+                              : `bg-base border-border text-content-secondary ${meta.hoverClass}`
+                          }`}
+                        >
+                          <span style={{ color: meta.color, display: 'flex', alignItems: 'center' }}>{meta.icon}</span>
+                          {action.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="flex flex-wrap gap-3 justify-center">
-                {quickActions.slice(0, 4).map((action, idx) => {
-                  const iconMap: Record<number, { icon: React.ReactNode; color: string }> = {
-                    0: { color: '#F59E0B', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></svg> },
-                    1: { color: '#8B5CF6', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></svg> },
-                    2: { color: '#10B981', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z" /><path d="M6 12v5c3 3 6 3 6 3s3 0 6-3v-5" /></svg> },
-                    3: { color: '#7C6EF6', icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7C6EF6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></svg> },
-                  };
-                  const meta = iconMap[idx] || { color: '#8E90A6', icon: null };
-                  return (
-                    <button
-                      key={action.id}
-                      onClick={() => handleActionSelect(action.id)}
-                      className="flex items-center gap-2 h-10 px-4 rounded-[20px] bg-surface border border-border text-[13px] font-medium text-content-secondary hover:bg-surface-hover hover:border-accent-border"
-                    >
-                      {meta.icon}
-                      {action.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+            );
+          })()}
         </div>
       </div>
     </div>
