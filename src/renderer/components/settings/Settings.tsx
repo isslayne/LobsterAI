@@ -284,15 +284,15 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
               {activeTab === 'about' && (
                 <div className="space-y-6">
                   {/* App identity */}
-                  <div className="flex flex-col items-center gap-3 pt-4">
-                    <div className="w-16 h-16 rounded-2xl bg-accent-bg border border-accent-border flex items-center justify-center">
-                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-accent">
+                  <div className="flex items-center gap-5">
+                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(135deg, #7C6EF6 0%, #5B4AD4 100%)' }}>
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-white">
                         <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2M7.5 13A2.5 2.5 0 0 0 5 15.5 2.5 2.5 0 0 0 7.5 18 2.5 2.5 0 0 0 10 15.5 2.5 2.5 0 0 0 7.5 13m9 0a2.5 2.5 0 0 0-2.5 2.5 2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0 2.5-2.5 2.5 2.5 0 0 0-2.5-2.5z" />
                       </svg>
                     </div>
-                    <div className="text-center">
-                      <h2 className="text-xl font-semibold text-content">LobsterAI</h2>
-                      <p className="text-sm text-content-secondary mt-1">{i18nService.t('aboutDescription') || '智能 AI 工作助手'}</p>
+                    <div>
+                      <h2 className="text-[22px] font-bold text-[#EAEAF0] leading-tight">LobsterAI</h2>
+                      <p className="text-[13px] text-content-secondary mt-1">{i18nService.t('aboutDescription') || '智能 AI 工作助手'}</p>
                     </div>
                   </div>
 
@@ -305,14 +305,14 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                       { label: i18nService.t('aboutRuntime') || '运行环境', value: 'Node.js ≥24' },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex items-center justify-between">
-                        <span className="text-sm text-content-secondary">{label}</span>
-                        <span className="text-sm text-content">{value}</span>
+                        <span className="text-sm text-content-tertiary">{label}</span>
+                        <span className="text-sm text-content-secondary font-medium">{value}</span>
                       </div>
                     ))}
                   </div>
 
                   {/* Action buttons */}
-                  <div className="flex items-center gap-2 pt-2">
+                  <div className="flex items-center gap-3 pt-2">
                     <button
                       type="button"
                       onClick={() => window.electron.shell?.openExternal?.('https://github.com/anthropics/lobsterai')}
@@ -343,14 +343,14 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                     </button>
                     <button
                       type="button"
-                      className="ml-auto inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-border text-xs text-content-secondary hover:bg-surface-hover transition-colors"
+                      className="ml-auto inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border text-xs font-medium transition-colors" style={{ background: 'rgba(124,110,246,0.09)', borderColor: 'rgba(124,110,246,0.25)', color: '#C4B5FD' }}
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 .49-3.5" /></svg>
                       {i18nService.t('aboutCheckUpdate') || '检查更新'}
                     </button>
                   </div>
 
-                  <p className="text-xs text-content-tertiary text-center pt-2">© 2025 LobsterAI. All rights reserved.</p>
+                  <p className="text-[11px] text-content-tertiary pt-2">© 2025 LobsterAI. All rights reserved.</p>
                 </div>
               )}
             </div>
