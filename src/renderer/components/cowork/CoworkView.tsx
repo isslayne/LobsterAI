@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useMemo } from 'react';
+import React, { useEffect, useLayoutEffect, useState, useRef, useMemo } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../../store';
 import { clearCurrentSession, setCurrentSession, setStreaming } from '../../store/slices/coworkSlice';
@@ -42,6 +42,8 @@ const CoworkView: React.FC<CoworkViewProps> = ({
 
   const [isPanelExiting, setIsPanelExiting] = useState(false);
   const nextActionIdRef = useRef<string | null | undefined>(undefined);
+  const titleAndInputRef = useRef<HTMLDivElement>(null);
+  const contentTopRef = useRef<number | null>(null);
 
   const buildApiConfigNotice = (error?: string) => {
     const baseNotice = i18nService.t('coworkModelSettingsRequired');
@@ -226,6 +228,9 @@ const CoworkView: React.FC<CoworkViewProps> = ({
 
   const handlePanelAnimationEnd = () => {
     if (!isPanelExiting) return;
+    if (titleAndInputRef.current) {
+      contentTopRef.current = titleAndInputRef.current.getBoundingClientRect().top;
+    }
     const next = nextActionIdRef.current;
     if (next === null) {
       dispatch(clearSelection());
@@ -235,6 +240,29 @@ const CoworkView: React.FC<CoworkViewProps> = ({
     nextActionIdRef.current = undefined;
     setIsPanelExiting(false);
   };
+
+  useLayoutEffect(() => {
+    const el = titleAndInputRef.current;
+    const prevTop = contentTopRef.current;
+    if (!el || prevTop === null) return;
+
+    const newTop = el.getBoundingClientRect().top;
+    const delta = prevTop - newTop;
+    contentTopRef.current = null;
+
+    if (Math.abs(delta) < 2) return;
+
+    el.style.transition = 'none';
+    el.style.transform = `translateY(${delta}px)`;
+    el.getBoundingClientRect(); // force reflow
+    el.style.transition = 'transform 250ms cubic-bezier(0.22, 1, 0.36, 1)';
+    el.style.transform = 'translateY(0)';
+
+    const timer = setTimeout(() => {
+      if (el) { el.style.transform = ''; el.style.transition = ''; }
+    }, 280);
+    return () => clearTimeout(timer);
+  }, [selectedAction]);
 
   useEffect(() => {
     if (!selectedActionId) return;
@@ -309,6 +337,7 @@ const CoworkView: React.FC<CoworkViewProps> = ({
       {/* Welcome content */}
       <div className="flex-1 flex items-center justify-center overflow-y-auto">
         <div className="w-full max-w-[960px] px-4 py-16 space-y-12">
+          <div ref={titleAndInputRef} className="space-y-12">
           <div className="text-center space-y-4">
             <div className="w-16 h-16 mx-auto rounded-2xl bg-accent flex items-center justify-center">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1C1E2C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -334,6 +363,7 @@ const CoworkView: React.FC<CoworkViewProps> = ({
               showFolderSelector
               onManageSkills={() => onShowSkills?.()}
             />
+          </div>
           </div>
 
           {/* Quick actions */}
