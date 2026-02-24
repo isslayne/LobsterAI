@@ -398,7 +398,12 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                           onClick={() => handleQuickActionPromptSelect(prompt.prompt)}
                           className="text-left h-[72px] px-4 py-[14px] rounded-[10px] bg-surface flex flex-col gap-[6px] hover:bg-surface-hover transition-colors"
                         >
-                          <div className="text-[12px] font-semibold text-content truncate">{prompt.label}</div>
+                          <div className="flex items-center gap-[6px]">
+                            <span style={{ color: selectedMeta.color, display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                              {React.cloneElement(selectedMeta.icon as React.ReactElement<React.SVGProps<SVGSVGElement>>, { width: 14, height: 14 })}
+                            </span>
+                            <span className="text-[12px] font-semibold text-content truncate">{prompt.label}</span>
+                          </div>
                           {prompt.description && (
                             <div className="text-[11px] text-content-tertiary leading-snug line-clamp-2">{prompt.description}</div>
                           )}
