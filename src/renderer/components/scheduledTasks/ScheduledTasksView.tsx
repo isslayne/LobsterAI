@@ -27,8 +27,29 @@ function formatScheduleLabel(schedule: Schedule): string {
         schedule.unit === 'hours' ? 'scheduledTasksFormIntervalHours' : 'scheduledTasksFormIntervalDays';
       return `${i18nService.t('scheduledTasksScheduleEvery')} ${schedule.value ?? 0} ${i18nService.t(unitKey)}`;
     }
-    case 'cron':
-      return `${schedule.expression ?? ''}`;
+    case 'cron': {
+      const expr = schedule.expression ?? '';
+      const parts = expr.trim().split(/\s+/);
+      if (parts.length >= 5) {
+        const [min, hour, dom, , dow] = parts;
+        const timeStr = `${hour.padStart(2, '0')}:${min.padStart(2, '0')}`;
+        const weekdayKeys: Record<number, string> = {
+          0: 'scheduledTasksFormWeekSun', 1: 'scheduledTasksFormWeekMon', 2: 'scheduledTasksFormWeekTue',
+          3: 'scheduledTasksFormWeekWed', 4: 'scheduledTasksFormWeekThu', 5: 'scheduledTasksFormWeekFri',
+          6: 'scheduledTasksFormWeekSat',
+        };
+        if (dow !== '*' && dom === '*') {
+          const dayNum = parseInt(dow) || 0;
+          const dayLabel = i18nService.t(weekdayKeys[dayNum] ?? 'scheduledTasksFormWeekSun');
+          return `${i18nService.t('scheduledTasksFormScheduleModeWeekly')} · ${dayLabel} ${timeStr}`;
+        }
+        if (dom !== '*' && dow === '*') {
+          return `${i18nService.t('scheduledTasksFormScheduleModeMonthly')} · ${dom}${i18nService.t('scheduledTasksFormMonthDaySuffix')} ${timeStr}`;
+        }
+        return `${i18nService.t('scheduledTasksFormScheduleModeDaily')} · ${timeStr}`;
+      }
+      return expr;
+    }
     default:
       return '-';
   }
