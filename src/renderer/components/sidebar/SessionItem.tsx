@@ -254,13 +254,11 @@ const SessionItem: React.FC<SessionItemProps> = ({
           <span className={`truncate text-[12px] ${isActive ? 'font-medium text-content' : 'text-content-secondary'}`}>
             {session.title}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <span className="text-[10px] text-content-tertiary">{relativeTime.full}</span>
+            <span className="flex-1" />
             {statusMeta && (
-              <>
-                <span className="w-[3px] h-[3px] rounded-full bg-content-tertiary shrink-0" />
-                <span className={`text-[10px] font-medium ${statusMeta.className}`}>{statusMeta.label}</span>
-              </>
+              <span className={`text-[10px] font-medium ${statusMeta.className}`}>{statusMeta.label}</span>
             )}
           </div>
         </div>

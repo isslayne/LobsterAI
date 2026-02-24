@@ -23234,7 +23234,7 @@
               "type": "frame",
               "id": "I4IHL",
               "name": "leftPanel",
-              "width": 180,
+              "width": 220,
               "height": "fill_container",
               "fill": "#161822",
               "stroke": {
@@ -25676,15 +25676,15 @@
                   "id": "OS5ck",
                   "name": "Test Row",
                   "width": "fill_container",
-                  "height": 32,
-                  "gap": 10,
+                  "height": 40,
+                  "gap": 12,
                   "alignItems": "center",
                   "children": [
                     {
                       "type": "frame",
                       "id": "kttZE",
                       "name": "Test Btn",
-                      "height": 28,
+                      "height": 34,
                       "fill": "#1C1E2C",
                       "cornerRadius": 8,
                       "stroke": {
@@ -25695,7 +25695,7 @@
                       "gap": 6,
                       "padding": [
                         0,
-                        12
+                        16
                       ],
                       "justifyContent": "center",
                       "alignItems": "center",
@@ -25706,7 +25706,7 @@
                           "name": "testIcon",
                           "width": 13,
                           "height": 13,
-                          "iconFontName": "wifi",
+                          "iconFontName": "zap",
                           "iconFontFamily": "lucide",
                           "fill": "#8E90A6"
                         },
@@ -25717,7 +25717,7 @@
                           "fill": "#8E90A6",
                           "content": "测试连接",
                           "fontFamily": "Inter",
-                          "fontSize": 12,
+                          "fontSize": 13,
                           "fontWeight": "normal"
                         }
                       ]
@@ -25733,16 +25733,27 @@
                       "type": "frame",
                       "id": "zUXcB",
                       "name": "Test Result",
-                      "height": 20,
+                      "height": 34,
+                      "fill": "#16A34A14",
+                      "cornerRadius": 8,
+                      "stroke": {
+                        "align": "inside",
+                        "thickness": 1,
+                        "fill": "#16A34A30"
+                      },
                       "gap": 4,
+                      "padding": [
+                        0,
+                        12
+                      ],
                       "alignItems": "center",
                       "children": [
                         {
                           "type": "icon_font",
                           "id": "vpjmI",
                           "name": "successIcon",
-                          "width": 14,
-                          "height": 14,
+                          "width": 13,
+                          "height": 13,
                           "iconFontName": "circle-check",
                           "iconFontFamily": "lucide",
                           "fill": "#4ADE80"
@@ -25754,7 +25765,7 @@
                           "fill": "#4ADE80",
                           "content": "连接成功",
                           "fontFamily": "Inter",
-                          "fontSize": 11,
+                          "fontSize": 12,
                           "fontWeight": "normal"
                         }
                       ]
