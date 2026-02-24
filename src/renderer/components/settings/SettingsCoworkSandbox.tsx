@@ -95,8 +95,8 @@ const SettingsCoworkSandbox: React.FC<SettingsCoworkSandboxProps> = ({
       </div>
 
       {/* 启用代码执行 toggle */}
-      <div className="space-y-0 -mt-2">
-        <div className="flex items-center justify-between py-1">
+      <div className="-mt-2">
+        <div className="flex items-center justify-between h-10">
           <span className="text-sm font-medium text-content">
             {i18nService.t('coworkCodeExecutionEnabled') || '启用代码执行'}
           </span>
@@ -114,7 +114,7 @@ const SettingsCoworkSandbox: React.FC<SettingsCoworkSandboxProps> = ({
             }`} />
           </button>
         </div>
-        <div className="border-t border-border" />
+        <div className="mt-5 border-t border-border" />
       </div>
 
       <div className={`space-y-3 ${codeExecutionEnabled ? '' : 'opacity-50 pointer-events-none'}`}>
