@@ -314,7 +314,10 @@ export const getVisibleProviders = (language: 'zh' | 'en'): readonly string[] =>
 
   // 中文 → 中国版，英文 → 国际版
   if (language === 'zh') {
-    return CHINA_PROVIDERS;
+    return [
+      ...CHINA_PROVIDERS,
+      ...GLOBAL_PROVIDERS,
+    ];
   }
 
   const orderedProviders = [
