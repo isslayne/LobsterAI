@@ -35,7 +35,7 @@ const platformMeta: Record<IMPlatform, { label: string; icon: React.ReactNode }>
   },
 };
 
-const inputClass = 'w-full rounded-lg border border-border bg-surface-inset text-content text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent transition-colors';
+const inputClass = 'w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent transition-colors';
 const labelClass = 'block text-xs font-medium text-content-secondary mb-1.5';
 
 const SettingsIM: React.FC = () => {

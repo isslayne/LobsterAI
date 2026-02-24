@@ -200,7 +200,7 @@ const SettingsCoworkMemory: React.FC<SettingsCoworkMemoryProps> = ({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={i18nService.t('coworkMemorySearchPlaceholder') || 'Search memory...'}
-          className="w-full rounded-lg border border-border bg-surface-inset px-3 py-2 text-sm text-content focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent"
+          className="w-full rounded-lg border border-border bg-surface-inset px-3 py-2 text-xs text-content focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent"
         />
 
         {/* Entry list */}
@@ -288,7 +288,7 @@ const SettingsCoworkMemory: React.FC<SettingsCoworkMemoryProps> = ({
                 onChange={(e) => setDraftText(e.target.value)}
                 placeholder={i18nService.t('coworkMemoryCrudTextPlaceholder') || 'Enter memory content...'}
                 autoFocus
-                className="min-h-[200px] w-full rounded-lg border border-border bg-surface-inset px-3 py-2 text-sm text-content focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent resize-none"
+                className="min-h-[200px] w-full rounded-lg border border-border bg-surface-inset px-3 py-2 text-xs text-content focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent resize-none"
               />
             </div>
             <div className="flex justify-end gap-2 px-5 pb-5">
