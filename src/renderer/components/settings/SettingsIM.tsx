@@ -130,7 +130,7 @@ const SettingsIM: React.FC = () => {
     <div className="flex h-full">
       {/* Left: Platform List */}
       <div className="w-[220px] shrink-0 border-r border-border bg-sidebar overflow-y-auto py-4 px-3">
-        <div className="flex items-center h-7">
+        <div className="flex items-center h-7 mb-2">
           <span className="text-[12px] font-semibold text-[#EAEAF0] tracking-[0.5px]">{i18nService.t('imBot') || 'IM 机器人'}</span>
         </div>
         <div className="h-px bg-[#2A2C40] my-1" />
