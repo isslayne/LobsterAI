@@ -143,8 +143,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
     };
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const saveSettings = async () => {
     setIsSaving(true);
     setError(null);
     try {
@@ -177,11 +176,24 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    await saveSettings();
+  };
+
   const activeTabLabel = TAB_ITEMS.find(t => t.key === activeTab)?.labelKey ?? '';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={onClose}>
-      <div className="flex w-[900px] h-[80vh] rounded-2xl border border-border shadow-modal overflow-hidden animate-modal-in bg-surface" onClick={(e) => e.stopPropagation()}>
+      <div className="relative flex w-[900px] h-[80vh] rounded-2xl border border-border shadow-modal overflow-hidden animate-modal-in bg-surface" onClick={(e) => e.stopPropagation()}>
+        {/* Absolute close button */}
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-2 right-2 z-10 w-7 h-7 rounded-[14px] bg-[#282A3E] flex items-center justify-center text-[#5C5E76] hover:text-content transition-colors"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
         {/* Left sidebar */}
         <div className="w-[220px] shrink-0 flex flex-col bg-sidebar border-r border-border rounded-l-2xl overflow-y-auto">
           <div className="px-5 pt-5 pb-3">
@@ -208,13 +220,6 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
 
         {/* Right content */}
         <div className="relative flex-1 flex flex-col min-w-0 overflow-hidden rounded-r-2xl">
-          <div className="flex justify-between items-center px-6 pt-5 pb-3 shrink-0">
-            <h3 className="text-lg font-semibold text-content">{i18nService.t(activeTabLabel)}</h3>
-            <button type="button" onClick={onClose} className="text-content-secondary hover:text-content p-1.5 hover:bg-surface-hover rounded-lg">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-            </button>
-          </div>
-
           {(noticeMessage || error) && (
             <div className="px-6">
               <div className="rounded-lg bg-danger-bg border border-[rgba(240,96,96,0.3)] px-4 py-3 text-sm text-danger flex items-center justify-between">
@@ -249,6 +254,9 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                   error={error}
                   onError={setError}
                   onNotice={setNoticeMessage}
+                  onSave={saveSettings}
+                  onCancel={onClose}
+                  isSaving={isSaving}
                 />
               )}
               {activeTab === 'im' && <SettingsIM />}
@@ -347,14 +355,16 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
               )}
             </div>
 
-            <div className="flex justify-end gap-3 p-4 border-t border-border bg-surface shrink-0">
-              <button type="button" onClick={onClose} className="px-5 h-[34px] text-content-secondary text-sm font-medium rounded-lg border border-border hover:bg-surface-hover active:scale-[0.98]">
-                {i18nService.t('cancel')}
-              </button>
-              <button type="submit" disabled={isSaving} className="px-5 h-[34px] bg-accent-bg border border-accent-border text-accent text-sm font-semibold rounded-lg disabled:opacity-50 active:scale-[0.98] hover:opacity-90">
-                {isSaving ? i18nService.t('saving') : i18nService.t('save')}
-              </button>
-            </div>
+            {activeTab !== 'model' && (
+              <div className="flex justify-end gap-3 p-4 border-t border-border bg-surface shrink-0">
+                <button type="button" onClick={onClose} className="px-5 h-[34px] text-content-secondary text-sm font-medium rounded-lg border border-border hover:bg-surface-hover active:scale-[0.98]">
+                  {i18nService.t('cancel')}
+                </button>
+                <button type="submit" disabled={isSaving} className="px-5 h-[34px] bg-accent-bg border border-accent-border text-accent text-sm font-semibold rounded-lg disabled:opacity-50 active:scale-[0.98] hover:opacity-90">
+                  {isSaving ? i18nService.t('saving') : i18nService.t('save')}
+                </button>
+              </div>
+            )}
           </form>
         </div>
       </div>
