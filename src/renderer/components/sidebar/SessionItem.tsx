@@ -44,14 +44,16 @@ const SessionItem: React.FC<SessionItemProps> = ({
   const [renameValue, setRenameValue] = useState(session.title);
   const [showMenu, setShowMenu] = useState(false);
   const [isMenuClosing, setIsMenuClosing] = useState(false);
-  const closeMenuTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingShowRafRef = useRef<number | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const actionButtonRef = useRef<HTMLButtonElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const ignoreNextBlurRef = useRef(false);
 
   useEffect(() => {
-    return () => { if (closeMenuTimerRef.current) clearTimeout(closeMenuTimerRef.current); };
+    return () => {
+      if (pendingShowRafRef.current !== null) cancelAnimationFrame(pendingShowRafRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -71,8 +73,21 @@ const SessionItem: React.FC<SessionItemProps> = ({
 
   const handleActionButtonMouseEnter = () => {
     if (isRenaming || showMenu) return;
-    setShowMenu(true);
-    setShowConfirmDelete(false);
+    if (pendingShowRafRef.current !== null) return;
+    pendingShowRafRef.current = requestAnimationFrame(() => {
+      pendingShowRafRef.current = null;
+      if (actionButtonRef.current?.matches(':hover')) {
+        setShowMenu(true);
+        setShowConfirmDelete(false);
+      }
+    });
+  };
+
+  const handleActionButtonMouseLeave = () => {
+    if (pendingShowRafRef.current !== null) {
+      cancelAnimationFrame(pendingShowRafRef.current);
+      pendingShowRafRef.current = null;
+    }
   };
 
   const handleContainerMouseLeave = (e: React.MouseEvent) => {
@@ -82,14 +97,8 @@ const SessionItem: React.FC<SessionItemProps> = ({
   };
 
   const closeMenu = () => {
-    if (closeMenuTimerRef.current) clearTimeout(closeMenuTimerRef.current);
+    if (!showMenu && !isMenuClosing) return;
     setIsMenuClosing(true);
-    closeMenuTimerRef.current = setTimeout(() => {
-      setShowMenu(false);
-      setIsMenuClosing(false);
-      setShowConfirmDelete(false);
-      closeMenuTimerRef.current = null;
-    }, 100);
   };
 
   const handleTogglePin = (e: React.MouseEvent) => {
@@ -262,6 +271,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
         ref={actionButtonRef}
         onClick={openMenu}
         onMouseEnter={handleActionButtonMouseEnter}
+        onMouseLeave={handleActionButtonMouseLeave}
         className={`relative shrink-0 w-6 h-6 flex items-center justify-center rounded self-center ${
           isRenaming
             ? 'hidden'
@@ -291,6 +301,13 @@ const SessionItem: React.FC<SessionItemProps> = ({
         <div
           ref={menuRef}
           onMouseLeave={closeMenu}
+          onAnimationEnd={() => {
+            if (isMenuClosing) {
+              setShowMenu(false);
+              setIsMenuClosing(false);
+              setShowConfirmDelete(false);
+            }
+          }}
           className={`absolute z-50 right-0 top-full w-40 rounded-lg border border-border-elevated bg-surface-elevated shadow-popover overflow-hidden ${isMenuClosing ? 'animate-popover-out' : 'animate-popover-in'}`}
           role="menu"
         >
