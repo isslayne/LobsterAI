@@ -364,34 +364,50 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                 icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
               },
             ];
+            const selectedMeta = selectedAction
+              ? (cardMeta[quickActions.findIndex(a => a.id === selectedAction.id)] || { color: '#8E90A6', icon: null })
+              : null;
             return (
               <div
                 className={isPanelExiting ? 'animate-panel-slide-out' : 'animate-panel-slide-in'}
                 onAnimationEnd={handlePanelAnimationEnd}
               >
-                {selectedAction ? (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between mb-3">
-                      <h3 className="text-sm font-medium text-content">{selectedAction.label}</h3>
-                      <button onClick={handleBackClick} className="text-xs text-content-tertiary hover:text-content-secondary">
-                        {i18nService.t('back') || '返回'}
+                {selectedAction && selectedMeta ? (
+                  <div className="rounded-2xl border border-border bg-base p-5 space-y-4">
+                    {/* Header */}
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span style={{ color: selectedMeta.color, display: 'flex', alignItems: 'center' }}>{selectedMeta.icon}</span>
+                        <span className="text-[14px] font-semibold text-content">{selectedAction.label}</span>
+                        <span className="text-[12px] text-content-tertiary">({selectedAction.prompts.length})</span>
+                      </div>
+                      <button
+                        onClick={handleBackClick}
+                        className="w-6 h-6 flex items-center justify-center rounded-[6px] text-content-tertiary hover:bg-surface-hover"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
                       </button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {/* Template grid */}
+                    <div className="grid grid-cols-3 gap-[10px]">
                       {selectedAction.prompts.map((prompt) => (
                         <button
                           key={prompt.id}
                           onClick={() => handleQuickActionPromptSelect(prompt.prompt)}
-                          className="text-left px-4 py-3 rounded-xl border border-border bg-surface hover:bg-surface-hover hover:border-accent-border"
+                          className="text-left h-[72px] px-4 py-[14px] rounded-[10px] bg-surface flex flex-col gap-[6px] hover:bg-surface-hover transition-colors"
                         >
-                          <div className="text-sm font-medium text-content">{prompt.label}</div>
-                          {prompt.description && <div className="text-xs text-content-secondary mt-1">{prompt.description}</div>}
+                          <div className="text-[12px] font-semibold text-content truncate">{prompt.label}</div>
+                          {prompt.description && (
+                            <div className="text-[11px] text-content-tertiary leading-snug line-clamp-2">{prompt.description}</div>
+                          )}
                         </button>
                       ))}
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-wrap gap-3 justify-center">
+                  <div className="flex flex-wrap gap-3">
                     {quickActions.slice(0, 4).map((action, idx) => {
                       const meta = cardMeta[idx] || { color: '#8E90A6', activeClass: '', hoverClass: '', icon: null };
                       const isSelected = selectedActionId === action.id;
