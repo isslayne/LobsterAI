@@ -10,11 +10,27 @@ import { i18nService } from '../../services/i18n';
 import type { IMPlatform, IMConnectivityTestResult, IMGatewayConfig } from '../../types/im';
 import { getVisibleIMPlatforms } from '../../utils/regionFilter';
 
-const platformMeta: Record<IMPlatform, { label: string; logo: string }> = {
-  dingtalk: { label: '钉钉', logo: 'dingding.png' },
-  feishu: { label: '飞书', logo: 'feishu.png' },
-  telegram: { label: 'Telegram', logo: 'telegram.svg' },
-  discord: { label: 'Discord', logo: 'discord.svg' },
+const platformMeta: Record<IMPlatform, { label: string; icon: React.ReactNode }> = {
+  dingtalk: {
+    label: '钉钉',
+    icon: <img src="dingding.png" alt="钉钉" className="w-4 h-4 object-contain" />,
+  },
+  feishu: {
+    label: '飞书',
+    icon: <img src="feishu.png" alt="飞书" className="w-4 h-4 object-contain" />,
+  },
+  telegram: {
+    label: 'Telegram',
+    icon: <svg fill="#26A5E4" width="16" height="16" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+    </svg>,
+  },
+  discord: {
+    label: 'Discord',
+    icon: <svg fill="#5865F2" width="16" height="16" viewBox="0 0 127.14 96.36" xmlns="http://www.w3.org/2000/svg">
+      <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/>
+    </svg>,
+  },
 };
 
 const inputClass = 'w-full rounded-lg border border-border bg-surface-inset text-content text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent transition-colors';
@@ -112,36 +128,33 @@ const SettingsIM: React.FC = () => {
     <div className="flex h-full">
       {/* Left: Platform List */}
       <div className="w-[180px] shrink-0 border-r border-border bg-sidebar overflow-y-auto py-4">
-        <div className="text-[11px] font-medium text-content-secondary mb-2 px-3 tracking-[0.5px] w-full">{i18nService.t('imBot') || 'IM 机器人'}</div>
-        <div className="space-y-0">
+        <div className="text-[12px] font-semibold text-[#EAEAF0] mb-2 px-2 tracking-[0.5px]">{i18nService.t('imBot') || 'IM 机器人'}</div>
+        <div className="space-y-1 px-2">
         {platforms.map((platform) => {
           const meta = platformMeta[platform];
           const isEnabled = isPlatformEnabled(platform);
-          const isConnected = getPlatformConnected(platform) || getPlatformStarting(platform);
           const canToggle = isEnabled || canStart(platform);
           return (
             <div
               key={platform}
               onClick={() => setActivePlatform(platform)}
-              className={`flex items-center h-11 px-3 cursor-pointer transition-colors ${
+              className={`flex items-center h-9 px-2 rounded-[8px] cursor-pointer transition-colors ${
                 activePlatform === platform
-                  ? 'bg-accent-bg border-y border-accent-border'
-                  : 'hover:bg-surface-hover border-y border-transparent'
+                  ? 'bg-[#7C6EF614]'
+                  : 'hover:bg-[#7C6EF60A]'
               }`}
             >
               <div className="flex flex-1 items-center gap-2 min-w-0">
-                <img src={meta.logo} alt={meta.label} className="w-5 h-5 object-contain shrink-0" />
-                <span className={`text-sm font-medium truncate ${
-                  activePlatform === platform ? 'text-accent' : 'text-content-secondary'
+                <div className="w-4 h-4 shrink-0 flex items-center justify-center">{meta.icon}</div>
+                <span className={`text-[13px] truncate ${
+                  activePlatform === platform ? 'text-[#C4B5FD] font-medium' : 'text-[#8E90A6]'
                 }`}>
                   {i18nService.t(platform) || meta.label}
                 </span>
               </div>
               <div
                 className={`w-9 h-5 rounded-[10px] flex items-center transition-colors shrink-0 ${
-                  isEnabled
-                    ? (isConnected ? 'bg-[#22c55e]' : 'bg-warning')
-                    : 'bg-content-tertiary/40'
+                  isEnabled ? 'bg-[#7C6EF6]' : 'bg-[#2A2C40]'
                 } ${!canToggle ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                 onClick={(e) => { e.stopPropagation(); handlePlatformToggle(platform); }}
               >
@@ -159,11 +172,9 @@ const SettingsIM: React.FC = () => {
       <div className="flex-1 min-w-0 space-y-4 overflow-y-auto px-7 py-6">
         {/* Header */}
         <div className="flex items-center gap-3 pb-3 border-b border-border">
-          <img
-            src={platformMeta[activePlatform].logo}
-            alt={platformMeta[activePlatform].label}
-            className="w-5 h-5 object-contain"
-          />
+          <div className="w-[18px] h-[18px] shrink-0 flex items-center justify-center">
+            {platformMeta[activePlatform].icon}
+          </div>
           <h3 className="text-[15px] font-semibold text-content">
             {i18nService.t(activePlatform) || platformMeta[activePlatform].label}
           </h3>
@@ -297,31 +308,43 @@ const SettingsIM: React.FC = () => {
         )}
 
         {/* Test Connection */}
-        <div className="pt-1 flex items-center justify-between gap-3">
+        <div className="pt-1 flex items-center gap-3">
           <button
             type="button"
             onClick={() => runConnectivityTest(activePlatform)}
             disabled={isLoading || testingPlatform === activePlatform}
-            className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border border-border text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-[0.98]"
+            className="inline-flex items-center gap-1.5 px-4 h-[34px] text-[13px] rounded-[8px] border border-[#2A2C40] bg-[#1C1E2C] text-[#8E90A6] hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity active:scale-[0.98]"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1.5"><path d="M2 20h.01" /><path d="M7 20v-4" /><path d="M12 20v-8" /><path d="M17 20V8" /><path d="M22 4v16" /></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8E90A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
             {testingPlatform === activePlatform
               ? (i18nService.t('imConnectivityTesting') || 'Testing...')
               : (i18nService.t('imConnectivityTest') || 'Test Connection')}
           </button>
           {connectivityResults[activePlatform] && (
-            <span className={`inline-flex items-center gap-1 text-xs font-medium ${
-              connectivityResults[activePlatform]!.verdict === 'pass'
-                ? 'text-[#22c55e]' : connectivityResults[activePlatform]!.verdict === 'warn'
-                  ? 'text-warning' : 'text-[#ef4444]'
-            }`}>
-              {connectivityResults[activePlatform]!.verdict === 'pass' ? (
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-              ) : (
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></svg>
-              )}
-              {i18nService.t(`imConnectivityVerdict_${connectivityResults[activePlatform]!.verdict}`) || connectivityResults[activePlatform]!.verdict}
-            </span>
+            connectivityResults[activePlatform]!.verdict === 'pass' ? (
+              <div className="inline-flex items-center gap-1.5 px-3 h-[34px] rounded-[8px] border border-[#16A34A30] bg-[#16A34A14] text-xs text-[#4ADE80]">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+                <span className="truncate max-w-[200px]">{i18nService.t(`imConnectivityVerdict_${connectivityResults[activePlatform]!.verdict}`) || connectivityResults[activePlatform]!.verdict}</span>
+              </div>
+            ) : connectivityResults[activePlatform]!.verdict === 'warn' ? (
+              <div className="inline-flex items-center gap-1.5 px-3 h-[34px] rounded-[8px] border border-[#CA8A0430] bg-[#CA8A0414] text-xs text-[#FBBF24]">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FBBF24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+                <span className="truncate max-w-[200px]">{i18nService.t(`imConnectivityVerdict_${connectivityResults[activePlatform]!.verdict}`) || connectivityResults[activePlatform]!.verdict}</span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1.5 px-3 h-[34px] rounded-[8px] border border-[#EF444430] bg-[#EF444414] text-xs text-[#ef4444]">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+                <span className="truncate max-w-[200px]">{i18nService.t(`imConnectivityVerdict_${connectivityResults[activePlatform]!.verdict}`) || connectivityResults[activePlatform]!.verdict}</span>
+              </div>
+            )
           )}
         </div>
       </div>
