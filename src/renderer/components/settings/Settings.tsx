@@ -365,7 +365,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
               )}
             </div>
 
-            {activeTab !== 'model' && activeTab !== 'im' && (
+            {activeTab !== 'model' && activeTab !== 'im' && activeTab !== 'about' && (
               <div className="flex justify-end gap-3 p-4 border-t border-border bg-surface shrink-0">
                 <button type="button" onClick={handleClose} className="px-5 h-[34px] text-content-secondary text-sm font-medium rounded-lg border border-border hover:bg-surface-hover active:scale-[0.98]">
                   {i18nService.t('cancel')}
