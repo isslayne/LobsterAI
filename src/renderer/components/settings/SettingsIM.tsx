@@ -19,7 +19,7 @@ const platformMeta: Record<IMPlatform, { label: string; icon: React.ReactNode }>
   },
   feishu: {
     label: '飞书',
-    icon: <img src="feishu-lark.png" alt="飞书" className="w-4 h-4 object-contain" />,
+    icon: <img src="feishu-lark.png" alt="飞书" className="w-5 h-5 object-contain" />,
   },
   telegram: {
     label: 'Telegram',
@@ -147,7 +147,7 @@ const SettingsIM: React.FC = () => {
               }`}
             >
               <div className="flex flex-1 items-center gap-2 min-w-0">
-                <div className="w-4 h-4 shrink-0 flex items-center justify-center">{meta.icon}</div>
+                <div className="w-5 h-5 shrink-0 flex items-center justify-center">{meta.icon}</div>
                 <span className={`text-[13px] truncate ${
                   activePlatform === platform ? 'text-[#C4B5FD] font-medium' : 'text-[#8E90A6]'
                 }`}>
@@ -174,7 +174,7 @@ const SettingsIM: React.FC = () => {
       <div className="flex-1 min-w-0 space-y-4 overflow-y-auto px-7 py-6">
         {/* Header */}
         <div className="flex items-center gap-3 pb-3 border-b border-border">
-          <div className="w-[18px] h-[18px] shrink-0 flex items-center justify-center">
+          <div className="w-5 h-5 shrink-0 flex items-center justify-center">
             {platformMeta[activePlatform].icon}
           </div>
           <h3 className="text-[15px] font-semibold text-content">
