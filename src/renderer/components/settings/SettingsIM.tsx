@@ -129,9 +129,12 @@ const SettingsIM: React.FC = () => {
   return (
     <div className="flex h-full">
       {/* Left: Platform List */}
-      <div className="w-[180px] shrink-0 border-r border-border bg-sidebar overflow-y-auto py-4">
-        <div className="text-[12px] font-semibold text-[#EAEAF0] mb-2 px-2 tracking-[0.5px]">{i18nService.t('imBot') || 'IM 机器人'}</div>
-        <div className="space-y-1 px-2">
+      <div className="w-[220px] shrink-0 border-r border-border bg-sidebar overflow-y-auto py-4 px-3">
+        <div className="flex items-center h-7">
+          <span className="text-[12px] font-semibold text-[#EAEAF0] tracking-[0.5px]">{i18nService.t('imBot') || 'IM 机器人'}</span>
+        </div>
+        <div className="h-px bg-[#2A2C40] my-1" />
+        <div className="space-y-1">
         {platforms.map((platform) => {
           const meta = platformMeta[platform];
           const isEnabled = isPlatformEnabled(platform);
@@ -171,9 +174,9 @@ const SettingsIM: React.FC = () => {
       </div>
 
       {/* Right: Platform Config */}
-      <div className="flex-1 min-w-0 space-y-4 overflow-y-auto px-7 py-6">
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden px-7 py-6">
         {/* Header */}
-        <div className="flex items-center gap-3 pb-3 border-b border-border">
+        <div className="flex items-center gap-3 pb-3 border-b border-border shrink-0">
           <div className="w-5 h-5 shrink-0 flex items-center justify-center">
             {platformMeta[activePlatform].icon}
           </div>
@@ -195,6 +198,9 @@ const SettingsIM: React.FC = () => {
                 : (i18nService.t('disconnected') || '未连接')}
           </span>
         </div>
+
+        {/* Scrollable Config Area */}
+        <div className="flex-1 overflow-y-auto min-h-0 space-y-4 pt-4">
 
         {/* DingTalk */}
         {activePlatform === 'dingtalk' && (
@@ -348,6 +354,28 @@ const SettingsIM: React.FC = () => {
               </div>
             )
           )}
+        </div>
+
+        </div>{/* end Scrollable Config Area */}
+
+        {/* Fixed Footer */}
+        <div className="shrink-0 mt-4">
+          <div className="border-t border-[#2A2C40]" />
+          <div className="flex items-center justify-end gap-3 pt-4">
+            <button
+              type="button"
+              className="w-20 h-[34px] rounded-lg border border-[#2A2C40] bg-[#1C1E2C] text-[13px] text-content-secondary hover:opacity-80 transition-opacity active:scale-[0.98]"
+            >
+              {i18nService.t('cancel') || '取消'}
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveConfig}
+              className="w-20 h-[34px] rounded-lg border border-[#7C6EF640] bg-[#7C6EF618] text-[13px] text-accent font-medium hover:opacity-90 transition-opacity active:scale-[0.98]"
+            >
+              {i18nService.t('save') || '保存'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
