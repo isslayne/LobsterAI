@@ -21,18 +21,31 @@ const HoverSelect: React.FC<HoverSelectProps> = ({
   className = '',
 }) => {
   const [open, setOpen] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cancelClose = useCallback(() => {
     if (closeTimerRef.current !== null) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
+    if (animTimerRef.current !== null) {
+      clearTimeout(animTimerRef.current);
+      animTimerRef.current = null;
+    }
+    setIsClosing(false);
   }, []);
 
   const scheduleClose = useCallback(() => {
     cancelClose();
-    closeTimerRef.current = setTimeout(() => setOpen(false), 150);
+    closeTimerRef.current = setTimeout(() => {
+      setIsClosing(true);
+      animTimerRef.current = setTimeout(() => {
+        setOpen(false);
+        setIsClosing(false);
+      }, 100);
+    }, 80);
   }, [cancelClose]);
 
   const handleMouseEnter = useCallback(() => {
@@ -47,6 +60,7 @@ const HoverSelect: React.FC<HoverSelectProps> = ({
   const handleSelect = useCallback((val: string) => {
     onChange(val);
     setOpen(false);
+    setIsClosing(false);
     cancelClose();
   }, [onChange, cancelClose]);
 
@@ -79,7 +93,9 @@ const HoverSelect: React.FC<HoverSelectProps> = ({
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute top-full left-0 mt-1 min-w-full z-50 bg-surface border border-border rounded-lg shadow-elevated overflow-hidden">
+        <div className={`absolute top-full left-0 mt-1 min-w-full z-50 bg-surface border border-border rounded-lg shadow-elevated overflow-hidden ${
+          isClosing ? 'animate-popover-out' : 'animate-popover-in'
+        }`}>
           {options.map((option) => {
             const isSelected = option.value === value;
             return (
