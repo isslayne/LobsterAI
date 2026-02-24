@@ -73,6 +73,8 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
   const [showFolderRequiredWarning, setShowFolderRequiredWarning] = useState(false);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [showSkillPopover, setShowSkillPopover] = useState(false);
+  const [isSkillPopoverClosing, setIsSkillPopoverClosing] = useState(false);
+  const skillCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [skillSearch, setSkillSearch] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const skillPopoverRef = useRef<HTMLDivElement>(null);
@@ -267,9 +269,18 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
     } catch (error) { console.error('Failed to select directory:', error); }
   }, [onWorkingDirectoryChange]);
 
+  const closeSkillPopover = () => {
+    if (skillCloseTimerRef.current) clearTimeout(skillCloseTimerRef.current);
+    setIsSkillPopoverClosing(true);
+  };
+
+  useEffect(() => {
+    return () => { if (skillCloseTimerRef.current) clearTimeout(skillCloseTimerRef.current); };
+  }, []);
+
   useEffect(() => {
     if (!showSkillPopover) return;
-    const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowSkillPopover(false); };
+    const handleEscape = (e: KeyboardEvent) => { if (e.key === 'Escape') closeSkillPopover(); };
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
   }, [showSkillPopover]);
@@ -366,15 +377,25 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
             <div
               className="relative"
               onMouseEnter={() => { if (!showSkillPopover) { setShowSkillPopover(true); setSkillSearch(''); } }}
-              onMouseLeave={() => setShowSkillPopover(false)}
+              onMouseLeave={closeSkillPopover}
             >
               <button ref={skillButtonRef} type="button" onClick={() => setShowSkillPopover(prev => { if (!prev) setSkillSearch(''); return !prev; })} className={`flex items-center gap-1 h-7 px-2 rounded-md text-[11px] text-content-secondary hover:bg-surface-hover ${showSkillPopover ? 'bg-surface-hover' : 'bg-surface'}`}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-content-tertiary"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.315 8.685a.98.98 0 0 1 .836-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61A2.404 2.404 0 0 1 12 2c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.969a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" /></svg>
                 {i18nService.t('skills') || '技能'}
               </button>
-              {showSkillPopover && (
+              {(showSkillPopover || isSkillPopoverClosing) && (
                 <div className="absolute bottom-full left-0 z-50 pb-2">
-                <div ref={skillPopoverRef} className="w-[220px] rounded-xl border border-border-elevated bg-surface-elevated shadow-popover animate-popover-in" style={{ boxShadow: '0 -4px 20px rgba(0,0,0,0.5)' }}>
+                <div
+                  ref={skillPopoverRef}
+                  className={`w-[220px] rounded-xl border border-border-elevated bg-surface-elevated shadow-popover ${isSkillPopoverClosing ? 'animate-popover-out' : 'animate-popover-in'}`}
+                  style={{ boxShadow: '0 -4px 20px rgba(0,0,0,0.5)' }}
+                  onAnimationEnd={() => {
+                    if (isSkillPopoverClosing) {
+                      setShowSkillPopover(false);
+                      setIsSkillPopoverClosing(false);
+                    }
+                  }}
+                >
                   <div className="p-1.5">
                     <div className="px-2.5 h-[30px] flex items-center">
                       <span className="text-[11px] font-semibold text-content-tertiary">{i18nService.t('skillList') || '技能列表'}</span>
