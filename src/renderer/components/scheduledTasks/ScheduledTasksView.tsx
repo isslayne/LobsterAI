@@ -190,9 +190,8 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
           <button
             type="button"
             onClick={handleCreateTask}
-            className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-lg text-[13px] transition-colors hover:bg-[rgba(124,110,246,0.15)]"
+            className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-lg text-[13px] transition-colors bg-[rgba(124,110,246,0.09)] hover:bg-[rgba(124,110,246,0.15)]"
             style={{
-              background: 'rgba(124,110,246,0.09)',
               border: '1px solid rgba(124,110,246,0.25)',
               color: '#C4BFFA',
             }}
