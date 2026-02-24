@@ -252,7 +252,7 @@ const SettingsEmail: React.FC = () => {
       <div className="space-y-2 pt-1">
         <button type="button" onClick={handleConnectivityTest} disabled={isTesting || !canTest}
           className="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg border border-border text-content hover:bg-surface-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-[0.98]">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mr-1.5"><path d="M2 20h.01" /><path d="M7 20v-4" /><path d="M12 20v-8" /><path d="M17 20V8" /><path d="M22 4v16" /></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>
           {isTesting ? (i18nService.t('imConnectivityTesting') || 'Testing...') : (i18nService.t('imConnectivityTest') || 'Test Connection')}
         </button>
 
