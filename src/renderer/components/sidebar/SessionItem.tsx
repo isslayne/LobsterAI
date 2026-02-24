@@ -43,10 +43,16 @@ const SessionItem: React.FC<SessionItemProps> = ({
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState(session.title);
   const [showMenu, setShowMenu] = useState(false);
+  const [isMenuClosing, setIsMenuClosing] = useState(false);
+  const closeMenuTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const actionButtonRef = useRef<HTMLButtonElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const ignoreNextBlurRef = useRef(false);
+
+  useEffect(() => {
+    return () => { if (closeMenuTimerRef.current) clearTimeout(closeMenuTimerRef.current); };
+  }, []);
 
   useEffect(() => {
     if (!isRenaming) {
@@ -75,7 +81,16 @@ const SessionItem: React.FC<SessionItemProps> = ({
     closeMenu();
   };
 
-  const closeMenu = () => { setShowMenu(false); setShowConfirmDelete(false); };
+  const closeMenu = () => {
+    if (closeMenuTimerRef.current) clearTimeout(closeMenuTimerRef.current);
+    setIsMenuClosing(true);
+    closeMenuTimerRef.current = setTimeout(() => {
+      setShowMenu(false);
+      setIsMenuClosing(false);
+      setShowConfirmDelete(false);
+      closeMenuTimerRef.current = null;
+    }, 100);
+  };
 
   const handleTogglePin = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -205,7 +220,7 @@ const SessionItem: React.FC<SessionItemProps> = ({
       onClick={() => { if (isRenaming) return; closeMenu(); onSelect(); }}
       onMouseLeave={handleContainerMouseLeave}
       className={`group relative flex items-start gap-2 rounded-lg h-[52px] px-2.5 py-[8px] cursor-pointer animate-list-item-in ${
-        showMenu ? 'z-10' : ''
+        (showMenu || isMenuClosing) ? 'z-10' : ''
       } ${isActive ? 'bg-accent-bg' : 'hover:bg-surface-hover'}`}
       style={{ '--stagger': index } as React.CSSProperties}
     >
@@ -272,11 +287,11 @@ const SessionItem: React.FC<SessionItemProps> = ({
       </button>
 
       {/* Context menu — absolute positioned relative to session item */}
-      {showMenu && (
+      {(showMenu || isMenuClosing) && (
         <div
           ref={menuRef}
           onMouseLeave={closeMenu}
-          className="absolute z-50 right-0 top-full w-40 rounded-lg border border-border-elevated bg-surface-elevated shadow-popover overflow-hidden animate-popover-in"
+          className={`absolute z-50 right-0 top-full w-40 rounded-lg border border-border-elevated bg-surface-elevated shadow-popover overflow-hidden ${isMenuClosing ? 'animate-popover-out' : 'animate-popover-in'}`}
           role="menu"
         >
           {menuItems.map((item) => (
