@@ -75,6 +75,17 @@ button:active:not(:disabled) {
   background: var(--t-text-tertiary);
 }
 
+/* Streaming text cursor: injected inline at end of last markdown block */
+.streaming-cursor-active > *:last-child::after {
+  content: '▍';
+  animation: streaming-cursor 1s ease-in-out infinite;
+}
+
+@keyframes streaming-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
 /* Accessibility: reduce motion preference */
 @media (prefers-reduced-motion: reduce) {
   *,

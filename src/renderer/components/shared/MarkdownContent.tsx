@@ -55,6 +55,7 @@ export interface MarkdownContentProps {
   content: string;
   className?: string;
   resolveLocalFilePath?: (href: string, text: string) => string | null;
+  showCursor?: boolean;
 }
 
 const CopyButton: React.FC<{ text: string }> = ({ text }) => {
@@ -83,14 +84,14 @@ const CopyButton: React.FC<{ text: string }> = ({ text }) => {
   );
 };
 
-const MarkdownContent: React.FC<MarkdownContentProps> = ({ content, className, resolveLocalFilePath }) => {
+const MarkdownContent: React.FC<MarkdownContentProps> = ({ content, className, resolveLocalFilePath, showCursor }) => {
   const remarkPlugins = useMemo(() => [remarkGfm, remarkMath], []);
   const rehypePlugins = useMemo(() => [rehypeKatex], []);
 
   if (!content?.trim()) return null;
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative ${className ?? ''}${showCursor ? ' streaming-cursor-active' : ''}`}>
       <ReactMarkdown
         remarkPlugins={remarkPlugins}
         rehypePlugins={rehypePlugins}

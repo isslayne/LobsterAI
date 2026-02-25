@@ -16,7 +16,6 @@ import {
 import { getCompactFolderName } from '../../utils/path';
 import { resolveLocalFilePath, mapSandboxGuestPathsInText } from './sandboxPaths';
 
-const AUTO_SCROLL_THRESHOLD = 120;
 
 const formatTime = (ts: number): string => {
   const d = new Date(ts);
@@ -216,10 +215,70 @@ const UserMessageView: React.FC<{ message: CoworkMessage; skills: Skill[] }> = (
   );
 };
 
+const StreamingText: React.FC<{
+  content: string;
+  isActive: boolean;
+  showCursor?: boolean;
+  className?: string;
+}> = ({ content, isActive, showCursor = false, className }) => {
+  const [shown, setShown] = useState(isActive ? '' : content);
+  const targetRef = useRef(content);
+  const shownLenRef = useRef(isActive ? 0 : content.length);
+  const isActiveRef = useRef(isActive);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // 在 render 阶段直接同步，确保 interval 回调拿到最新值
+  isActiveRef.current = isActive;
+
+  // 内容变化：更新目标 ref；历史消息（从不动画）直接同步 shown
+  useEffect(() => {
+    targetRef.current = content;
+    if (!intervalRef.current && !isActiveRef.current) {
+      shownLenRef.current = content.length;
+      setShown(content);
+    }
+  }, [content]);
+
+  // isActive 变为 true 时启动 interval（每个组件只启动一次）
+  useEffect(() => {
+    if (!isActive || intervalRef.current) return;
+    intervalRef.current = setInterval(() => {
+      const target = targetRef.current;
+      const cur = shownLenRef.current;
+      if (cur < target.length) {
+        const next = Math.min(cur + 2, target.length);
+        shownLenRef.current = next;
+        setShown(target.slice(0, next));
+      } else if (!isActiveRef.current) {
+        // 动画追上 content 且 streaming 已结束 → 优雅停止
+        clearInterval(intervalRef.current!);
+        intervalRef.current = null;
+        setShown(target);
+      }
+      // cur >= target 但 isActive 仍为 true：等待更多内容，interval 继续
+    }, 30);
+  }, [isActive]);
+
+  // 组件卸载时清理
+  useEffect(() => {
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, []);
+
+  return (
+    <MarkdownContent content={shown} className={className} showCursor={showCursor} />
+  );
+};
+
 const AssistantTurnBlockView: React.FC<{
   turn: ConversationTurn;
   showTyping?: boolean;
-}> = ({ turn, showTyping = false }) => {
+  isSessionStreaming?: boolean;
+}> = ({ turn, showTyping = false, isSessionStreaming = false }) => {
   const visible = getVisibleAssistantItems(turn.assistantItems);
 
   return (
@@ -245,9 +304,18 @@ const AssistantTurnBlockView: React.FC<{
           {visible.map((item, idx) => {
             if (item.type === 'assistant') {
               if (item.message.metadata?.isThinking) return <ThinkingBlockView key={item.message.id} message={item.message} />;
+              const isLastTextItem = !visible.slice(idx + 1).some(
+                i => i.type === 'assistant' && !i.message.metadata?.isThinking
+              );
+              const isActiveStreaming = isSessionStreaming && isLastTextItem;
               return (
                 <div key={item.message.id} className="text-content">
-                  <MarkdownContent content={item.message.content} className="prose-sm prose-invert max-w-none" />
+                  <StreamingText
+                    content={item.message.content}
+                    isActive={isActiveStreaming}
+                    showCursor={isActiveStreaming}
+                    className="prose-sm prose-invert max-w-none"
+                  />
                 </div>
               );
             }
@@ -316,7 +384,10 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
   const skills = useSelector((state: RootState) => state.skill.skills);
   const scrollRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
-  const [shouldAutoScroll, setShouldAutoScroll] = useState(true);
+  const lastUserMsgRef = useRef<HTMLDivElement>(null);
+  const prevMsgLenRef = useRef(0);
+  const prevSessionIdRef = useRef<string | null>(null);
+
   const isMac = window.electron.platform === 'darwin';
 
   // Header menu state
@@ -330,8 +401,6 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
   const ignoreNextBlurRef = useRef(false);
 
   void onManageSkills; void updateBadge;
-
-  useEffect(() => { setShouldAutoScroll(true); }, [currentSession?.id]);
 
   useEffect(() => {
     if (!isRenaming && currentSession) {
@@ -357,17 +426,32 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
     return () => { document.removeEventListener('mousedown', handleClickOutside); document.removeEventListener('keydown', handleEscape); };
   }, [menuPosition]);
 
-  const handleScroll = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= AUTO_SCROLL_THRESHOLD;
-    setShouldAutoScroll((prev) => prev === nearBottom ? prev : nearBottom);
-  }, []);
-
-  const lastMsg = currentSession?.messages?.[currentSession.messages.length - 1];
+  // 用户发送消息时：立即将最后一个用户消息滚到视口顶部，下方空出空间给 AI 回复
   useEffect(() => {
-    if (shouldAutoScroll && endRef.current) endRef.current.scrollIntoView({ behavior: 'smooth' });
-  }, [currentSession?.messages?.length, lastMsg?.content, isStreaming, shouldAutoScroll]);
+    const msgs = currentSession?.messages;
+    const len = msgs?.length ?? 0;
+    const sessionId = currentSession?.id ?? null;
+
+    if (sessionId !== prevSessionIdRef.current) {
+      prevSessionIdRef.current = sessionId;
+      prevMsgLenRef.current = len;
+      return;
+    }
+
+    const lastMsg = msgs?.[len - 1];
+    if (len > prevMsgLenRef.current && lastMsg?.type === 'user') {
+      requestAnimationFrame(() => {
+        const containerEl = scrollRef.current;
+        const msgEl = lastUserMsgRef.current;
+        if (containerEl && msgEl) {
+          const msgRect = msgEl.getBoundingClientRect();
+          const containerRect = containerEl.getBoundingClientRect();
+          containerEl.scrollTop = containerEl.scrollTop + (msgRect.top - containerRect.top) - 16;
+        }
+      });
+    }
+    prevMsgLenRef.current = len;
+  }, [currentSession?.messages?.length, currentSession?.id]);
 
   const handleOpenFolder = useCallback(async () => {
     if (!currentSession?.cwd) return;
@@ -466,6 +550,8 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
 
   const displayItems = buildDisplayItems(currentSession.messages);
   const turns = buildConversationTurns(displayItems);
+  const lastTurn = turns[turns.length - 1];
+  const pendingAIResponse = lastTurn?.userMessage != null;
   void handleResolveFilePath; void mapDisplayText;
 
   return (
@@ -571,7 +657,7 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
       )}
 
       {/* Messages */}
-      <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto min-h-0 pt-3">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto min-h-0 pt-3">
         {turns.map((turn, idx) => {
           const isLast = idx === turns.length - 1;
           const showTyping = isStreaming && isLast && !hasRenderableAssistantContent(turn);
@@ -584,15 +670,19 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
           return (
             <React.Fragment key={turn.id}>
               {showDivider && <DateDivider timestamp={ts} />}
-              {turn.userMessage && <UserMessageView message={turn.userMessage} skills={skills} />}
-              {showBlock && <AssistantTurnBlockView turn={turn} showTyping={showTyping} />}
+              {turn.userMessage && (
+                <div ref={isLast ? lastUserMsgRef : null}>
+                  <UserMessageView message={turn.userMessage} skills={skills} />
+                </div>
+              )}
+              {showBlock && <AssistantTurnBlockView turn={turn} showTyping={showTyping} isSessionStreaming={isStreaming && isLast} />}
             </React.Fragment>
           );
         })}
         {turns.length === 0 && isStreaming && (
           <AssistantTurnBlockView turn={{ id: 'streaming-only', userMessage: null, assistantItems: [] }} showTyping />
         )}
-        <div ref={endRef} className="h-20" />
+        <div ref={endRef} className={pendingAIResponse ? 'min-h-[60vh]' : 'h-20'} />
       </div>
 
       {isStreaming && <StreamingBar messages={currentSession.messages} />}

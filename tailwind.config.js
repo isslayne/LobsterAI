@@ -67,6 +67,7 @@ module.exports = {
         'spin-slow': 'spin 3s linear infinite',
         'panel-slide-in': 'panel-slide-in 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
         'panel-slide-out': 'panel-slide-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards',
+        'blink': 'blink 1s ease-in-out infinite',
       },
       keyframes: {
         'popover-in': {
@@ -116,6 +117,10 @@ module.exports = {
         'panel-slide-out': {
           from: { opacity: '1', transform: 'translateY(0)' },
           to: { opacity: '0', transform: 'translateY(-12px)' },
+        },
+        'blink': {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0' },
         },
       },
     },
