@@ -118,9 +118,10 @@ interface TaskDetailProps {
   isSidebarCollapsed?: boolean;
   isCollapsing?: boolean;
   onToggleSidebar?: () => void;
+  onBack?: () => void;
 }
 
-const TaskDetail: React.FC<TaskDetailProps> = ({ task, isSidebarCollapsed, isCollapsing, onToggleSidebar }) => {
+const TaskDetail: React.FC<TaskDetailProps> = ({ task, isSidebarCollapsed, isCollapsing, onToggleSidebar, onBack }) => {
   const isMac = window.electron.platform === 'darwin';
   const dispatch = useDispatch();
   const runs = useSelector((state: RootState) => state.scheduledTask.runs[task.id] ?? []);
@@ -132,9 +133,13 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task, isSidebarCollapsed, isCol
   }, [task.id]);
 
   const handleBack = useCallback(() => {
-    dispatch(selectTask(null));
-    dispatch(setViewMode('list'));
-  }, [dispatch]);
+    if (onBack) {
+      onBack();
+    } else {
+      dispatch(selectTask(null));
+      dispatch(setViewMode('list'));
+    }
+  }, [onBack, dispatch]);
 
   const handleEdit = useCallback(() => {
     dispatch(setViewMode('edit'));

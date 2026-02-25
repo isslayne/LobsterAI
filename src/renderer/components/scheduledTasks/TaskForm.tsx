@@ -76,9 +76,10 @@ interface TaskFormProps {
   isSidebarCollapsed?: boolean;
   isCollapsing?: boolean;
   onToggleSidebar?: () => void;
+  onBack?: () => void;
 }
 
-const TaskForm: React.FC<TaskFormProps> = ({ task, isSidebarCollapsed, isCollapsing, onToggleSidebar }) => {
+const TaskForm: React.FC<TaskFormProps> = ({ task, isSidebarCollapsed, isCollapsing, onToggleSidebar, onBack }) => {
   const isMac = window.electron.platform === 'darwin';
   const dispatch = useDispatch();
   const coworkConfig = useSelector((state: RootState) => state.cowork.config);
@@ -169,7 +170,11 @@ const TaskForm: React.FC<TaskFormProps> = ({ task, isSidebarCollapsed, isCollaps
       } else {
         await scheduledTaskService.createTask(input);
       }
-      dispatch(setViewMode('list'));
+      if (onBack) {
+        onBack();
+      } else {
+        dispatch(setViewMode('list'));
+      }
     } catch {
       // Error handled by service
     } finally {
@@ -189,7 +194,11 @@ const TaskForm: React.FC<TaskFormProps> = ({ task, isSidebarCollapsed, isCollaps
   };
 
   const handleCancel = () => {
-    dispatch(setViewMode('list'));
+    if (onBack) {
+      onBack();
+    } else {
+      dispatch(setViewMode('list'));
+    }
   };
 
   const weekdayKeys: Record<number, string> = {

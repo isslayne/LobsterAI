@@ -93,6 +93,9 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [deleteTargetName, setDeleteTargetName] = useState('');
 
+  // Sub-view transition animation state
+  const [subViewExiting, setSubViewExiting] = useState(false);
+
   // Hover menu state
   const [menuTaskId, setMenuTaskId] = useState<string | null>(null);
   const [menuExiting, setMenuExiting] = useState(false);
@@ -168,6 +171,16 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
     dispatch(setViewMode('detail'));
   }, [dispatch]);
 
+  const handleSubViewBack = useCallback(() => {
+    setSubViewExiting(true);
+  }, []);
+
+  const handleSubViewExitEnd = useCallback(() => {
+    setSubViewExiting(false);
+    dispatch(selectTask(null));
+    dispatch(setViewMode('list'));
+  }, [dispatch]);
+
   const handleTabChange = useCallback((tab: 'tasks' | 'history') => {
     setActiveTab(tab);
     if (tab === 'history') {
@@ -177,27 +190,23 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
     }
   }, [dispatch]);
 
-  // Sub-views (form, detail, run history)
-  if (viewMode === 'create') {
+  // Sub-views (form, detail) with enter/exit animations
+  if (viewMode === 'create' || viewMode === 'edit' || viewMode === 'detail') {
     return (
-      <div className="flex-1 flex flex-col bg-base h-full">
-        <TaskForm isSidebarCollapsed={isSidebarCollapsed} isCollapsing={isCollapsing} onToggleSidebar={onToggleSidebar} />
-      </div>
-    );
-  }
-
-  if (viewMode === 'edit' && selectedTask) {
-    return (
-      <div className="flex-1 flex flex-col bg-base h-full">
-        <TaskForm task={selectedTask} isSidebarCollapsed={isSidebarCollapsed} isCollapsing={isCollapsing} onToggleSidebar={onToggleSidebar} />
-      </div>
-    );
-  }
-
-  if (viewMode === 'detail' && selectedTask) {
-    return (
-      <div className="flex-1 flex flex-col bg-base h-full">
-        <TaskDetail task={selectedTask} isSidebarCollapsed={isSidebarCollapsed} isCollapsing={isCollapsing} onToggleSidebar={onToggleSidebar} />
+      <div
+        key={subViewExiting ? 'exiting' : viewMode}
+        className={`flex-1 flex flex-col bg-base h-full ${subViewExiting ? 'animate-panel-slide-out' : 'animate-panel-slide-in'}`}
+        onAnimationEnd={subViewExiting ? handleSubViewExitEnd : undefined}
+      >
+        {viewMode === 'create' && (
+          <TaskForm onBack={handleSubViewBack} isSidebarCollapsed={isSidebarCollapsed} isCollapsing={isCollapsing} onToggleSidebar={onToggleSidebar} />
+        )}
+        {viewMode === 'edit' && selectedTask && (
+          <TaskForm task={selectedTask} onBack={handleSubViewBack} isSidebarCollapsed={isSidebarCollapsed} isCollapsing={isCollapsing} onToggleSidebar={onToggleSidebar} />
+        )}
+        {viewMode === 'detail' && selectedTask && (
+          <TaskDetail task={selectedTask} onBack={handleSubViewBack} isSidebarCollapsed={isSidebarCollapsed} isCollapsing={isCollapsing} onToggleSidebar={onToggleSidebar} />
+        )}
       </div>
     );
   }
