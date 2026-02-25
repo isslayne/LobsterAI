@@ -86,25 +86,29 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task }) => {
   const recentRuns = runs.slice(0, 10);
 
   return (
-    <div className="flex-1 overflow-y-auto min-h-0">
-      <div className="max-w-2xl mx-auto px-6 py-6 space-y-5">
-        {/* Breadcrumb */}
+    <div className="flex-1 flex flex-col bg-base h-full">
+      {/* Topbar */}
+      <div className="draggable relative flex h-12 items-center px-4 border-b border-border shrink-0 gap-2">
         <button
           type="button"
           onClick={handleBack}
-          className="flex items-center gap-1.5 text-sm text-content-secondary hover:text-content transition-colors"
+          className="non-draggable h-8 w-8 flex items-center justify-center rounded-lg text-content-secondary hover:bg-surface-hover transition-colors shrink-0"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M19 12H5" /><path d="M12 19l-7-7 7-7" />
           </svg>
-          {i18nService.t('scheduledTasksBackToList')}
         </button>
+        <h1 className="text-sm font-medium text-content">{task.name}</h1>
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto min-h-0">
+      <div className="max-w-2xl mx-auto px-6 py-6 space-y-5">
 
         {/* Task info card */}
         <div className="rounded-xl border border-border bg-surface p-5 space-y-3">
           <div className="flex items-start justify-between">
             <div className="space-y-1.5">
-              <h2 className="text-xl font-semibold text-content">{task.name}</h2>
               <p className="text-sm text-content-secondary font-mono">{formatScheduleLabel(task.schedule)}</p>
             </div>
             {badge && (
@@ -266,6 +270,7 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task }) => {
             </button>
           )}
         </div>
+      </div>
       </div>
 
       {/* Delete confirmation modal */}
