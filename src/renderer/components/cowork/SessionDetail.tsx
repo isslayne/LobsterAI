@@ -143,9 +143,26 @@ const ThinkingBlockView: React.FC<{ message: CoworkMessage }> = ({ message }) =>
   );
 };
 
+const INPUT_FILE_PREFIX = '输入文件: ';
+const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif']);
+
 const UserMessageView: React.FC<{ message: CoworkMessage; skills: Skill[] }> = ({ message, skills }) => {
   const skillIds = (message.metadata as CoworkMessageMetadata)?.skillIds || [];
   const messageSkills = skillIds.map(id => skills.find(s => s.id === id)).filter((s): s is Skill => s !== undefined);
+
+  const imagePaths: string[] = [];
+  const otherFilePaths: string[] = [];
+  const textLines: string[] = [];
+  for (const line of message.content.split('\n')) {
+    if (line.startsWith(INPUT_FILE_PREFIX)) {
+      const filePath = line.slice(INPUT_FILE_PREFIX.length).trim();
+      const ext = filePath.split('.').pop()?.toLowerCase() ?? '';
+      if (IMAGE_EXTS.has(ext)) { imagePaths.push(filePath); } else { otherFilePaths.push(filePath); }
+    } else {
+      textLines.push(line);
+    }
+  }
+  const textContent = textLines.join('\n').trim();
 
   return (
     <div className="py-3 px-4">
@@ -159,7 +176,28 @@ const UserMessageView: React.FC<{ message: CoworkMessage; skills: Skill[] }> = (
                 </div>
               ) : null}
               <div className="w-fit max-w-[42rem] rounded-2xl rounded-br-[4px] px-4 py-3 bg-gradient-to-br from-[#7C6EF6] to-[#5B8DEF] text-white shadow-subtle">
-                <MarkdownContent content={message.content} className="text-sm max-w-none whitespace-pre-wrap break-words text-white [&_*]:text-white [&_code]:bg-white/10 [&_a]:text-white/80" />
+                {imagePaths.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {imagePaths.map(path => (
+                      <img key={path} src={`file://${path}`} alt={path.split('/').pop()} className="max-h-48 max-w-full rounded-lg object-cover" />
+                    ))}
+                  </div>
+                )}
+                {otherFilePaths.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {otherFilePaths.map(path => (
+                      <div key={path} className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1 text-xs text-white/90">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" />
+                        </svg>
+                        <span className="max-w-[180px] truncate">{path.split('/').pop()}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {textContent && (
+                  <MarkdownContent content={textContent} className="text-sm max-w-none whitespace-pre-wrap break-words text-white [&_*]:text-white [&_code]:bg-white/10 [&_a]:text-white/80" />
+                )}
               </div>
               {messageSkills.length > 0 && (
                 <div className="flex items-center gap-1.5 mt-1">
