@@ -18,6 +18,51 @@ import { resolveLocalFilePath, mapSandboxGuestPathsInText } from './sandboxPaths
 
 const AUTO_SCROLL_THRESHOLD = 120;
 
+const formatTime = (ts: number): string => {
+  const d = new Date(ts);
+  return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+};
+
+const isSameDay = (t1: number, t2: number): boolean => {
+  const d1 = new Date(t1), d2 = new Date(t2);
+  return d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
+};
+
+const formatDateLabel = (ts: number): string => {
+  const d = new Date(ts);
+  const today = new Date();
+  const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return i18nService.t('today');
+  if (d.toDateString() === yesterday.toDateString()) return i18nService.t('yesterday');
+  return `${d.getMonth() + 1}月${d.getDate()}日`;
+};
+
+const getTurnTimestamp = (turn: ConversationTurn): number | null => {
+  if (turn.userMessage?.timestamp) return turn.userMessage.timestamp;
+  for (const item of turn.assistantItems) {
+    if (item.type !== 'tool_group') return item.message.timestamp;
+  }
+  return null;
+};
+
+const getAssistantTimestamp = (turn: ConversationTurn): number | null => {
+  for (let i = turn.assistantItems.length - 1; i >= 0; i--) {
+    const item = turn.assistantItems[i];
+    if (item.type !== 'tool_group') return item.message.timestamp;
+  }
+  return null;
+};
+
+const DateDivider: React.FC<{ timestamp: number }> = ({ timestamp }) => (
+  <div className="flex items-center gap-3 px-4 py-2 max-w-3xl mx-auto">
+    <div className="flex-1 h-px bg-[#2A2C40]" />
+    <span className="text-[11px] font-medium text-[#5C5E76] tracking-[0.5px] shrink-0">
+      {formatDateLabel(timestamp)}
+    </span>
+    <div className="flex-1 h-px bg-[#2A2C40]" />
+  </div>
+);
+
 export interface SessionDetailProps {
   onManageSkills?: () => void;
   onContinue: (prompt: string, skillPrompt?: string) => void;
@@ -108,6 +153,11 @@ const UserMessageView: React.FC<{ message: CoworkMessage; skills: Skill[] }> = (
         <div className="pl-4 sm:pl-8 md:pl-12">
           <div className="flex items-start gap-3 flex-row-reverse">
             <div className="w-full min-w-0 flex flex-col items-end">
+              {message.timestamp ? (
+                <div className="mb-1 text-[11px] text-[#5C5E76]">
+                  {formatTime(message.timestamp)}
+                </div>
+              ) : null}
               <div className="w-fit max-w-[42rem] rounded-2xl rounded-br-[4px] px-4 py-3 bg-gradient-to-br from-[#7C6EF6] to-[#5B8DEF] text-white shadow-subtle">
                 <MarkdownContent content={message.content} className="text-sm max-w-none whitespace-pre-wrap break-words text-white [&_*]:text-white [&_code]:bg-white/10 [&_a]:text-white/80" />
               </div>
@@ -137,6 +187,14 @@ const AssistantTurnBlockView: React.FC<{
   return (
     <div className="px-4 py-3">
       <div className="max-w-3xl mx-auto">
+        {!showTyping && (() => {
+          const ts = getAssistantTimestamp(turn);
+          return ts ? (
+            <div className="mb-1 pl-[40px] text-[11px] text-[#5C5E76]">
+              {formatTime(ts)}
+            </div>
+          ) : null;
+        })()}
         <div className="flex items-start gap-3">
           {/* AI 头像 */}
           <div className="shrink-0 w-7 h-7 rounded-[8px] flex items-center justify-center bg-gradient-to-br from-[#3B82F6] to-[#8B5CF6] mt-0.5">
@@ -480,8 +538,14 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
           const isLast = idx === turns.length - 1;
           const showTyping = isStreaming && isLast && !hasRenderableAssistantContent(turn);
           const showBlock = turn.assistantItems.length > 0 || showTyping;
+
+          const ts = getTurnTimestamp(turn);
+          const prevTs = idx > 0 ? getTurnTimestamp(turns[idx - 1]) : null;
+          const showDivider = ts !== null && (prevTs === null || !isSameDay(ts, prevTs));
+
           return (
             <React.Fragment key={turn.id}>
+              {showDivider && <DateDivider timestamp={ts} />}
               {turn.userMessage && <UserMessageView message={turn.userMessage} skills={skills} />}
               {showBlock && <AssistantTurnBlockView turn={turn} showTyping={showTyping} />}
             </React.Fragment>
