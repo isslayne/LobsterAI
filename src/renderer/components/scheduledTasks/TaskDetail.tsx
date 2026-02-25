@@ -378,7 +378,11 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task }) => {
           {/* 计划时间 */}
           <div className="flex items-center flex-1" style={{ height: 44, padding: '0 16px', gap: 8 }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#5C5E76" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+              <path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/>
+              <path d="M16 2v4"/><path d="M8 2v4"/>
+              <path d="M3 10h5"/>
+              <circle cx="16" cy="16" r="6"/>
+              <path d="M16 14v2.2l1.6 1"/>
             </svg>
             <span style={{ fontSize: 12, color: '#5C5E76' }}>{i18nService.t('scheduledTasksDetailConfigSchedule')}</span>
             <div style={{ flex: 1 }} />
@@ -429,7 +433,9 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task }) => {
           {/* histHead */}
           <div className="flex items-center shrink-0" style={{ height: 48, padding: '0 20px', gap: 10, borderBottom: '1px solid #2A2C40' }}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5C5E76" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 3h6l3 3 3-3h6" /><path d="M3 3v6a9 9 0 009 9 9 9 0 009-9V3" />
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+              <path d="M12 7v5l4 2"/>
             </svg>
             <span style={{ fontSize: 14, fontWeight: 600, color: '#EAEAF0' }}>{i18nService.t('scheduledTasksDetailHistory')}</span>
             <div style={{ flex: 1 }} />
@@ -498,7 +504,11 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task }) => {
                     {/* trigCol */}
                     <div className="flex items-center shrink-0" style={{ width: 120, gap: 6 }}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5C5E76" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
+                        <path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/>
+                        <path d="M16 2v4"/><path d="M8 2v4"/>
+                        <path d="M3 10h5"/>
+                        <circle cx="16" cy="16" r="6"/>
+                        <path d="M16 14v2.2l1.6 1"/>
                       </svg>
                       <span style={{ fontSize: 12, color: '#8E90A6' }}>{triggerLabel}</span>
                     </div>
