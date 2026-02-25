@@ -115,9 +115,13 @@ function getRunBadgeStyle(status: string): RunBadgeStyle {
 
 interface TaskDetailProps {
   task: ScheduledTask;
+  isSidebarCollapsed?: boolean;
+  isCollapsing?: boolean;
+  onToggleSidebar?: () => void;
 }
 
-const TaskDetail: React.FC<TaskDetailProps> = ({ task }) => {
+const TaskDetail: React.FC<TaskDetailProps> = ({ task, isSidebarCollapsed, isCollapsing, onToggleSidebar }) => {
+  const isMac = window.electron.platform === 'darwin';
   const dispatch = useDispatch();
   const runs = useSelector((state: RootState) => state.scheduledTask.runs[task.id] ?? []);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -199,23 +203,45 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task }) => {
     <div className="flex-1 flex flex-col bg-base h-full">
       {/* Topbar */}
       <div
-        className="draggable flex h-14 items-center shrink-0 gap-3"
-        style={{ padding: '0 32px', borderBottom: '1px solid #2A2C40' }}
+        className="draggable relative flex h-14 items-center shrink-0"
+        style={{ paddingRight: 32, borderBottom: '1px solid #2A2C40' }}
       >
-        {/* Back button */}
-        <button
-          type="button"
-          onClick={handleBack}
-          className="non-draggable shrink-0 flex items-center justify-center transition-colors"
-          style={{ width: 32, height: 32, borderRadius: 8, background: '#1C1E2C', border: '1px solid #2A2C40' }}
+        {/* Left: animated padding wrapper */}
+        <div
+          className="flex items-center gap-3 min-w-0"
+          style={{
+            paddingLeft: isMac ? (isCollapsing ? '128px' : '32px') : (isCollapsing ? '72px' : '32px'),
+            transition: 'padding-left 300ms ease-in-out',
+          }}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E90A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-        </button>
+          {isSidebarCollapsed && (
+            <div className={`non-draggable absolute inset-y-0 flex items-center ${isMac ? 'left-[68px]' : 'left-[16px]'}`}>
+              <button
+                type="button"
+                onClick={onToggleSidebar}
+                className="h-8 w-8 flex items-center justify-center rounded-lg text-content-secondary hover:bg-surface-hover transition-colors"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18" />
+                </svg>
+              </button>
+            </div>
+          )}
+          {/* Back button */}
+          <button
+            type="button"
+            onClick={handleBack}
+            className="non-draggable shrink-0 flex items-center justify-center transition-colors"
+            style={{ width: 32, height: 32, borderRadius: 8, background: '#1C1E2C', border: '1px solid #2A2C40' }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E90A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
 
-        {/* Title */}
-        <span className="non-draggable" style={{ fontSize: 16, fontWeight: 600, color: '#EAEAF0', flexShrink: 0 }}>{task.name}</span>
+          {/* Title */}
+          <span className="non-draggable" style={{ fontSize: 16, fontWeight: 600, color: '#EAEAF0', flexShrink: 0 }}>{task.name}</span>
+        </div>
 
         {/* Spacer */}
         <div style={{ flex: 1 }} />

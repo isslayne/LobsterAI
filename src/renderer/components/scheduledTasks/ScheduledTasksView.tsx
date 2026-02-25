@@ -181,7 +181,7 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
   if (viewMode === 'create') {
     return (
       <div className="flex-1 flex flex-col bg-base h-full">
-        <TaskForm />
+        <TaskForm isSidebarCollapsed={isSidebarCollapsed} isCollapsing={isCollapsing} onToggleSidebar={onToggleSidebar} />
       </div>
     );
   }
@@ -189,7 +189,7 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
   if (viewMode === 'edit' && selectedTask) {
     return (
       <div className="flex-1 flex flex-col bg-base h-full">
-        <TaskForm task={selectedTask} />
+        <TaskForm task={selectedTask} isSidebarCollapsed={isSidebarCollapsed} isCollapsing={isCollapsing} onToggleSidebar={onToggleSidebar} />
       </div>
     );
   }
@@ -197,7 +197,7 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
   if (viewMode === 'detail' && selectedTask) {
     return (
       <div className="flex-1 flex flex-col bg-base h-full">
-        <TaskDetail task={selectedTask} />
+        <TaskDetail task={selectedTask} isSidebarCollapsed={isSidebarCollapsed} isCollapsing={isCollapsing} onToggleSidebar={onToggleSidebar} />
       </div>
     );
   }

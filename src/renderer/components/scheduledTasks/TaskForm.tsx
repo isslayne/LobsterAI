@@ -73,9 +73,13 @@ function describeCron(expression: string): string {
 
 interface TaskFormProps {
   task?: ScheduledTask | null;
+  isSidebarCollapsed?: boolean;
+  isCollapsing?: boolean;
+  onToggleSidebar?: () => void;
 }
 
-const TaskForm: React.FC<TaskFormProps> = ({ task }) => {
+const TaskForm: React.FC<TaskFormProps> = ({ task, isSidebarCollapsed, isCollapsing, onToggleSidebar }) => {
+  const isMac = window.electron.platform === 'darwin';
   const dispatch = useDispatch();
   const coworkConfig = useSelector((state: RootState) => state.cowork.config);
   const defaultWorkingDirectory = coworkConfig?.workingDirectory ?? '';
@@ -215,19 +219,40 @@ const TaskForm: React.FC<TaskFormProps> = ({ task }) => {
   return (
     <div className="flex-1 flex flex-col bg-base h-full">
       {/* Topbar */}
-      <div className="draggable relative flex h-12 items-center px-4 border-b border-border shrink-0 gap-2">
-        <button
-          type="button"
-          onClick={handleCancel}
-          className="non-draggable h-8 w-8 flex items-center justify-center rounded-lg text-content-secondary hover:bg-surface-hover transition-colors shrink-0"
+      <div className="draggable relative flex h-12 items-center border-b border-border shrink-0">
+        <div
+          className="flex items-center gap-2 min-w-0"
+          style={{
+            paddingLeft: isMac ? (isCollapsing ? '128px' : '16px') : (isCollapsing ? '72px' : '16px'),
+            transition: 'padding-left 300ms ease-in-out',
+          }}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19 12H5" /><path d="M12 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <h1 className="text-sm font-medium text-content">
-          {isEdit ? i18nService.t('scheduledTasksFormUpdate') : i18nService.t('scheduledTasksFormCreate')}
-        </h1>
+          {isSidebarCollapsed && (
+            <div className={`non-draggable absolute inset-y-0 flex items-center ${isMac ? 'left-[68px]' : 'left-[16px]'}`}>
+              <button
+                type="button"
+                onClick={onToggleSidebar}
+                className="h-8 w-8 flex items-center justify-center rounded-lg text-content-secondary hover:bg-surface-hover transition-colors"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" /><path d="M9 3v18" />
+                </svg>
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="non-draggable h-8 w-8 flex items-center justify-center rounded-lg text-content-secondary hover:bg-surface-hover transition-colors shrink-0"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5" /><path d="M12 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <h1 className="text-sm font-medium text-content">
+            {isEdit ? i18nService.t('scheduledTasksFormUpdate') : i18nService.t('scheduledTasksFormCreate')}
+          </h1>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">
