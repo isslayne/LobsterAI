@@ -17,7 +17,7 @@ export interface SkillsViewProps {
 function formatSkillDate(skill: Skill): string {
   if (!skill.updatedAt) return '';
   const d = new Date(skill.updatedAt);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} 添加`;
 }
 
 const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsing, onToggleSidebar, onNewChat, updateBadge }) => {
@@ -162,11 +162,11 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
   return (
     <div className="flex-1 flex flex-col bg-base h-full">
       {/* Header */}
-      <div className="draggable relative flex h-12 items-center justify-between px-4 border-b border-border shrink-0">
+      <div className="draggable relative flex h-[60px] items-center justify-between pr-[40px] border-b border-border shrink-0">
         <div
           className="flex items-center gap-3"
           style={{
-            paddingLeft: isMac ? (isCollapsing ? '128px' : '0px') : (isCollapsing ? '72px' : '0px'),
+            paddingLeft: isMac ? (isCollapsing ? '128px' : '40px') : (isCollapsing ? '72px' : '40px'),
             transition: 'padding-left 300ms ease-in-out',
           }}
         >
@@ -181,7 +181,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
               {updateBadge}
             </div>
           )}
-          <h1 className="text-sm font-medium text-content">{i18nService.t('manageSkills')}</h1>
+          <h1 className="text-[20px] font-semibold text-content">{i18nService.t('manageSkills')}</h1>
           <div className="h-[22px] px-2 rounded-[11px] bg-[rgba(124,110,246,0.09)] flex items-center">
             <span className="text-[11px] text-accent-light">{skills.length} {i18nService.t('skillsCount') || '个技能'}</span>
           </div>
@@ -274,7 +274,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0">
-        <div className="max-w-3xl mx-auto px-[40px] py-6">
+        <div className="px-[40px] py-6">
           {error && <div className="text-sm text-danger bg-danger/10 rounded-lg px-3 py-2 mb-4">{error}</div>}
 
           {/* Skills grid */}
@@ -287,7 +287,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
                 onMouseLeave={handleCardMouseLeave}
               >
                 {/* Top: icon + name/desc */}
-                <div className="flex items-start gap-3">
+                <div className="flex items-start gap-[10px]">
                   <div className="w-9 h-9 rounded-[10px] bg-[rgba(124,110,246,0.09)] flex items-center justify-center shrink-0">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="text-accent-light">
                       <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.315 8.685a.98.98 0 0 1 .836-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61A2.404 2.404 0 0 1 12 2c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.969a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" />
@@ -296,7 +296,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
                   <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                     <h3 className="text-[14px] font-semibold text-content leading-snug truncate">{skill.name}</h3>
                     {skill.description && (
-                      <p className="text-[11px] text-content-tertiary line-clamp-2 leading-relaxed">{skill.description}</p>
+                      <p className="text-[12px] text-content-tertiary line-clamp-2 leading-[1.5]">{skill.description}</p>
                     )}
                   </div>
                 </div>
@@ -318,7 +318,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
                       role="switch"
                       aria-checked={skill.enabled}
                       onClick={() => handleToggle(skill)}
-                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-[10px] transition-colors ${skill.enabled ? 'bg-accent' : 'bg-border'}`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-[10px] transition-colors ${skill.enabled ? 'bg-accent' : 'bg-[#2A2C40] border border-[#3A3C50]'}`}
                     >
                       <span className={`inline-block h-4 w-4 rounded-full shadow-sm transition-transform ${skill.enabled ? 'bg-white translate-x-[18px]' : 'bg-content-secondary translate-x-0.5'}`} />
                     </button>
