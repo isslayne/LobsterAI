@@ -108,7 +108,7 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
   const openMenu = useCallback((taskId: string, buttonEl: HTMLElement) => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     const rect = buttonEl.getBoundingClientRect();
-    setMenuPos({ x: rect.right - 140, y: rect.bottom + 4 });
+    setMenuPos({ x: rect.right - 140, y: rect.bottom + 2 });
     setMenuTaskId(taskId);
     setMenuExiting(false);
   }, []);
@@ -379,7 +379,6 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
       {/* Context menu (fixed positioning to escape overflow-hidden, hover-triggered) */}
       {(menuTaskId || menuExiting) && menuPos && displayMenuTask && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setMenuExiting(true)} />
           <div
             onMouseEnter={cancelCloseMenu}
             onMouseLeave={startCloseMenu}
