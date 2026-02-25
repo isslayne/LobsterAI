@@ -278,7 +278,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
           {error && <div className="text-sm text-danger bg-danger/10 rounded-lg px-3 py-2 mb-4">{error}</div>}
 
           {/* Skills grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-3 gap-4">
             {filtered.map((skill) => (
               <div
                 key={skill.id}
@@ -293,7 +293,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
                       <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.315 8.685a.98.98 0 0 1 .836-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61A2.404 2.404 0 0 1 12 2c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.969a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" />
                     </svg>
                   </div>
-                  <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                  <div className="flex-1 min-w-0 flex flex-col gap-1">
                     <h3 className="text-[14px] font-semibold text-content leading-snug truncate">{skill.name}</h3>
                     {skill.description && (
                       <p className="text-[12px] text-content-tertiary line-clamp-2 leading-[1.5]">{skill.description}</p>
