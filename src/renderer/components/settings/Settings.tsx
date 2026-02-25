@@ -97,6 +97,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
   const [coworkMemoryEnabled, setCoworkMemoryEnabled] = useState(coworkConfig.memoryEnabled ?? true);
   const [coworkMemoryLlmJudgeEnabled, setCoworkMemoryLlmJudgeEnabled] = useState(coworkConfig.memoryLlmJudgeEnabled ?? false);
   const [coworkSystemPrompt, setCoworkSystemPrompt] = useState(coworkConfig.systemPrompt || '');
+  const [coworkAttachmentPath, setCoworkAttachmentPath] = useState(coworkConfig.attachmentPath || '');
   const [isExiting, setIsExiting] = useState(false);
   const imConfig = useSelector((state: RootState) => state.im.config);
 
@@ -133,6 +134,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
     setCoworkMemoryEnabled(coworkConfig.memoryEnabled ?? true);
     setCoworkMemoryLlmJudgeEnabled(coworkConfig.memoryLlmJudgeEnabled ?? false);
     setCoworkSystemPrompt(coworkConfig.systemPrompt || '');
+    setCoworkAttachmentPath(coworkConfig.attachmentPath || '');
   }, [coworkConfig]);
 
   useEffect(() => {
@@ -165,7 +167,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
       });
       dispatch(setAvailableModels(allModels));
 
-      await coworkService.updateConfig({ executionMode: coworkExecutionMode, memoryEnabled: coworkMemoryEnabled, memoryLlmJudgeEnabled: coworkMemoryLlmJudgeEnabled, systemPrompt: coworkSystemPrompt });
+      await coworkService.updateConfig({ executionMode: coworkExecutionMode, memoryEnabled: coworkMemoryEnabled, memoryLlmJudgeEnabled: coworkMemoryLlmJudgeEnabled, systemPrompt: coworkSystemPrompt, attachmentPath: coworkAttachmentPath });
       await imService.updateConfig(imConfig);
 
       didSaveRef.current = true;
@@ -253,6 +255,8 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                   onAutoLaunchChange={setAutoLaunch}
                   systemPrompt={coworkSystemPrompt}
                   onSystemPromptChange={setCoworkSystemPrompt}
+                  attachmentPath={coworkAttachmentPath}
+                  onAttachmentPathChange={setCoworkAttachmentPath}
                 />
               )}
               {activeTab === 'model' && (

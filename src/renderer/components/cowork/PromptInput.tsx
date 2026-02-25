@@ -84,6 +84,7 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
   const activeSkillIds = useSelector((state: RootState) => state.skill.activeSkillIds);
   const skills = useSelector((state: RootState) => state.skill.skills);
   const selectedModel = useSelector((state: RootState) => state.model.selectedModel);
+  const attachmentPath = useSelector((state: RootState) => state.cowork.config.attachmentPath || '');
   const availableModels = useSelector((state: RootState) => state.model.availableModels);
   const [showModelDropdown, setShowModelDropdown] = useState(false);
   const [isModelDropdownExiting, setIsModelDropdownExiting] = useState(false);
@@ -174,28 +175,41 @@ const PromptInput = React.forwardRef<PromptInputRef, PromptInputProps>((props, r
     try {
       const dataBase64 = await fileToBase64(file);
       if (!dataBase64) return null;
-      const result = await window.electron.dialog.saveInlineFile({ dataBase64, fileName: file.name, mimeType: file.type, cwd: workingDirectory });
+      const result = await window.electron.dialog.saveInlineFile({
+        dataBase64, fileName: file.name, mimeType: file.type, cwd: workingDirectory,
+        attachmentPath: attachmentPath || undefined,
+      });
       return result.success && result.path ? result.path : null;
     } catch (error) { console.error('Failed to save inline file:', error); return null; }
-  }, [fileToBase64, workingDirectory]);
+  }, [fileToBase64, workingDirectory, attachmentPath]);
 
   const handleIncomingFiles = useCallback(async (fileList: FileList | File[]) => {
     if (disabled || isStreaming) return;
     const files = Array.from(fileList ?? []);
     for (const file of files) {
       const nativePath = getNativeFilePath(file);
-      if (nativePath) { addAttachment(nativePath); continue; }
+      if (nativePath && !attachmentPath) { addAttachment(nativePath); continue; }
       const stagedPath = await saveInlineFile(file);
       if (stagedPath) addAttachment(stagedPath);
+      else if (nativePath) addAttachment(nativePath);
     }
-  }, [addAttachment, disabled, getNativeFilePath, isStreaming, saveInlineFile]);
+  }, [addAttachment, attachmentPath, disabled, getNativeFilePath, isStreaming, saveInlineFile]);
 
   const handleAddFile = useCallback(async () => {
     try {
       const result = await window.electron.dialog.selectFile({ title: i18nService.t('coworkAddFile') });
-      if (result.success && result.path) addAttachment(result.path);
+      if (!result.success || !result.path) return;
+      if (attachmentPath) {
+        const fileName = result.path.split(/[/\\]/).pop() || 'attachment';
+        const copied = await window.electron.dialog.saveInlineFile({
+          sourceFilePath: result.path, fileName, cwd: workingDirectory, attachmentPath,
+        });
+        addAttachment(copied.success && copied.path ? copied.path : result.path);
+      } else {
+        addAttachment(result.path);
+      }
     } catch (error) { console.error('Failed to select file:', error); }
-  }, [addAttachment]);
+  }, [addAttachment, attachmentPath, workingDirectory]);
 
   const handleSubmit = useCallback(() => {
     if (showFolderSelector && !workingDirectory?.trim()) { setShowFolderRequiredWarning(true); return; }

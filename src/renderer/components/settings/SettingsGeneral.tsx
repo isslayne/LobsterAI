@@ -11,11 +11,13 @@ export interface SettingsGeneralProps {
   onAutoLaunchChange: (enabled: boolean) => void;
   systemPrompt: string;
   onSystemPromptChange: (prompt: string) => void;
+  attachmentPath: string;
+  onAttachmentPathChange: (path: string) => void;
 }
 
 const SettingsGeneral: React.FC<SettingsGeneralProps> = ({
   theme, onThemeChange, language, onLanguageChange, autoLaunch, onAutoLaunchChange,
-  systemPrompt, onSystemPromptChange,
+  systemPrompt, onSystemPromptChange, attachmentPath, onAttachmentPathChange,
 }) => {
   const [isUpdatingAutoLaunch, setIsUpdatingAutoLaunch] = useState(false);
 
@@ -140,6 +142,43 @@ const SettingsGeneral: React.FC<SettingsGeneralProps> = ({
           />
           <p className="mt-1 text-xs text-content-tertiary">
             {i18nService.t('systemPromptHint')}
+          </p>
+        </div>
+
+        <div className="mt-4">
+          <label className="block text-xs font-medium text-content-secondary mb-1.5">
+            附件保存路径
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              readOnly
+              value={attachmentPath}
+              placeholder="默认（自动跟随工作目录）"
+              className="flex-1 rounded-lg border border-border bg-surface-inset px-3 py-2 text-xs text-content truncate"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                const result = await window.electron.dialog.selectDirectory();
+                if (result.success && result.path) onAttachmentPathChange(result.path);
+              }}
+              className="shrink-0 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-content hover:bg-surface-hover"
+            >
+              浏览
+            </button>
+            {attachmentPath && (
+              <button
+                type="button"
+                onClick={() => onAttachmentPathChange('')}
+                className="shrink-0 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-content-secondary hover:bg-surface-hover"
+              >
+                清除
+              </button>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-content-tertiary">
+            设置后图片等附件将保存到此目录，留空则自动保存到工作目录下
           </p>
         </div>
       </div>

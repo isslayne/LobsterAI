@@ -82,6 +82,9 @@ const inferAttachmentExtension = (fileName: string, mimeType?: string): string =
 };
 
 const resolveInlineAttachmentDir = (cwd?: string): string => {
+  const customPath = (getCoworkStore().getConfig().attachmentPath ?? '').trim();
+  if (customPath) return customPath;
+
   const trimmed = typeof cwd === 'string' ? cwd.trim() : '';
   if (trimmed) {
     const resolved = path.resolve(trimmed);
@@ -1390,6 +1393,7 @@ if (!gotTheLock) {
     memoryLlmJudgeEnabled?: boolean;
     memoryGuardLevel?: 'strict' | 'standard' | 'relaxed';
     memoryUserMemoriesMaxItems?: number;
+    attachmentPath?: string;
   }) => {
     try {
       const normalizedExecutionMode =
@@ -1753,15 +1757,24 @@ if (!gotTheLock) {
     'dialog:saveInlineFile',
     async (
       _event,
-      options?: { dataBase64?: string; fileName?: string; mimeType?: string; cwd?: string }
+      options?: {
+        dataBase64?: string; fileName?: string; mimeType?: string; cwd?: string;
+        attachmentPath?: string; sourceFilePath?: string;
+      }
     ) => {
       try {
-        const dataBase64 = typeof options?.dataBase64 === 'string' ? options.dataBase64.trim() : '';
-        if (!dataBase64) {
-          return { success: false, path: null, error: 'Missing file data' };
+        let buffer: Buffer;
+        const sourceFilePath = typeof options?.sourceFilePath === 'string' ? options.sourceFilePath.trim() : '';
+        if (sourceFilePath) {
+          buffer = await fs.promises.readFile(sourceFilePath);
+        } else {
+          const dataBase64 = typeof options?.dataBase64 === 'string' ? options.dataBase64.trim() : '';
+          if (!dataBase64) {
+            return { success: false, path: null, error: 'Missing file data' };
+          }
+          buffer = Buffer.from(dataBase64, 'base64');
         }
 
-        const buffer = Buffer.from(dataBase64, 'base64');
         if (!buffer.length) {
           return { success: false, path: null, error: 'Invalid file data' };
         }
@@ -1773,7 +1786,7 @@ if (!gotTheLock) {
           };
         }
 
-        const dir = resolveInlineAttachmentDir(options?.cwd);
+        const dir = (options?.attachmentPath ?? '').trim() || resolveInlineAttachmentDir(options?.cwd);
         await fs.promises.mkdir(dir, { recursive: true });
 
         const safeFileName = sanitizeAttachmentFileName(options?.fileName);

@@ -57,6 +57,7 @@ export interface CoworkConfig {
   memoryLlmJudgeEnabled: boolean;
   memoryGuardLevel: 'strict' | 'standard' | 'relaxed';
   memoryUserMemoriesMaxItems: number;
+  attachmentPath?: string;
 }
 
 export type CoworkConfigUpdate = Partial<Pick<
@@ -69,6 +70,7 @@ export type CoworkConfigUpdate = Partial<Pick<
   | 'memoryLlmJudgeEnabled'
   | 'memoryGuardLevel'
   | 'memoryUserMemoriesMaxItems'
+  | 'attachmentPath'
 >>;
 
 export interface CoworkApiConfig {

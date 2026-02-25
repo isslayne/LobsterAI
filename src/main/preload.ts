@@ -216,7 +216,7 @@ contextBridge.exposeInMainWorld('electron', {
     selectDirectory: () => ipcRenderer.invoke('dialog:selectDirectory'),
     selectFile: (options?: { title?: string; filters?: { name: string; extensions: string[] }[] }) =>
       ipcRenderer.invoke('dialog:selectFile', options),
-    saveInlineFile: (options: { dataBase64: string; fileName?: string; mimeType?: string; cwd?: string }) =>
+    saveInlineFile: (options: { dataBase64?: string; fileName?: string; mimeType?: string; cwd?: string; attachmentPath?: string; sourceFilePath?: string }) =>
       ipcRenderer.invoke('dialog:saveInlineFile', options),
   },
   shell: {
