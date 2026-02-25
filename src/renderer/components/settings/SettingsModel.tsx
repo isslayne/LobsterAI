@@ -167,6 +167,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
 
   // Model CRUD modal state
   const [showModelModal, setShowModelModal] = useState(false);
+  const [isModelModalExiting, setIsModelModalExiting] = useState(false);
   const [isEditingModel, setIsEditingModel] = useState(false);
   const [editingModelId, setEditingModelId] = useState<string | null>(null);
   const [newModelName, setNewModelName] = useState('');
@@ -342,6 +343,11 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
     }
   };
 
+  const closeModelModal = () => {
+    if (isModelModalExiting) return;
+    setIsModelModalExiting(true);
+  };
+
   // Model CRUD
   const handleAddModel = () => {
     setIsEditingModel(false);
@@ -350,6 +356,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
     setNewModelId('');
     setNewModelSupportsImage(false);
     setModelFormError(null);
+    setIsModelModalExiting(false);
     setShowModelModal(true);
   };
 
@@ -360,6 +367,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
     setNewModelId(model.id);
     setNewModelSupportsImage(!!model.supportsImage);
     setModelFormError(null);
+    setIsModelModalExiting(false);
     setShowModelModal(true);
   };
 
@@ -381,11 +389,11 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
       ? currentModels.map(m => m.id === editingModelId ? newModel : m)
       : [...currentModels, newModel];
     updateProvider(activeProvider, { models: updatedModels });
-    setShowModelModal(false);
+    closeModelModal();
   };
 
   const handleModelDialogKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') { e.preventDefault(); setShowModelModal(false); }
+    if (e.key === 'Escape') { e.preventDefault(); closeModelModal(); }
     if (e.key === 'Enter') { e.preventDefault(); handleSaveModel(); }
   };
 
@@ -664,20 +672,23 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
       {showModelModal && (
         <div
           className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 px-4"
-          onClick={() => setShowModelModal(false)}
+          onClick={closeModelModal}
         >
           <div
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
             onKeyDown={handleModelDialogKeyDown}
-            className="w-full max-w-md rounded-2xl bg-base border border-border shadow-modal p-5"
+            className={`w-full max-w-md rounded-2xl bg-base border border-border shadow-modal p-5 ${isModelModalExiting ? 'animate-modal-out' : 'animate-modal-in'}`}
+            onAnimationEnd={() => {
+              if (isModelModalExiting) { setShowModelModal(false); setIsModelModalExiting(false); }
+            }}
           >
             <div className="flex items-center justify-between mb-4">
               <h4 className="text-sm font-semibold text-content">
                 {isEditingModel ? (i18nService.t('editModel') || 'Edit Model') : (i18nService.t('addNewModel') || 'Add Model')}
               </h4>
-              <button type="button" onClick={() => setShowModelModal(false)} className="p-1 text-content-secondary hover:text-content hover:bg-surface-hover rounded-md">
+              <button type="button" onClick={closeModelModal} className="p-1 text-content-secondary hover:text-content hover:bg-surface-hover rounded-md">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
               </button>
             </div>
@@ -728,7 +739,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
             <div className="flex justify-end gap-2 mt-5">
               <button
                 type="button"
-                onClick={() => setShowModelModal(false)}
+                onClick={closeModelModal}
                 className="px-3 py-1.5 text-xs text-content font-medium rounded-lg border border-border hover:bg-surface-hover transition-colors"
               >
                 {i18nService.t('cancel') || 'Cancel'}
