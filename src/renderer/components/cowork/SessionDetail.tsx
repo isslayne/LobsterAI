@@ -179,7 +179,7 @@ const UserMessageView: React.FC<{ message: CoworkMessage; skills: Skill[] }> = (
                 {imagePaths.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-2">
                     {imagePaths.map(path => (
-                      <img key={path} src={`file://${path}`} alt={path.split('/').pop()} className="max-h-48 max-w-full rounded-lg object-cover" />
+                      <img key={path} src={`local://${path}`} alt={path.split('/').pop()} className="max-h-48 max-w-full rounded-lg object-cover" />
                     ))}
                   </div>
                 )}

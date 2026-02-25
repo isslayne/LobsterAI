@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, session, nativeTheme, dialog, shell, nativeImage, systemPreferences, Menu } from 'electron';
+import { app, BrowserWindow, ipcMain, session, nativeTheme, dialog, shell, nativeImage, systemPreferences, Menu, protocol, net } from 'electron';
 import type { WebContents } from 'electron';
 import path from 'path';
 import fs from 'fs';
@@ -1980,7 +1980,7 @@ if (!gotTheLock) {
         "default-src 'self'",
         isDev ? `script-src 'self' 'unsafe-inline' http://localhost:${devPort} ws://localhost:${devPort}` : "script-src 'self'",
         "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: https: http:",
+        "img-src 'self' data: https: http: local:",
         // 允许连接到所有域名，不做限制
         "connect-src *",
         "font-src 'self' data:",
@@ -2247,9 +2247,20 @@ if (!gotTheLock) {
   process.once('SIGINT', () => handleTerminationSignal('SIGINT'));
   process.once('SIGTERM', () => handleTerminationSignal('SIGTERM'));
 
+  // local:// 协议必须在 app ready 前注册
+  protocol.registerSchemesAsPrivileged([
+    { scheme: 'local', privileges: { standard: false, secure: true, supportFetchAPI: false } },
+  ]);
+
   // 初始化应用
   const initApp = async () => {
     await app.whenReady();
+
+    // 注册 local:// 协议处理器，用于加载本地文件（图片等）
+    protocol.handle('local', (request) => {
+      const filePath = decodeURIComponent(request.url.slice('local://'.length));
+      return net.fetch('file://' + filePath);
+    });
 
     migrateLegacyUserData();
 
