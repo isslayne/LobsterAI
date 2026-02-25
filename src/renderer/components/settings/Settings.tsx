@@ -265,11 +265,11 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                   onError={setError}
                   onNotice={setNoticeMessage}
                   onSave={saveSettings}
-                  onCancel={onClose}
+                  onCancel={handleClose}
                   isSaving={isSaving}
                 />
               )}
-              {activeTab === 'im' && <SettingsIM />}
+              {activeTab === 'im' && <SettingsIM onCancel={handleClose} onSave={handleClose} />}
               {activeTab === 'email' && <SettingsEmail />}
               {activeTab === 'coworkMemory' && (
                 <SettingsCoworkMemory

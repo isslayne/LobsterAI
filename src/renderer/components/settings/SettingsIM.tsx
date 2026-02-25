@@ -38,7 +38,12 @@ const platformMeta: Record<IMPlatform, { label: string; icon: React.ReactNode }>
 const inputClass = 'w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent transition-colors';
 const labelClass = 'block text-xs font-medium text-content-secondary mb-1.5';
 
-const SettingsIM: React.FC = () => {
+interface SettingsIMProps {
+  onCancel?: () => void;
+  onSave?: () => void;
+}
+
+const SettingsIM: React.FC<SettingsIMProps> = ({ onCancel, onSave }) => {
   const dispatch = useDispatch();
   const { config, status, isLoading } = useSelector((state: RootState) => state.im);
   const [activePlatform, setActivePlatform] = useState<IMPlatform>('dingtalk');
@@ -364,13 +369,14 @@ const SettingsIM: React.FC = () => {
           <div className="flex items-center justify-end gap-3 pt-4">
             <button
               type="button"
+              onClick={onCancel}
               className="w-20 h-[34px] rounded-lg border border-[#2A2C40] bg-[#1C1E2C] text-[13px] text-content-secondary hover:opacity-80 transition-opacity active:scale-[0.98]"
             >
               {i18nService.t('cancel') || '取消'}
             </button>
             <button
               type="button"
-              onClick={handleSaveConfig}
+              onClick={async () => { await handleSaveConfig(); onSave?.(); }}
               className="w-20 h-[34px] rounded-lg border border-[#7C6EF640] bg-[#7C6EF618] text-[13px] text-accent font-medium hover:opacity-90 transition-opacity active:scale-[0.98]"
             >
               {i18nService.t('save') || '保存'}
