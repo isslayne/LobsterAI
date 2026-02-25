@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useMemo } from 'react';
+import React, { useCallback, useState, useMemo, useRef, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../../store';
 import { selectTask, setViewMode } from '../../store/slices/scheduledTaskSlice';
@@ -92,7 +92,36 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [deleteTargetName, setDeleteTargetName] = useState('');
-  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+
+  // Hover menu state
+  const [menuTaskId, setMenuTaskId] = useState<string | null>(null);
+  const [menuExiting, setMenuExiting] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Keep last known task during exit animation so content doesn't flicker away
+  const menuTaskRef = useRef<ScheduledTask | null>(null);
+
+  useEffect(() => {
+    return () => { if (closeTimerRef.current) clearTimeout(closeTimerRef.current); };
+  }, []);
+
+  const openMenu = useCallback((taskId: string, buttonEl: HTMLElement) => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    const rect = buttonEl.getBoundingClientRect();
+    setMenuPos({ x: rect.right - 140, y: rect.bottom + 4 });
+    setMenuTaskId(taskId);
+    setMenuExiting(false);
+  }, []);
+
+  const startCloseMenu = useCallback(() => {
+    closeTimerRef.current = setTimeout(() => {
+      setMenuExiting(true);
+    }, 120);
+  }, []);
+
+  const cancelCloseMenu = useCallback(() => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+  }, []);
 
   const selectedTask = useMemo(() => {
     if (!selectedTaskId) return null;
@@ -125,7 +154,6 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
     setDeleteTargetId(taskId);
     setDeleteTargetName(taskName);
     setDeleteModalOpen(true);
-    setMenuOpenId(null);
   }, []);
 
   const handleConfirmDelete = useCallback(async () => {
@@ -181,6 +209,11 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
       </div>
     );
   }
+
+  // Track current menu task for exit animation continuity
+  const currentMenuTask = tasks.find(t => t.id === menuTaskId) ?? null;
+  if (currentMenuTask) menuTaskRef.current = currentMenuTask;
+  const displayMenuTask = currentMenuTask ?? menuTaskRef.current;
 
   // Main list/history view
   return (
@@ -318,60 +351,17 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
                           </span>
                         </td>
                         <td>
-                          <div className="relative inline-flex">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setMenuOpenId(menuOpenId === task.id ? null : task.id);
-                              }}
-                              className="p-1.5 rounded-md transition-colors hover:bg-white/10"
-                            >
-                              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style={{ color: '#5C5E76' }}>
-                                <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
-                              </svg>
-                            </button>
-                            {menuOpenId === task.id && (
-                              <>
-                                <div
-                                  className="fixed inset-0 z-40"
-                                  onClick={(e) => { e.stopPropagation(); setMenuOpenId(null); }}
-                                />
-                                <div className="absolute left-0 top-full mt-1 z-50 w-36 rounded-lg border border-border bg-surface-elevated shadow-popover py-1 animate-popover-in">
-                                  <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); handleToggleTask(task, e); setMenuOpenId(null); }}
-                                    className="w-full text-left px-3 py-2 text-sm hover:bg-surface-hover transition-colors"
-                                    style={{ color: task.enabled ? '#F0A030' : '#3AC075' }}
-                                  >
-                                    {task.enabled ? i18nService.t('scheduledTasksPauseTask') : i18nService.t('scheduledTasksStartTask')}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); handleRunNow(task.id, e); setMenuOpenId(null); }}
-                                    disabled={!!task.state.runningAtMs}
-                                    className="w-full text-left px-3 py-2 text-sm text-content hover:bg-surface-hover transition-colors disabled:opacity-40"
-                                  >
-                                    {i18nService.t('scheduledTasksRun')}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); handleEditTask(task.id, e); setMenuOpenId(null); }}
-                                    className="w-full text-left px-3 py-2 text-sm text-content hover:bg-surface-hover transition-colors"
-                                  >
-                                    {i18nService.t('scheduledTasksEdit')}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => handleRequestDelete(task.id, task.name, e)}
-                                    className="w-full text-left px-3 py-2 text-sm text-danger hover:bg-danger-bg transition-colors"
-                                  >
-                                    {i18nService.t('scheduledTasksDelete')}
-                                  </button>
-                                </div>
-                              </>
-                            )}
-                          </div>
+                          <button
+                            type="button"
+                            onMouseEnter={(e) => openMenu(task.id, e.currentTarget)}
+                            onMouseLeave={startCloseMenu}
+                            onClick={(e) => e.stopPropagation()}
+                            className="p-1.5 rounded-md transition-colors hover:bg-white/10"
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style={{ color: '#5C5E76' }}>
+                              <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+                            </svg>
+                          </button>
                         </td>
                       </tr>
                     );
@@ -385,6 +375,76 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
         )}
       </div>
       </div>
+
+      {/* Context menu (fixed positioning to escape overflow-hidden, hover-triggered) */}
+      {(menuTaskId || menuExiting) && menuPos && displayMenuTask && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setMenuExiting(true)} />
+          <div
+            onMouseEnter={cancelCloseMenu}
+            onMouseLeave={startCloseMenu}
+            onAnimationEnd={() => {
+              if (menuExiting) {
+                setMenuTaskId(null);
+                setMenuPos(null);
+                setMenuExiting(false);
+                menuTaskRef.current = null;
+              }
+            }}
+            className={`fixed z-50 w-[140px] rounded-lg py-1 ${menuExiting ? 'animate-popover-out' : 'animate-popover-in'}`}
+            style={{
+              left: menuPos.x,
+              top: menuPos.y,
+              background: '#232536',
+              border: '1px solid #33354C',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
+            }}
+          >
+            {/* 第一项：动态 - enabled → 暂停；disabled → 启动 */}
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); handleToggleTask(displayMenuTask, e); setMenuExiting(true); }}
+              className="w-full flex items-center gap-2 h-9 px-3 text-xs hover:bg-white/[0.06] transition-colors"
+              style={{ color: displayMenuTask.enabled ? '#F0A030' : '#3AC075' }}
+            >
+              {displayMenuTask.enabled ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>
+              )}
+              {displayMenuTask.enabled ? i18nService.t('scheduledTasksPauseTask') : i18nService.t('scheduledTasksStartTask')}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); handleRunNow(displayMenuTask.id, e); setMenuExiting(true); }}
+              disabled={!!displayMenuTask.state.runningAtMs}
+              className="w-full flex items-center gap-2 h-9 px-3 text-xs hover:bg-white/[0.06] transition-colors disabled:opacity-40"
+              style={{ color: '#EAEAF0' }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>
+              {i18nService.t('scheduledTasksRun')}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); handleEditTask(displayMenuTask.id, e); setMenuExiting(true); }}
+              className="w-full flex items-center gap-2 h-9 px-3 text-xs hover:bg-white/[0.06] transition-colors"
+              style={{ color: '#EAEAF0' }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
+              {i18nService.t('scheduledTasksEdit')}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => { handleRequestDelete(displayMenuTask.id, displayMenuTask.name, e); setMenuExiting(true); }}
+              className="w-full flex items-center gap-2 h-9 px-3 text-xs hover:bg-white/[0.06] transition-colors"
+              style={{ color: '#F06060' }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4h6v2" /></svg>
+              {i18nService.t('scheduledTasksDelete')}
+            </button>
+          </div>
+        </>
+      )}
 
       {/* Delete confirmation modal */}
       {deleteModalOpen && (
