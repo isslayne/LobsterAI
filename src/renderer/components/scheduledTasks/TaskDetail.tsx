@@ -236,7 +236,7 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task, isSidebarCollapsed, isCol
           <button
             type="button"
             onClick={handleBack}
-            className="non-draggable shrink-0 flex items-center justify-center transition-colors"
+            className="non-draggable shrink-0 flex items-center justify-center transition-opacity hover:opacity-80"
             style={{ width: 32, height: 32, borderRadius: 8, background: '#1C1E2C', border: '1px solid #2A2C40' }}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E90A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
