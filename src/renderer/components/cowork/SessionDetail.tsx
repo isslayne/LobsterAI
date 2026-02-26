@@ -246,7 +246,7 @@ const StreamingText: React.FC<{
       const target = targetRef.current;
       const cur = shownLenRef.current;
       if (cur < target.length) {
-        const next = Math.min(cur + 2, target.length);
+        const next = Math.min(cur + 1, target.length);
         shownLenRef.current = next;
         setShown(target.slice(0, next));
       } else if (!isActiveRef.current) {
