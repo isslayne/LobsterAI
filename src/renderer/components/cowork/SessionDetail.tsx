@@ -435,6 +435,13 @@ const SessionDetail: React.FC<SessionDetailProps> = ({
     if (sessionId !== prevSessionIdRef.current) {
       prevSessionIdRef.current = sessionId;
       prevMsgLenRef.current = len;
+      // 切换会话：滚到最后一条消息底部，跳过末尾空白撑高块
+      requestAnimationFrame(() => {
+        const container = scrollRef.current;
+        if (!container) return;
+        const spacerHeight = endRef.current?.offsetHeight ?? 0;
+        container.scrollTop = container.scrollHeight - container.clientHeight - spacerHeight;
+      });
       return;
     }
 
