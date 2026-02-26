@@ -49,6 +49,33 @@
 - [x] **WindowTitleBar 组件缺失** ✅
   - 已实现：`components/window/WindowTitleBar.tsx`，集成到 App.tsx，仅 Windows 渲染
 
+### TTFT 性能优化（会话首 token 响应延迟）
+
+- [x] **Fix 1: 解除 generateSessionTitle 对 startSession 的阻塞** ✅
+  - 文件: `src/renderer/components/cowork/CoworkView.tsx`
+  - 改动: 移除 `Promise.all` 等待标题生成，startSession 立即执行，标题异步后台更新（`renameSession`）
+  - 效果: 新会话减少 2-5 秒阻塞
+
+- [x] **Fix 2: 缓存 resolveSystemProxy 结果** ✅
+  - 文件: `src/main/libs/coworkUtil.ts`
+  - 改动: 模块级 `cachedProxyResult` + 5 分钟 TTL
+  - 效果: envSetup 从 0-500ms 降至 1-3ms（缓存命中后）
+
+- [x] **Fix 3: 缓存 findWorkspaceFileByName 结果** ✅
+  - 文件: `src/main/libs/coworkRunner.ts`
+  - 改动: `workspaceFileCache` Map + 1 分钟 TTL
+  - 效果: 重复文件搜索 0ms（缓存命中）
+
+- [x] **TTFT 埋点** ✅
+  - 文件: `src/main/libs/coworkRunner.ts` (`runClaudeCodeLocal`)
+  - 改动: 4 段计时（envSetup / sdkLoad / queryInit / sinceQueryInit）+ coworkLog 输出
+  - 验证数据: 端到端 TTFT 从 8-10s 降至 ~640-684ms（提升 12-15 倍）
+
+- [ ] **Fix 4: 子进程预热（deferred）** — **LOW 优先级**
+  - 利用 SDK `spawnClaudeCodeProcess` hook 预热子进程，减少 fork+V8 冷启动
+  - 实测 `queryInit` 仅 3-6ms、`sinceQueryInit` ~640ms（含网络 RTT），当前无明显收益
+  - 后续根据实际用户反馈和埋点数据决定是否实施
+
 ### 本 Session 新增 — Sidebar SessionItem 交互问题
 
 - [x] **SessionItem Context Menu：hover 触发 + 移入菜单不消失** ✅

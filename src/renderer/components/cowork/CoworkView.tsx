@@ -149,19 +149,9 @@ const CoworkView: React.FC<CoworkViewProps> = ({
         .filter(p => p?.trim())
         .join('\n\n') || undefined;
 
-      const [generatedTitle] = await Promise.all([
-        coworkService.generateSessionTitle(prompt).catch(error => {
-          console.error('Failed to generate cowork session title:', error);
-          return null;
-        }),
-        new Promise(resolve => setTimeout(resolve, 0)),
-      ]);
-
-      if (isPendingCancelled()) return;
-
-      const title = generatedTitle?.trim() || fallbackTitle;
       const startedSession = await coworkService.startSession({
-        prompt, title,
+        prompt,
+        title: fallbackTitle,
         cwd: config.workingDirectory || undefined,
         systemPrompt: combinedSystemPrompt,
         activeSkillIds: sessionSkillIds,
@@ -169,6 +159,21 @@ const CoworkView: React.FC<CoworkViewProps> = ({
 
       if (isPendingCancelled() && startedSession) {
         await coworkService.stopSession(startedSession.id);
+      }
+
+      // Generate title in background (fire-and-forget), update via rename.
+      // Capture cancelled state now — pendingStartRef.current is cleared in finally.
+      const shouldGenerateTitle = startedSession && !isPendingCancelled();
+      if (shouldGenerateTitle) {
+        const sessionId = startedSession.id;
+        coworkService.generateSessionTitle(prompt)
+          .then(generatedTitle => {
+            const title = generatedTitle?.trim();
+            if (title) {
+              coworkService.renameSession(sessionId, title);
+            }
+          })
+          .catch(err => console.error('Failed to generate cowork session title:', err));
       }
     } finally {
       if (pendingStartRef.current?.requestId === requestId) pendingStartRef.current = null;

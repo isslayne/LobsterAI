@@ -246,7 +246,7 @@ const StreamingText: React.FC<{
       const target = targetRef.current;
       const cur = shownLenRef.current;
       if (cur < target.length) {
-        const next = Math.min(cur + 1, target.length);
+        const next = Math.min(cur + 2, target.length);
         shownLenRef.current = next;
         setShown(target.slice(0, next));
       } else if (!isActiveRef.current) {
@@ -256,7 +256,7 @@ const StreamingText: React.FC<{
         setShown(target);
       }
       // cur >= target 但 isActive 仍为 true：等待更多内容，interval 继续
-    }, 30);
+    }, 50);
   }, [isActive]);
 
   // 组件卸载时清理

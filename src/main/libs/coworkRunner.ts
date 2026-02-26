@@ -324,6 +324,8 @@ export class CoworkRunner extends EventEmitter {
   private pendingPermissions: Map<string, PendingPermission> = new Map();
   private sandboxPermissions: Map<string, SandboxPendingPermission> = new Map();
   private stoppedSessions: Set<string> = new Set();
+  private workspaceFileCache = new Map<string, { paths: string[]; cachedAt: number }>();
+  private static readonly FILE_CACHE_TTL_MS = 60 * 1000; // 1 minute
   private turnMemoryQueue: QueuedTurnMemoryUpdate[] = [];
   private turnMemoryQueueKeys: Set<string> = new Set();
   private lastTurnMemoryKeyBySession: Map<string, string> = new Map();
@@ -1083,6 +1085,13 @@ export class CoworkRunner extends EventEmitter {
       return [];
     }
 
+    const cacheKey = `${cwd}:${fileName}`;
+    const now = Date.now();
+    const cached = this.workspaceFileCache.get(cacheKey);
+    if (cached && now - cached.cachedAt < CoworkRunner.FILE_CACHE_TTL_MS) {
+      return cached.paths;
+    }
+
     const matches: string[] = [];
     const queue: string[] = [cwd];
     while (queue.length > 0 && matches.length < maxMatches) {
@@ -1112,6 +1121,7 @@ export class CoworkRunner extends EventEmitter {
       }
     }
 
+    this.workspaceFileCache.set(cacheKey, { paths: matches, cachedAt: now });
     return matches;
   }
 
@@ -2259,8 +2269,11 @@ export class CoworkRunner extends EventEmitter {
       return;
     }
 
+    const ttftStart = Date.now();
+
     const claudeCodePath = getClaudeCodePath();
     const envVars = await getEnhancedEnvWithTmpdir(cwd);
+    const ttftEnvReady = Date.now();
     let stderrTail = '';
 
     // When packaged, process.execPath is the Electron binary.
@@ -2399,6 +2412,7 @@ export class CoworkRunner extends EventEmitter {
       });
 
       const { query, createSdkMcpServer, tool } = await loadClaudeSdk();
+      const ttftSdkReady = Date.now();
       coworkLog('INFO', 'runClaudeCodeLocal', 'Claude SDK loaded successfully');
 
       const memoryServerName = `user-memory-${sessionId.slice(0, 8)}`;
@@ -2513,8 +2527,24 @@ export class CoworkRunner extends EventEmitter {
       };
 
       const result = await query({ prompt, options } as any);
-      coworkLog('INFO', 'runClaudeCodeLocal', 'Claude Code process started, iterating events');
+      const ttftQueryReady = Date.now();
+      coworkLog('INFO', 'TTFT', 'Timing breakdown', {
+        sessionId,
+        envSetup: ttftEnvReady - ttftStart,
+        sdkLoad: ttftSdkReady - ttftEnvReady,
+        queryInit: ttftQueryReady - ttftSdkReady,
+        total: ttftQueryReady - ttftStart,
+      });
+      let ttftFirstEventLogged = false;
       for await (const event of result as AsyncIterable<unknown>) {
+        if (!ttftFirstEventLogged) {
+          coworkLog('INFO', 'TTFT', 'First event received', {
+            sessionId,
+            sinceQueryInit: Date.now() - ttftQueryReady,
+            totalSinceStart: Date.now() - ttftStart,
+          });
+          ttftFirstEventLogged = true;
+        }
         if (this.isSessionStopRequested(sessionId, activeSession)) {
           break;
         }

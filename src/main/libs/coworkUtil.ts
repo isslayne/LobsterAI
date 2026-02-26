@@ -400,6 +400,12 @@ async function resolveSystemProxy(targetUrl: string): Promise<string | null> {
 }
 
 /**
+ * Cached system proxy result. Resolved once and reused for PROXY_CACHE_TTL_MS.
+ */
+let cachedProxyResult: { url: string | null; expiresAt: number } | null = null;
+const PROXY_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+/**
  * Get SKILLs directory path (handles both development and production)
  */
 export function getSkillsRoot(): string {
@@ -460,8 +466,13 @@ export async function getEnhancedEnv(): Promise<Record<string, string | undefine
     return env;
   }
 
-  // Resolve proxy from system settings
-  const proxyUrl = await resolveSystemProxy('https://openrouter.ai');
+  // Resolve proxy from system settings (cached for 5 minutes)
+  const now = Date.now();
+  if (!cachedProxyResult || now > cachedProxyResult.expiresAt) {
+    const url = await resolveSystemProxy('https://openrouter.ai');
+    cachedProxyResult = { url, expiresAt: now + PROXY_CACHE_TTL_MS };
+  }
+  const proxyUrl = cachedProxyResult.url;
   if (proxyUrl) {
     env.http_proxy = proxyUrl;
     env.https_proxy = proxyUrl;
