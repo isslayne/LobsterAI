@@ -349,29 +349,34 @@ const AssistantTurnBlockView: React.FC<{
 };
 
 const StreamingBar: React.FC<{ messages: CoworkMessage[] }> = ({ messages }) => {
-  const getStatus = (): string => {
-    const resultIds = new Set<string>();
-    for (const msg of messages) {
-      if (msg.type === 'tool_result' && typeof msg.metadata?.toolUseId === 'string') resultIds.add(msg.metadata.toolUseId);
-    }
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const msg = messages[i];
-      if (msg.type === 'tool_use') {
-        const id = msg.metadata?.toolUseId;
-        if (typeof id === 'string' && !resultIds.has(id)) {
-          const name = typeof msg.metadata?.toolName === 'string' ? msg.metadata.toolName : null;
-          if (name) return `${i18nService.t('coworkToolRunning')} ${name}...`;
-        }
+  const resultIds = new Set<string>();
+  for (const msg of messages) {
+    if (msg.type === 'tool_result' && typeof msg.metadata?.toolUseId === 'string') resultIds.add(msg.metadata.toolUseId);
+  }
+  let activeTool: string | null = null;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const msg = messages[i];
+    if (msg.type === 'tool_use') {
+      const id = msg.metadata?.toolUseId;
+      if (typeof id === 'string' && !resultIds.has(id)) {
+        activeTool = typeof msg.metadata?.toolName === 'string' ? msg.metadata.toolName : '';
+        break;
       }
     }
-    return i18nService.t('coworkToolRunning');
-  };
+  }
+
+  // 没有正在执行的工具时不渲染
+  if (activeTool === null) return null;
+
+  const statusText = activeTool
+    ? `${i18nService.t('coworkToolRunning')} ${activeTool}...`
+    : i18nService.t('coworkToolRunning');
 
   return (
     <div className="shrink-0 px-4 animate-fade-in">
       <div className="max-w-3xl mx-auto">
         <div className="h-0.5 rounded-full bg-accent/30 overflow-hidden"><div className="h-full w-1/3 rounded-full bg-accent animate-shimmer" /></div>
-        <div className="py-1"><span className="text-xs text-content-secondary">{getStatus()}</span></div>
+        <div className="py-1"><span className="text-xs text-content-secondary">{statusText}</span></div>
       </div>
     </div>
   );
