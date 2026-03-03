@@ -107,6 +107,32 @@ const buildOpenAICompatibleChatCompletionsUrl = (baseUrl: string, provider: stri
   return `${normalized}/v1/chat/completions`;
 };
 
+const buildOpenAIResponsesUrl = (baseUrl: string): string => {
+  const normalized = baseUrl.trim().replace(/\/+$/, '');
+  if (!normalized) return '/v1/responses';
+  if (normalized.endsWith('/responses')) return normalized;
+  if (normalized.endsWith('/v1')) return `${normalized}/responses`;
+  return `${normalized}/v1/responses`;
+};
+
+const shouldUseOpenAIResponsesForProvider = (provider: string): boolean => (
+  provider === 'openai'
+);
+
+const shouldUseMaxCompletionTokensForOpenAI = (provider: string, modelId?: string): boolean => {
+  if (provider !== 'openai') return false;
+  const normalizedModel = (modelId ?? '').toLowerCase();
+  const resolvedModel = normalizedModel.includes('/')
+    ? normalizedModel.slice(normalizedModel.lastIndexOf('/') + 1)
+    : normalizedModel;
+  return resolvedModel.startsWith('gpt-5')
+    || resolvedModel.startsWith('o1')
+    || resolvedModel.startsWith('o3')
+    || resolvedModel.startsWith('o4');
+};
+
+const CONNECTIVITY_TEST_TOKEN_BUDGET = 64;
+
 // Import/Export types
 interface ProviderExportEntry {
   enabled: boolean;
@@ -231,22 +257,45 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
         response = await window.electron.api.fetch({
           url: anthropicUrl, method: 'POST',
           headers: { 'x-api-key': providerConfig.apiKey, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: firstModel.id, max_tokens: 1, messages: [{ role: 'user', content: 'Hi' }] }),
+          body: JSON.stringify({ model: firstModel.id, max_tokens: CONNECTIVITY_TEST_TOKEN_BUDGET, messages: [{ role: 'user', content: 'Hi' }] }),
         });
       } else {
-        const openaiUrl = buildOpenAICompatibleChatCompletionsUrl(normalizedBaseUrl, activeProvider);
+        const useResponsesApi = shouldUseOpenAIResponsesForProvider(activeProvider);
+        const openaiUrl = useResponsesApi
+          ? buildOpenAIResponsesUrl(normalizedBaseUrl)
+          : buildOpenAICompatibleChatCompletionsUrl(normalizedBaseUrl, activeProvider);
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (providerConfig.apiKey) headers.Authorization = `Bearer ${providerConfig.apiKey}`;
+        const openAIRequestBody: Record<string, unknown> = useResponsesApi
+          ? {
+              model: firstModel.id,
+              input: [{ role: 'user', content: [{ type: 'input_text', text: 'Hi' }] }],
+              max_output_tokens: CONNECTIVITY_TEST_TOKEN_BUDGET,
+            }
+          : {
+              model: firstModel.id,
+              messages: [{ role: 'user', content: 'Hi' }],
+            };
+        if (!useResponsesApi && shouldUseMaxCompletionTokensForOpenAI(activeProvider, firstModel.id)) {
+          openAIRequestBody.max_completion_tokens = CONNECTIVITY_TEST_TOKEN_BUDGET;
+        } else if (!useResponsesApi) {
+          openAIRequestBody.max_tokens = CONNECTIVITY_TEST_TOKEN_BUDGET;
+        }
         response = await window.electron.api.fetch({
           url: openaiUrl, method: 'POST', headers,
-          body: JSON.stringify({ model: firstModel.id, max_tokens: 1, messages: [{ role: 'user', content: 'Hi' }] }),
+          body: JSON.stringify(openAIRequestBody),
         });
       }
       if (response.ok) {
         setTestResult({ success: true, message: i18nService.t('connectionSuccess') });
       } else {
         const data = response.data || {};
-        setTestResult({ success: false, message: data.error?.message || data.message || `${i18nService.t('connectionFailed')}: ${response.status}` });
+        const errorMessage = data.error?.message || data.message || `${i18nService.t('connectionFailed')}: ${response.status}`;
+        if (typeof errorMessage === 'string' && errorMessage.toLowerCase().includes('model output limit was reached')) {
+          setTestResult({ success: true, message: i18nService.t('connectionSuccess') });
+          return;
+        }
+        setTestResult({ success: false, message: errorMessage });
       }
     } catch (err) {
       setTestResult({ success: false, message: err instanceof Error ? err.message : i18nService.t('connectionFailed') });

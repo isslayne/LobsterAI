@@ -91,48 +91,21 @@
 
 ### CRITICAL — Settings
 
-- [ ] **SettingsModel 需要完整重写** (~500 行)
-  - 缺少: 10 provider 完整元数据（icon SVG + label）
-  - 缺少: 双面板布局（左 40% provider 列表 + 右 60% 详情）
-  - 缺少: Provider 启用/禁用智能开关（无 API key 时禁止启用）
-  - 缺少: API Format 选择器（Anthropic/OpenAI 切换）
-  - 缺少: Test Connection 按钮
-  - 缺少: 高级模型 CRUD 弹窗（添加/编辑/删除，表单验证）
-  - 缺少: Provider 导入/导出（AES-GCM 加密）
-  - 旧代码: `renderer-bak/Settings.tsx:98-225, 815-1404, 1863-2380`
-  - 依赖: `services/encryption.ts`, `constants/app.ts`
+- [x] **SettingsModel 完整重写** ✅ (650+ 行，Provider 双面板、启用/禁用、API Format、Test Connection、模型 CRUD、导入/导出 AES-GCM)
 
-- [ ] **Settings 缺少 Cowork Sandbox tab** (~200 行)
-  - 旧代码: `renderer-bak/Settings.tsx:1625-1725`
-  - 功能: 执行模式选择、沙箱状态检测、下载进度条、安装按钮
-  - IPC: `coworkService.getSandboxStatus()`, `installSandbox()`, `onSandboxDownloadProgress()`
+- [x] **Settings Cowork Sandbox tab** ✅ (233 行，执行模式选择、沙箱状态检测、下载进度条、安装按钮)
 
-- [ ] **Settings 缺少 Cowork Memory tab** (~250 行)
-  - 旧代码: `renderer-bak/Settings.tsx:1727-1860, 2382-2432`
-  - 功能: Memory 启用/禁用、LLM Judge 开关、Memory 条目 CRUD、统计信息
-  - IPC: `coworkService.listMemoryEntries()`, `getMemoryStats()`, `createMemoryEntry()`, `updateMemoryEntry()`, `deleteMemoryEntry()`
+- [x] **Settings Cowork Memory tab** ✅ (Memory 启禁、LLM Judge 开关、条目 CRUD、统计信息、搜索)
 
-- [ ] **Settings 缺少 IM tab** (~200 行)
-  - 旧代码: `renderer-bak/components/im/IMSettings.tsx`
-  - 功能: DingTalk/Feishu/Telegram/Discord 网关配置、启停、状态
-  - IPC: `imService.updateConfig()`, `startGateway()`, `stopGateway()`, `testGateway()`
+- [x] **Settings IM tab** ✅ (DingTalk/Feishu/Telegram/Discord 4 平台、网关配置、连接测试、媒体目录)
 
-- [ ] **Settings 缺少 Email tab** (~100 行)
-  - 旧代码: `renderer-bak/components/skills/EmailSkillConfig.tsx`
-  - 功能: SMTP 配置、连接测试
+- [x] **Settings Email tab** ✅ (290 行，6 个邮箱预设、IMAP/SMTP 高级配置、连接测试、自动持久化)
 
-- [ ] **Settings.tsx 需要添加新 tab 到 TAB_ITEMS 并渲染**
+- [x] **Settings.tsx TAB_ITEMS 全部注册** ✅ (8 个 tab: general/model/im/email/coworkMemory/coworkSandbox/shortcuts/about)
 
 ### CRITICAL — ScheduledTasks
 
-- [ ] **ScheduledTasksView 严重不完整** (~1200 行缺失)
-  - 缺少: `TaskForm.tsx` — 任务创建/编辑表单（cron/interval/at 调度、prompt、工作目录）
-  - 缺少: `TaskDetail.tsx` — 单个任务详情页（状态、运行历史、手动执行）
-  - 缺少: `TaskRunHistory.tsx` — 单任务运行记录列表
-  - 缺少: `AllRunsHistory.tsx` — 全局运行历史
-  - 缺少: `DeleteConfirmModal.tsx` — 删除确认弹窗
-  - 旧代码: `renderer-bak/components/scheduledTasks/` (6 个文件，1449 行总计)
-  - 当前: 只有一个简单的任务表格，无法创建/编辑任务
+- [x] **ScheduledTasks 完整重写** ✅ (5 个组件共 2032 行: ScheduledTasksView/TaskForm/TaskDetail/TaskRunHistory/AllRunsHistory，含删除确认弹窗、cron/interval/at 调度、手动执行)
 
 ### HIGH — Skills
 
@@ -214,12 +187,10 @@
 
 ## 统计
 
-| 严重度 | Phase 4 | Phase 5 | Phase 6 | 总计 |
-|--------|---------|---------|---------|------|
-| CRITICAL | 3 | 7 | - | 10 |
-| HIGH | 3 | 1 | - | 4 |
-| MEDIUM | 6 | 2 | - | 8 |
-| LOW | - | 1 | - | 1 |
-| Phase 6 项 | - | - | 25+ | 25+ |
-
-**预估工作量**: ~2500-3000 行新代码
+| 严重度 | Phase 4 | Phase 5 | Phase 6 | 总计 | 完成 |
+|--------|---------|---------|---------|------|------|
+| CRITICAL | 3 ✅ | 7 ✅ | - | 10 | 10 ✅ |
+| HIGH | 2/3 | 1 ✅ | - | 3/4 | 3 |
+| MEDIUM | 6 ✅ | 0/2 | - | 6/8 | 6 |
+| LOW | - | 0/2 | - | 0/2 | 0 |
+| Phase 6 项 | - | - | 0/25+ | 0/25+ | 0 |

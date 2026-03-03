@@ -1,0 +1,263 @@
+# 上游仓库同步清单
+
+> 原始仓库: `netease-youdao/LobsterAI`
+> 分叉点: `572a9c4` (Revise LobsterAI core features and capabilities)
+> 生成时间: 2026-03-03
+> 共 134 个非 merge 提交，按功能分类如下
+
+---
+## 同步要求
+记得先分析改动的代码，再和我的项目的代码做分析，会不会引起功能阻断、冲突等问题，确保合并后的项目代码正常运行
+这些同步的git提交代码功能如果涉及到ui和交互的修改，优先以我的为准，可以先和我确认，我的项目主要就是重构了ui和交互。
+
+
+## 1. MCP 功能
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-03-02 | `c81069a` | feat: mcp基础功能 |
+| [ ] | 2026-03-03 | `12f8be3` | mcp 布局优化 |
+| [ ] | 2026-03-03 | `d03b00a` | 更新mcp市场内容 |
+
+---
+
+## 2. 沙箱 VM 修复
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-02-21 | `8906170` | fix: 解决沙箱中修改模型 api baseurl 后引起的超时问题 |
+| [ ] | 2026-03-03 | `644c2a5` | fix: 修复沙箱 VM 多项启动和 IPC 问题 |
+| [ ] | 2026-03-03 | `85cf167` | chore: 更新沙箱 VM 镜像 CDN 地址 (v0.1.4) |
+| [ ] | 2026-03-03 | `edf203a` | fix: 修复沙箱模式下附件文件无法访问的问题 |
+
+---
+
+## 3. 安全修复
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-03-02 | `83ab864` | fix: bind OpenAI compat proxy to 127.0.0.1 to prevent remote unauthenticated RCE |
+
+---
+
+## 4. 模型 Provider
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-02-20 | `a0b359e` | feat: 添加xiaomimimo模型支持 |
+| [x] | 2026-02-21 | `278e998` | fix: 修复模型供应商中的一些 bug |
+| [ ] | 2026-02-21 | `4618c21` | feat: add custom model provider support |
+| [ ] | 2026-02-24 | `2af6f48` | feat: add GLM Coding Plan support for Zhipu provider |
+| [ ] | 2026-02-24 | `49cf3cd` | feat: add Qwen Coding Plan support for Alibaba Cloud Bailian |
+| [ ] | 2026-02-25 | `f87e728` | feat: add Volcengine (火山引擎) model provider support |
+| [ ] | 2026-02-25 | `27b1c85` | fix: resolve MiniMax OpenAI-compatible API errors in cowork proxy |
+| [ ] | 2026-02-25 | `28fdf99` | fix: correct URL builder for GLM Coding Plan test connection |
+| [ ] | 2026-02-26 | `b461975` | Fix-MiniMax OpenAI Invalid Parma |
+| [ ] | 2026-02-26 | `119e745` | feat: add Moonshot coding plan support and fix Zhipu coding plan for Anthropic format |
+| [ ] | 2026-02-26 | `c1459ab` | Fix Default model in the settings |
+| [ ] | 2026-02-27 | `c3b79da` | feat: customize Ollama model edit dialog to reduce user confusion |
+| [ ] | 2026-02-27 | `d508bb5` | fix: improve Ollama model support in Cowork proxy |
+| [ ] | 2026-02-27 | `92239e3` | fix: add Moonshot/Kimi Coding Plan endpoint switch for cowork sessions |
+| [ ] | 2026-03-01 | `9f081d8` | fix: disambiguate model selection by provider key |
+| [ ] | 2026-02-23 | `060e986` | chore: extract provider icons into standalone components |
+
+---
+
+## 5. 图片附件 [已有]
+
+> Fork 已独立实现图片附件预览功能，以下为上游对应提交，供参考对照
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [已有] | 2026-02-27 | `063780a` | feat: cowork 模式支持图片附件 base64 直传给视觉模型 |
+| [已有] | 2026-02-27 | `e1766e5` | fix: 修复第二轮对话图片预览不显示及新增聊天图片预览 |
+| [已有] | 2026-03-02 | `ff45c22` | fix: startSession 路径丢失 imageAttachments 导致第二轮图片不显示 |
+| [已有] | 2026-03-02 | `59c2452` | chore: 添加图片附件流转的调试日志 |
+
+---
+
+## 6. KaTeX 公式 [已有]
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [已有] | 2026-03-02 | `6abaa79` | feat: 支持数理化公式渲染（KaTeX + remark-math） |
+
+---
+
+## 7. IM 相关
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-02-22 | `3c82362` | feat: 支持云信 NIM 作为 IM 机器人 |
+| [ ] | 2026-02-23 | `e22b6f7` | fix: 关闭云信通道时闪退 |
+| [ ] | 2026-02-23 | `17c339f` | chore: 优化开启云信通道时卡顿问题 |
+| [ ] | 2026-02-23 | `ae267c7` | fix(im): sanitize sensitive data in logs, unify HTTP with proxy support, and retry recoverable 400 errors |
+| [ ] | 2026-02-24 | `0fb0aac` | fix: 飞书renderMode默认为card，支持markdown；IM返回过滤思考内容 |
+| [ ] | 2026-02-24 | `4c3d762` | fix: 取消IM会话超时限制 |
+| [ ] | 2026-02-24 | `06de409` | feat: Telegram机器人支持User ID白名单机制 |
+| [ ] | 2026-02-25 | `709f85b` | feat: 钉钉/飞书/Telegram/Discord支持媒体内容输入 |
+| [ ] | 2026-02-25 | `de6605e` | fix: IM多个并发请求不报错，保持和桌面端同样逻辑 |
+| [ ] | 2026-02-26 | `ff90b69` | fix: 修改云信机器人配置未能实时生效 |
+| [ ] | 2026-02-26 | `0153868` | feat: 云信通道支持发送和接受图片、音频、视频、文件消息 |
+| [ ] | 2026-02-26 | `d6553f6` | 添加小蜜蜂im接入 |
+| [ ] | 2026-02-26 | `748d895` | fix: IM 配置清空bug |
+| [ ] | 2026-02-26 | `adc0f43` | fix: 飞书系统代理解析格式问题 |
+| [ ] | 2026-02-26 | `32a5856` | feat: 支持配置白名单账号 |
+| [ ] | 2026-02-27 | `68e7b38` | fix: remove extra closing brace in IMSettings.tsx |
+| [ ] | 2026-02-27 | `030670e` | fix: add sendNotificationWithMedia to NimGateway & fix cleanupOldNimMediaFiles call |
+| [ ] | 2026-02-27 | `ac2425f` | fix: 测试连通性时不开启云信通道开关 |
+| [ ] | 2026-03-02 | `ae9d7bb` | fix: 修复云信NIM连通性测试失败的问题 |
+| [ ] | 2026-03-02 | `1359d83` | 支持小蜜蜂账号实时变更 |
+| [ ] | 2026-03-02 | `e09ac45` | fix: 修复 IM 配置保存的bug & 邮箱配置页交互闪跳的问题 |
+
+---
+
+## 8. 邮箱修复
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-02-28 | `b6e15e8` | fix: 解决自定义邮箱的高级设置的 bug & 优化体验 |
+| [ ] | 2026-03-02 | `205dd02` | fix: Windows 邮箱连通性测试失败 - npm 检测与依赖安装修复 |
+| [ ] | 2026-03-03 | `83e9fca` | fix: 修复邮件日期差1天及输出过大问题 |
+| [ ] | 2026-02-25 | `cc8e4b2` | feat: add automatic dependency management for imap-smtp-email skill |
+| [ ] | 2026-02-24 | `b8586a2` | feat: auto install deps for imap-smtp-email skill |
+
+---
+
+## 9. Skill 相关
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-02-22 | `2a19369` | feat: scan ~/.claude/skills for additional skills support |
+| [ ] | 2026-02-23 | `983c165` | feat: add film search skill |
+| [ ] | 2026-02-23 | `afd01ac` | feat: 添加 music-search skill |
+| [ ] | 2026-02-23 | `b87489c` | feat: fix 调用web-search 时搜索引擎有乱码 |
+| [ ] | 2026-02-23 | `c4db54d` | feat: optimize logic and code |
+| [ ] | 2026-02-23 | `ad070cf` | feat: mod skill text |
+| [ ] | 2026-02-24 | `0cc5663` | feat: mod skills tag |
+| [ ] | 2026-02-24 | `e8244dc` | feat: add seedance & seedream && technology news search skills |
+| [ ] | 2026-02-26 | `c0b9195` | fix: skill的基本信息解析支持完整的yaml格式 |
+| [ ] | 2026-02-26 | `292c303` | feat: migrate scripts from Python to JavaScript |
+| [ ] | 2026-02-26 | `20e6b65` | feat: migrate films-search skill from Python to JavaScript |
+| [ ] | 2026-02-26 | `7863e46` | feat: migrate music-search skill from Python to JavaScript |
+| [ ] | 2026-02-26 | `b1235c7` | feat: support version-based skill update on app upgrade |
+| [ ] | 2026-02-26 | `d36e98d` | feat: add version-based skill update on app upgrade and display version in UI |
+| [ ] | 2026-02-27 | `703b236` | feat: bundle rss-parser for technology-news-search skill |
+| [ ] | 2026-02-27 | `c5a3a06` | fix: 修复 websearch skills 中文乱码的问题 |
+| [ ] | 2026-02-28 | `b8e3818` | feat: auto-close browser after web-search completes |
+| [ ] | 2026-02-28 | `0963f35` | feat: optimize technology-news-search with parallel fetching, tokenized matching, and tiered fallback |
+| [ ] | 2026-02-28 | `72d1f0c` | feat: add .sh/.ps1 entry scripts for seedance, seedream, and technology-news-search skills |
+| [ ] | 2026-03-01 | `5fef710` | feat: bump web-search skill version |
+| [ ] | 2026-03-02 | `0600e72` | refactor: standardize skill descriptions and improve routing accuracy |
+| [ ] | 2026-03-02 | `e56384a` | fix: SKILL.md 添加配置已预设说明，避免 cowork AI 误判 .env 缺失 |
+| [ ] | 2026-03-02 | `5f863c5` | feat: update web-search skill build script with dependency installation |
+| [ ] | 2026-03-02 | `8104a1c` | feat: improve web-search skill build script portability |
+| [ ] | 2026-03-02 | `bd37205` | feat: 保持浏览器跨搜索复用，避免重复开关抢占焦点 |
+| [ ] | 2026-03-02 | `45dd68d` | feat: 修改依赖web search的其他skill默认不关闭浏览器 |
+| [ ] | 2026-03-02 | `ce32d94` | feat: 修改technology-news-search 名称并默认关闭 |
+| [ ] | 2026-03-02 | `8aca4b6` | http -> https |
+
+---
+
+## 10. 应用更新 (in-app update)
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-02-27 | `c84b657` | feat: adapt app update API to new response structure with changelog display |
+| [ ] | 2026-02-27 | `189184a` | feat: adapt app update to new API structure with changelog, platform-specific downloads and env-based URLs |
+| [ ] | 2026-02-27 | `76e124c` | feat: adapt app update to new API with changelog display and platform-specific downloads |
+| [ ] | 2026-02-27 | `6037611` | feat: add in-app download with progress and auto-install for app updates |
+| [ ] | 2026-02-27 | `e9bd057` | feat: add in-app download with progress bar and auto-install for app updates |
+| [ ] | 2026-02-27 | `6aecd7b` | feat: switch Windows update installer from silent mode to interactive UI |
+| [ ] | 2026-02-27 | `8ddfbf9` | feat: mod download url |
+
+---
+
+## 11. 关于页
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-02-27 | `a0e05b3` | feature: 增加关于 |
+| [ ] | 2026-03-03 | `a7034e7` | feature: 关于中增加服务条款和导出日志的功能 |
+
+---
+
+## 12. 定时任务增强
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-02-27 | `594d216` | feat: 增强定时任务 IM 通知，支持媒体发送和通知目标持久化 |
+| [ ] | 2026-02-27 | `734644d` | fix: 优化 chat 管理定时任务（查看/修改/删除/启停） |
+
+---
+
+## 13. Windows 修复
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-02-24 | `31f7fb4` | Fix: Windows 安装路径含中文字符导致应用无法启动 |
+| [ ] | 2026-02-24 | `6588e96` | fix: resolve app crash when installed to path with non-ASCII characters on Windows |
+| [ ] | 2026-02-24 | `bab44b1` | fix: mac平台打Windows包运行node-nim报错 |
+| [ ] | 2026-02-25 | `e4077f9` | fix: pass parent window to dialog.showOpenDialog on Windows |
+| [ ] | 2026-02-26 | `159dd30` | fix: ensure Windows system PATH and env vars are present for cowork sessions |
+| [ ] | 2026-02-26 | `d2d1a33` | fix: resolve Windows PATH format incompatibility with git-bash in cowork sessions |
+| [ ] | 2026-03-02 | `305c13d` | fix: Windows 平台 electron-builder 打包 asar 缺失 dist 目录 |
+| [ ] | 2026-03-02 | `bf960b2` | fix: 修复 Windows 端提示找不到cygpath的问题 |
+| [ ] | 2026-03-02 | `b6c6d0e` | fix: 解决 Windows 中文系统 GBK 编码导致命令行输出乱码 |
+| [ ] | 2026-03-02 | `ac4d371` | fix: Windows 打包时 skill 依赖安装失败 - spawnSync 无法解析 npm.cmd |
+| [ ] | 2026-03-02 | `4ca5f85` | fix: 修复 Windows 端提示缺少 git bash 的问题 |
+| [ ] | 2026-03-01 | `298aa63` | feature: add bundled Windows Python runtime support |
+
+---
+
+## 14. Linux 支持
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-03-02 | `e499e12` | feat: add desktop entry metadata for Linux AppImage builds |
+| [ ] | 2026-03-02 | `1caa044` | feat: add deb package format to Linux build targets |
+| [ ] | 2026-03-02 | `e6a51c5` | docs: update Linux build output .deb formats in README |
+
+---
+
+## 15. 代码清理 / 版本号 / 配置
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-02-21 | `a3e7408` | gitignore |
+| [ ] | 2026-02-22 | `afd0878` | fix: gitignore |
+| [ ] | 2026-02-22 | `944037a` | fix: rm openspec config |
+| [ ] | 2026-02-23 | `63fd59e` | chore: upgrade typescript-eslint to v8 and add eslint config |
+| [ ] | 2026-02-23 | `c003784` | fix: remove obsolete eslint-disable comment for no-var-requires |
+| [ ] | 2026-02-23 | `a059a55` | chore: remove obsolete eslint-disable comment for no-var-requires & update version |
+| [ ] | 2026-02-23 | `7435158` | feat: mod electron-builder.json |
+| [ ] | 2026-02-24 | `c484ef4` | feat: 添加打包资源 |
+| [ ] | 2026-03-02 | `091cd22` | feat: add author metadata to package.json |
+| [ ] | 2026-02-27 | `ae69360` | feat: 删除octobot数据迁移逻辑 |
+
+---
+
+## 16. 其他
+
+| 状态 | 日期 | Git ID | 说明 |
+|------|------|--------|------|
+| [ ] | 2026-02-24 | `4b9d9e7` | feat: fix auto setup status error |
+| [ ] | 2026-02-26 | `4b6773c` | feat: 支持系统代理设置，默认关闭 |
+| [ ] | 2026-02-25 | `a11a551` | feat: mod python to nodejs script |
+| [ ] | 2026-02-28 | `b28f250` | chore: add star history in README |
+
+---
+
+## 版本号提交（仅供参考，无需同步）
+
+| 日期 | Git ID | 说明 |
+|------|--------|------|
+| 2026-02-21 | `ce62208` | bump version to 0.1.17 |
+| 2026-02-24 | `af6fb8a` | update version |
+| 2026-02-24 | `e0b2b94` | update version |
+| 2026-02-25 | `49c5e9b` | update version |
+| 2026-02-26 | `063a218` | Bump version from 0.1.20 to 0.1.21 |
+| 2026-02-27 | `35e80f8` | Bump version from 0.1.21 to 0.1.22 |
+| 2026-03-01 | `27e0493` | Bump version from 0.1.22 to 0.1.23 |
+| 2026-03-02 | `b71675a` | Bump version from 0.1.23 to 0.1.24 |
+| 2026-03-03 | `fb15d07` | Bump version from 0.1.24 to 0.1.25 |
