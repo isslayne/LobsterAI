@@ -81,10 +81,18 @@ class ConfigService {
               }).map(([providerKey, providerConfig]) => [
                 providerKey,
                 (() => {
+                  const defaultProvider = (defaultConfig.providers as Record<string, any>)?.[providerKey] ?? {};
                   const mergedProvider = {
-                    ...(defaultConfig.providers as Record<string, any>)?.[providerKey],
+                    ...defaultProvider,
                     ...providerConfig,
                   };
+                  // 增量合并 models：保留已存储模型 + 补入默认列表中新增的模型
+                  if (Array.isArray(defaultProvider.models)) {
+                    const storedModels: any[] = Array.isArray(providerConfig.models) ? providerConfig.models : [];
+                    const storedIds = new Set(storedModels.map((m: any) => m.id));
+                    const newDefaults = defaultProvider.models.filter((m: any) => !storedIds.has(m.id));
+                    mergedProvider.models = [...storedModels, ...newDefaults];
+                  }
                   return {
                     ...mergedProvider,
                     baseUrl: normalizeProviderBaseUrl(providerKey, mergedProvider.baseUrl),
