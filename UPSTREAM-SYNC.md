@@ -131,7 +131,7 @@
 | [x] | 2026-02-22 | `2a19369` | feat: scan ~/.claude/skills for additional skills support |
 | [x] | 2026-02-23 | `983c165` | feat: add film search skill |
 | [ ] | 2026-02-23 | `afd01ac` | feat: 添加 music-search skill |
-| [ ] | 2026-02-23 | `b87489c` | feat: fix 调用web-search 时搜索引擎有乱码 |
+| [x] | 2026-02-23 | `b87489c` | feat: fix 调用web-search 时搜索引擎有乱码 |
 | [x] | 2026-02-23 | `c4db54d` | feat: optimize logic and code |
 | [ ] | 2026-02-23 | `ad070cf` | feat: mod skill text |
 | [ ] | 2026-02-24 | `0cc5663` | feat: mod skills tag |
@@ -266,7 +266,7 @@
 | 9 | [ ] | 02-22 | `944037a` | 配置 | fix: rm openspec config |
 | 10 | [x] | 02-23 | `983c165` | Skill | feat: add film search skill |
 | 11 | [x] | 02-23 | `c4db54d` | Skill | feat: optimize logic and code |
-| 12 | [ ] | 02-23 | `b87489c` | Skill | feat: fix 调用web-search 时搜索引擎有乱码 |
+| 12 | [x] | 02-23 | `b87489c` | Skill | feat: fix 调用web-search 时搜索引擎有乱码 |
 | 13 | [ ] | 02-23 | `ad070cf` | Skill | feat: mod skill text |
 | 14 | [ ] | 02-23 | `ae267c7` | IM | fix(im): sanitize sensitive data in logs, unify HTTP with proxy support |
 | 15 | [ ] | 02-23 | `63fd59e` | 配置 | chore: upgrade typescript-eslint to v8 and add eslint config |
