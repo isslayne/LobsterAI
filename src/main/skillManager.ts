@@ -51,6 +51,8 @@ const SKILLS_DIR_NAME = 'SKILLs';
 const SKILL_FILE_NAME = 'SKILL.md';
 const SKILLS_CONFIG_FILE = 'skills.config.json';
 const SKILL_STATE_KEY = 'skills_state';
+const CLAUDE_SKILLS_DIR_NAME = '.claude';
+const CLAUDE_SKILLS_SUBDIR = 'skills';
 const WATCH_DEBOUNCE_MS = 250;
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
@@ -1090,11 +1092,20 @@ export class SkillManager {
   private getSkillRoots(primaryRoot?: string): string[] {
     const resolvedPrimary = primaryRoot ?? this.getSkillsRoot();
     const roots = [resolvedPrimary];
+    const claudeRoot = this.getClaudeSkillsRoot();
+    if (claudeRoot !== resolvedPrimary && fs.existsSync(claudeRoot)) {
+      roots.push(claudeRoot);
+    }
     const appRoot = this.getBundledSkillsRoot();
     if (appRoot !== resolvedPrimary && fs.existsSync(appRoot)) {
       roots.push(appRoot);
     }
     return roots;
+  }
+
+  private getClaudeSkillsRoot(): string {
+    const homeDir = app.getPath('home');
+    return path.join(homeDir, CLAUDE_SKILLS_DIR_NAME, CLAUDE_SKILLS_SUBDIR);
   }
 
   private getBundledSkillsRoot(): string {
