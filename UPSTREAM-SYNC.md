@@ -128,8 +128,8 @@
 
 | 状态 | 日期 | Git ID | 说明 |
 |------|------|--------|------|
-| [ ] | 2026-02-22 | `2a19369` | feat: scan ~/.claude/skills for additional skills support |
-| [ ] | 2026-02-23 | `983c165` | feat: add film search skill |
+| [x] | 2026-02-22 | `2a19369` | feat: scan ~/.claude/skills for additional skills support |
+| [x] | 2026-02-23 | `983c165` | feat: add film search skill |
 | [ ] | 2026-02-23 | `afd01ac` | feat: 添加 music-search skill |
 | [ ] | 2026-02-23 | `b87489c` | feat: fix 调用web-search 时搜索引擎有乱码 |
 | [ ] | 2026-02-23 | `c4db54d` | feat: optimize logic and code |
@@ -260,11 +260,11 @@
 | 3 | [x] | 02-21 | `8906170` | 沙箱VM | fix: 解决沙箱中修改模型 api baseurl 后引起的超时问题 |
 | 4 | [ ] | 02-21 | `a3e7408` | 配置 | gitignore |
 | 5 | [x] | 02-21 | `4618c21` | Provider | feat: add custom model provider support |
-| 6 | [ ] | 02-22 | `2a19369` | Skill | feat: scan ~/.claude/skills for additional skills support |
+| 6 | [x] | 02-22 | `2a19369` | Skill | feat: scan ~/.claude/skills for additional skills support |
 | 7 | [ ] | 02-22 | `3c82362` | IM | feat: 支持云信 NIM 作为 IM 机器人 |
 | 8 | [ ] | 02-22 | `afd0878` | 配置 | fix: gitignore |
 | 9 | [ ] | 02-22 | `944037a` | 配置 | fix: rm openspec config |
-| 10 | [ ] | 02-23 | `983c165` | Skill | feat: add film search skill |
+| 10 | [x] | 02-23 | `983c165` | Skill | feat: add film search skill |
 | 11 | [ ] | 02-23 | `c4db54d` | Skill | feat: optimize logic and code |
 | 12 | [ ] | 02-23 | `b87489c` | Skill | feat: fix 调用web-search 时搜索引擎有乱码 |
 | 13 | [ ] | 02-23 | `ad070cf` | Skill | feat: mod skill text |
