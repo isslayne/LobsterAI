@@ -437,6 +437,14 @@ export class CoworkRunner extends EventEmitter {
   private stoppedSessions: Set<string> = new Set();
   private workspaceFileCache = new Map<string, { paths: string[]; cachedAt: number }>();
   private static readonly FILE_CACHE_TTL_MS = 60 * 1000; // 1 minute
+  // Stale HTTP/2 connection detection inside CLI is slow and unpredictable (7-18s).
+  // After this idle threshold, we destroy the persistent process so the next message
+  // gets a fresh connection (~3s) instead of waiting for dead connection probing.
+  private static readonly IDLE_STALE_THRESHOLD_MS = 3 * 60 * 1000; // 3 minutes
+  // Tracks when any session last completed a turn successfully. Used to avoid
+  // unnecessarily destroying stale processes when DNS/TLS cache is still warm
+  // from another session's recent connection.
+  private lastConnectionRefreshedAt: number = 0;
   private turnMemoryQueue: QueuedTurnMemoryUpdate[] = [];
   private turnMemoryQueueKeys: Set<string> = new Set();
   private lastTurnMemoryKeyBySession: Map<string, string> = new Map();
@@ -2127,6 +2135,22 @@ export class CoworkRunner extends EventEmitter {
       executionMode: 'local',
       autoApprove: options.autoApprove ?? false,
     };
+    // Preserve persistent process state from any existing activeSession.
+    // startSession() creates a fresh ActiveSession that replaces the old one.
+    // If the old session had a live persistent process (inputQueue + queryIterator),
+    // transfer those fields so the dispatcher can reuse it instead of forking a new
+    // child process (which wastes ~3-9s on cold-start + API latency).
+    const existingActive = this.activeSessions.get(sessionId);
+    if (existingActive) {
+      if (existingActive.inputQueue && !existingActive.inputQueue.closed && existingActive.queryIterator) {
+        activeSession.inputQueue = existingActive.inputQueue;
+        activeSession.queryIterator = existingActive.queryIterator;
+        activeSession.persistentSystemPrompt = existingActive.persistentSystemPrompt;
+        activeSession.lastTurnCompletedAt = existingActive.lastTurnCompletedAt;
+      } else {
+        this.cleanupPersistentProcess(existingActive);
+      }
+    }
     this.activeSessions.set(sessionId, activeSession);
     if (session.cwd !== sessionCwd) {
       this.store.updateSession(sessionId, { cwd: sessionCwd });
@@ -2417,6 +2441,19 @@ export class CoworkRunner extends EventEmitter {
       // which includes dynamic content like timestamps and user memories)
       if (baseSystemPrompt !== activeSession.persistentSystemPrompt) {
         coworkLog('INFO', 'runClaudeCodeLocal', 'systemPrompt changed, rebuilding persistent process', { sessionId });
+        this.cleanupPersistentProcess(activeSession);
+        // Fall through to initPersistentProcess below
+      } else if (activeSession.lastTurnCompletedAt &&
+                 (Date.now() - activeSession.lastTurnCompletedAt) > CoworkRunner.IDLE_STALE_THRESHOLD_MS &&
+                 (Date.now() - this.lastConnectionRefreshedAt) > CoworkRunner.IDLE_STALE_THRESHOLD_MS) {
+        // Session idle AND no recent global connection → DNS/TLS cache likely cold.
+        // Stale HTTP/2 connection detection is slow and unpredictable (7-18s).
+        // Destroying the process and creating a fresh one (~3s) is faster.
+        // If another session recently connected (lastConnectionRefreshedAt is fresh),
+        // we skip destruction because DNS/TLS cache is warm and stale reconnect is fast (~2-3s).
+        coworkLog('INFO', 'runClaudeCodeLocal', 'Persistent process idle too long, rebuilding for fresh connection', {
+          sessionId, idleMs: Date.now() - activeSession.lastTurnCompletedAt
+        });
         this.cleanupPersistentProcess(activeSession);
         // Fall through to initPersistentProcess below
       } else {
@@ -3080,6 +3117,7 @@ export class CoworkRunner extends EventEmitter {
       }
 
       activeSession.lastTurnCompletedAt = Date.now();
+      this.lastConnectionRefreshedAt = Date.now();
 
       // If the process exited unexpectedly, clean up so next turn re-initializes
       if (!processAlive) {
@@ -3166,6 +3204,7 @@ export class CoworkRunner extends EventEmitter {
       }
 
       activeSession.lastTurnCompletedAt = Date.now();
+      this.lastConnectionRefreshedAt = Date.now();
 
       if (!processAlive) {
         // Process died DURING processing (after emitting some events) — do NOT retry to avoid duplicate
