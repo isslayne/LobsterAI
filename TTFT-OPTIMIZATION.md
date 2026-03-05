@@ -226,6 +226,87 @@ grep "systemPrompt changed" ~/Library/Application\ Support/LobsterAI/logs/cowork
 
 ---
 
+## 修复：空闲后 TTFT 退化诊断 + 死进程自动恢复 (2026-03-05)
+
+### 问题
+
+空闲一段时间后再发消息，TTFT 退化回 7-9s。
+
+### 分析
+
+可能的原因有多个（需日志确认）：
+
+| 假说 | 预期日志表现 |
+|------|-------------|
+| A. 子进程空闲期间死亡 → fallback 到 initPersistentProcess | First event 出现在 fork+load 后 (~850ms)，日志有 "Process was already dead" |
+| B. API 连接过期 → 重新 TLS 握手 | First event ~5ms（进程活着），但 First text 比正常慢 200-500ms |
+| C. 对话上下文增长 → API 处理更多 token | 与空闲无关，连续对话后期也慢；First text 随轮数增长 |
+| D. CLI 内部空闲后重初始化 | First event 慢（数百ms），但远低于 7-9s |
+
+### 改动
+
+**1. 增强 TTFT 诊断日志**：
+
+- `ActiveSession` 新增 `lastTurnCompletedAt` 字段
+- `consumePersistentEvents()` 的 First event 日志增加 `idleDurationMs`（空闲时长）和 `eventType`（首个事件类型）
+- `sendToExistingProcess()` 和 `initPersistentProcess()` 完成后记录 `lastTurnCompletedAt`
+
+**2. 死进程自动恢复（安全网）**：
+
+- `consumePersistentEvents()` 返回 `{ processAlive, eventsReceived }` 替代 `boolean`
+- `sendToExistingProcess()` 返回 `boolean`：进程已死（`!processAlive && !eventsReceived`）时返回 `false`
+- 分发器检测到 `false` → 自动 fall through 到 `initPersistentProcess()` 重试，消息不丢失
+
+### 日志诊断
+
+```bash
+# 查看空闲后的 TTFT 数据（包含 idleDurationMs 和 eventType）
+grep "First event in turn" ~/Library/Application\ Support/LobsterAI/logs/cowork.log | tail -10
+
+# 查看死进程自动恢复
+grep -E "Process was already dead|Persistent process dead" ~/Library/Application\ Support/LobsterAI/logs/cowork.log
+```
+
+---
+
+## 修复：systemPrompt 变更检测误触发 (2026-03-05)
+
+### 问题
+
+所有后续轮都走 `initPersistentProcess` 而非 `sendToExistingProcess`，持久化优化完全失效。
+
+### 根因
+
+`composeEffectiveSystemPrompt()` 包含动态内容：
+- `buildLocalTimeContextPrompt()` 含 `Current unix timestamp (ms): ${now.getTime()}`（每毫秒变化）
+- `buildUserMemoriesXml()`（memory 更新后变化）
+
+导致 `systemPrompt !== activeSession.persistentSystemPrompt` 永远为 true → 每轮都触发 "systemPrompt changed, rebuilding"。
+
+### 修复
+
+- 新增 `baseSystemPrompt` 参数贯穿调用链（startSession → continueSession → runClaudeCode → runClaudeCodeLocal → initPersistentProcess）
+- `baseSystemPrompt` 仅包含 skill routing 规则（稳定），不包含时间戳和 memories
+- 变更检测改为比较 `baseSystemPrompt`，`effectiveSystemPrompt`（含动态内容）仍传给 SDK `query()` 使用
+
+### 验证结果 (2026-03-05 重启后)
+
+修复生效后不再出现 "systemPrompt changed"，所有后续轮正确走 `sendToExistingProcess`。
+
+空闲后 TTFT 实测数据：
+
+| 空闲时长 | First Event | First Text TTFT | 说明 |
+|---------|-------------|-----------------|------|
+| 3.5s | 5ms | 1.4s | 快速 |
+| 67s | 5ms | 1.7s | 快速 |
+| 6.2min | 5ms | 1.5s | 连接仍活 |
+| 6.1min | 9ms | 2.9s | 轻微退化 |
+| **100min** | **17ms** | **7.0s** | HTTP/2 连接已断 |
+
+**结论**：进程始终存活（first event 5-17ms），长时间空闲后的 TTFT 退化是 CLI 子进程内部的 HTTP/2 连接被 Anthropic 服务端关闭，需重新 DNS + TCP + TLS 握手。此延迟在 Claude Code CLI 内部，无法直接优化。
+
+---
+
 ## 后续优化方向
 
 ### 已验证
@@ -234,6 +315,10 @@ grep "systemPrompt changed" ~/Library/Application\ Support/LobsterAI/logs/cowork
 - [x] 流式输出、工具权限审批正常
 - [x] 编译通过，无 TypeScript 错误
 - [x] systemPrompt 变更检测（切换 skill 自动重建进程）
+- [x] systemPrompt 误触发修复（baseSystemPrompt 对比替代 effectiveSystemPrompt）
+- [x] 死进程自动恢复（消息不丢失）
+- [x] 空闲后 TTFT 诊断日志（idleDurationMs + eventType）
+- [x] 空闲后 TTFT 退化根因确认 — CLI 内部 HTTP/2 连接超时
 
 ### 待验证
 - [ ] 停止会话 → 进程被 kill → 再发消息自动重建

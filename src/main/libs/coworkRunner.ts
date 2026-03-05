@@ -384,6 +384,8 @@ interface ActiveSession {
   queryIterator?: AsyncIterator<unknown>;
   /** systemPrompt used when the persistent process was initialized, for change detection */
   persistentSystemPrompt?: string;
+  /** Timestamp when the last turn completed, for idle duration measurement */
+  lastTurnCompletedAt?: number;
 }
 
 interface PendingPermission {
@@ -2142,7 +2144,7 @@ export class CoworkRunner extends EventEmitter {
 
     // Run claude-code using the SDK
     try {
-      await this.runClaudeCode(activeSession, prompt, sessionCwd, effectiveSystemPrompt);
+      await this.runClaudeCode(activeSession, prompt, sessionCwd, effectiveSystemPrompt, baseSystemPrompt);
     } catch (error) {
       console.error('Cowork session error:', error);
     }
@@ -2194,7 +2196,7 @@ export class CoworkRunner extends EventEmitter {
     );
 
     try {
-      await this.runClaudeCode(activeSession, prompt, sessionCwd, effectiveSystemPrompt);
+      await this.runClaudeCode(activeSession, prompt, sessionCwd, effectiveSystemPrompt, baseSystemPrompt);
     } catch (error) {
       console.error('Cowork continue error:', error);
     }
@@ -2386,7 +2388,8 @@ export class CoworkRunner extends EventEmitter {
     activeSession: ActiveSession,
     prompt: string,
     cwd: string,
-    systemPrompt: string
+    systemPrompt: string,
+    baseSystemPrompt: string
   ): Promise<void> {
     const { sessionId } = activeSession;
     const config = this.store.getConfig();
@@ -2410,20 +2413,25 @@ export class CoworkRunner extends EventEmitter {
 
     // Persistent mode: reuse existing process for subsequent turns
     if (config.persistentProcess && activeSession.inputQueue && !activeSession.inputQueue.closed && activeSession.queryIterator) {
-      // Detect systemPrompt change (e.g. user switched active skills) → rebuild process
-      if (systemPrompt !== activeSession.persistentSystemPrompt) {
+      // Detect skill routing change (compare baseSystemPrompt, not effectiveSystemPrompt
+      // which includes dynamic content like timestamps and user memories)
+      if (baseSystemPrompt !== activeSession.persistentSystemPrompt) {
         coworkLog('INFO', 'runClaudeCodeLocal', 'systemPrompt changed, rebuilding persistent process', { sessionId });
         this.cleanupPersistentProcess(activeSession);
         // Fall through to initPersistentProcess below
       } else {
-        await this.sendToExistingProcess(activeSession, prompt);
-        return;
+        const handled = await this.sendToExistingProcess(activeSession, prompt);
+        if (handled) return;
+        // Process was dead before our message was processed — fall through to
+        // initPersistentProcess to fork a new process and retry with the same prompt.
+        coworkLog('INFO', 'runClaudeCodeLocal', 'Persistent process dead, re-initializing', { sessionId });
+        // Fall through to initPersistentProcess below
       }
     }
 
     // Persistent mode: first turn (or process exited), initialize persistent process
     if (config.persistentProcess) {
-      await this.initPersistentProcess(activeSession, prompt, cwd, systemPrompt);
+      await this.initPersistentProcess(activeSession, prompt, cwd, systemPrompt, baseSystemPrompt);
       return;
     }
 
@@ -2783,7 +2791,8 @@ export class CoworkRunner extends EventEmitter {
     activeSession: ActiveSession,
     prompt: string,
     cwd: string,
-    systemPrompt: string
+    systemPrompt: string,
+    baseSystemPrompt: string
   ): Promise<void> {
     const { sessionId, abortController } = activeSession;
     const config = this.store.getConfig();
@@ -3048,10 +3057,10 @@ export class CoworkRunner extends EventEmitter {
       // Store persistent state on the active session
       activeSession.inputQueue = inputQueue;
       activeSession.queryIterator = (queryResult as AsyncIterable<unknown>)[Symbol.asyncIterator]();
-      activeSession.persistentSystemPrompt = systemPrompt;
+      activeSession.persistentSystemPrompt = baseSystemPrompt;
 
       // Consume events for this first turn
-      const processAlive = await this.consumePersistentEvents(sessionId, activeSession);
+      const { processAlive } = await this.consumePersistentEvents(sessionId, activeSession);
 
       if (this.isSessionStopRequested(sessionId, activeSession)) {
         this.cleanupPersistentProcess(activeSession);
@@ -3069,6 +3078,8 @@ export class CoworkRunner extends EventEmitter {
         this.applyTurnMemoryUpdatesForSession(sessionId);
         this.emit('complete', sessionId, activeSession.claudeSessionId);
       }
+
+      activeSession.lastTurnCompletedAt = Date.now();
 
       // If the process exited unexpectedly, clean up so next turn re-initializes
       if (!processAlive) {
@@ -3105,11 +3116,12 @@ export class CoworkRunner extends EventEmitter {
 
   /**
    * Persistent mode: subsequent turns — sends a message to the existing child process.
+   * Returns true if the turn was handled, false if the process was already dead (caller should retry via initPersistentProcess).
    */
   private async sendToExistingProcess(
     activeSession: ActiveSession,
     prompt: string
-  ): Promise<void> {
+  ): Promise<boolean> {
     const { sessionId } = activeSession;
 
     coworkLog('INFO', 'sendToExistingProcess', 'Sending message to persistent process', {
@@ -3127,14 +3139,21 @@ export class CoworkRunner extends EventEmitter {
       });
 
       // Consume events for this turn
-      const processAlive = await this.consumePersistentEvents(sessionId, activeSession);
+      const { processAlive, eventsReceived } = await this.consumePersistentEvents(sessionId, activeSession);
 
       if (this.isSessionStopRequested(sessionId, activeSession)) {
         this.cleanupPersistentProcess(activeSession);
         this.store.updateSession(sessionId, { status: 'idle' });
         this.clearPendingPermissions(sessionId);
         this.activeSessions.delete(sessionId);
-        return;
+        return true;
+      }
+
+      // Process was dead BEFORE it could handle our message — safe to retry
+      if (!processAlive && !eventsReceived) {
+        coworkLog('WARN', 'sendToExistingProcess', 'Process was already dead, will retry via initPersistentProcess', { sessionId });
+        this.cleanupPersistentProcess(activeSession);
+        return false;
       }
 
       this.finalizeStreamingContent(activeSession);
@@ -3146,21 +3165,25 @@ export class CoworkRunner extends EventEmitter {
         this.emit('complete', sessionId, activeSession.claudeSessionId);
       }
 
+      activeSession.lastTurnCompletedAt = Date.now();
+
       if (!processAlive) {
-        coworkLog('WARN', 'sendToExistingProcess', 'Child process exited', { sessionId });
+        // Process died DURING processing (after emitting some events) — do NOT retry to avoid duplicate
+        coworkLog('WARN', 'sendToExistingProcess', 'Child process exited during turn processing', { sessionId, eventsReceived });
         this.cleanupPersistentProcess(activeSession);
         this.clearPendingPermissions(sessionId);
         this.activeSessions.delete(sessionId);
       } else {
         this.clearPendingPermissions(sessionId);
       }
+      return true;
     } catch (error) {
       if (this.isSessionStopRequested(sessionId, activeSession)) {
         this.store.updateSession(sessionId, { status: 'idle' });
         this.cleanupPersistentProcess(activeSession);
         this.clearPendingPermissions(sessionId);
         this.activeSessions.delete(sessionId);
-        return;
+        return true;
       }
 
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
@@ -3185,35 +3208,43 @@ export class CoworkRunner extends EventEmitter {
   private async consumePersistentEvents(
     sessionId: string,
     activeSession: ActiveSession
-  ): Promise<boolean> {
+  ): Promise<{ processAlive: boolean; eventsReceived: boolean }> {
     const iterator = activeSession.queryIterator!;
     let firstEventLogged = false;
+    let eventsReceived = false;
 
     while (true) {
       const { value: event, done } = await iterator.next();
       if (done) {
         // Process exited
-        return false;
+        return { processAlive: false, eventsReceived };
       }
 
+      eventsReceived = true;
+
       if (!firstEventLogged) {
+        const idleDuration = activeSession.lastTurnCompletedAt
+          ? Date.now() - activeSession.lastTurnCompletedAt
+          : undefined;
         coworkLog('INFO', 'TTFT', 'First event in turn', {
           sessionId,
           persistent: !!activeSession.inputQueue,
           elapsedMs: Date.now() - (activeSession.ttftStart || 0),
+          idleDurationMs: idleDuration,
+          eventType: typeof event === 'object' && event !== null ? (event as any).type : 'unknown',
         });
         firstEventLogged = true;
       }
 
       if (this.isSessionStopRequested(sessionId, activeSession)) {
-        return true;
+        return { processAlive: true, eventsReceived };
       }
 
       this.handleClaudeEvent(sessionId, event);
 
       // result event = turn complete, pause consuming and await next user input
       if (typeof event === 'object' && event !== null && (event as any).type === 'result') {
-        return true;
+        return { processAlive: true, eventsReceived };
       }
     }
   }
@@ -3231,7 +3262,8 @@ export class CoworkRunner extends EventEmitter {
     activeSession: ActiveSession,
     prompt: string,
     cwd: string,
-    systemPrompt: string
+    systemPrompt: string,
+    baseSystemPrompt: string
   ): Promise<void> {
     const { sessionId } = activeSession;
     if (this.isSessionStopRequested(sessionId, activeSession)) {
@@ -3288,7 +3320,7 @@ export class CoworkRunner extends EventEmitter {
       );
       activeSession.executionMode = 'local';
       this.store.updateSession(sessionId, { executionMode: 'local' });
-      await this.runClaudeCodeLocal(activeSession, effectivePrompt, resolvedCwd, systemPrompt);
+      await this.runClaudeCodeLocal(activeSession, effectivePrompt, resolvedCwd, systemPrompt, baseSystemPrompt);
       return;
     }
 
@@ -3302,7 +3334,7 @@ export class CoworkRunner extends EventEmitter {
     if (executionMode === 'local') {
       activeSession.executionMode = 'local';
       this.store.updateSession(sessionId, { executionMode: 'local' });
-      await this.runClaudeCodeLocal(activeSession, effectivePrompt, resolvedCwd, systemPrompt);
+      await this.runClaudeCodeLocal(activeSession, effectivePrompt, resolvedCwd, systemPrompt, baseSystemPrompt);
       return;
     }
 
@@ -3327,7 +3359,7 @@ export class CoworkRunner extends EventEmitter {
       }
       activeSession.executionMode = 'local';
       this.store.updateSession(sessionId, { executionMode: 'local' });
-      await this.runClaudeCodeLocal(activeSession, effectivePrompt, resolvedCwd, systemPrompt);
+      await this.runClaudeCodeLocal(activeSession, effectivePrompt, resolvedCwd, systemPrompt, baseSystemPrompt);
       return;
     }
 
@@ -3363,7 +3395,7 @@ export class CoworkRunner extends EventEmitter {
       activeSession.executionMode = 'local';
       this.store.updateSession(sessionId, { executionMode: 'local' });
       this.activeSessions.set(sessionId, activeSession);
-      await this.runClaudeCodeLocal(activeSession, effectivePrompt, resolvedCwd, systemPrompt);
+      await this.runClaudeCodeLocal(activeSession, effectivePrompt, resolvedCwd, systemPrompt, baseSystemPrompt);
     }
   }
 
