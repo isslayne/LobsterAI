@@ -68,13 +68,21 @@
 
 - [x] **TTFT 埋点** ✅
   - 文件: `src/main/libs/coworkRunner.ts` (`runClaudeCodeLocal`)
-  - 改动: 4 段计时（envSetup / sdkLoad / queryInit / sinceQueryInit）+ coworkLog 输出
-  - 验证数据: 端到端 TTFT 从 8-10s 降至 ~640-684ms（提升 12-15 倍）
+  - 改动: 5 段计时（envSetup / sdkLoad / queryInit / sinceQueryInit / first text stream_event）+ coworkLog 输出
+  - 验证数据:
+    - envSetup=2-3ms, sdkLoad=0-30ms, queryInit=3-9ms → SDK 加载链路极快
+    - system/init (fork+CLI 启动) totalSinceStart=~850ms
+    - **first text stream_event elapsedMs=7308-9237ms**（端到端 TTFT）
+    - 根因: V1 `query()` 每轮 fork 新进程 → 重新加载 11MB `cli.js` + 读会话历史 + API 请求
+    - 对比: 其他工具直接调 API 仅 2-3s，SDK resume 开销约 4-5s
 
-- [ ] **Fix 4: 子进程预热（deferred）** — **LOW 优先级**
-  - 利用 SDK `spawnClaudeCodeProcess` hook 预热子进程，减少 fork+V8 冷启动
-  - 实测 `queryInit` 仅 3-6ms、`sinceQueryInit` ~640ms（含网络 RTT），当前无明显收益
-  - 后续根据实际用户反馈和埋点数据决定是否实施
+- [x] **Fix 4: V1 Stream Input 模式复用子进程** ✅
+  - 文件: `src/main/libs/coworkRunner.ts`（`AsyncQueue` + `initPersistentProcess` + `sendToExistingProcess` + `consumePersistentEvents`）
+  - 文件: `src/main/coworkStore.ts`（`persistentProcess: boolean` 配置，默认 `true`）
+  - 方案: V1 `query()` 传 async iterable 作为 prompt → SDK 保持子进程存活 → 后续轮直接 enqueue 消息
+  - 实测: 后续轮 TTFT 从 **7-9s 降至 1.2-2.0s**（提升 4-7 倍）
+  - `First event` 仅 5-6ms（入队即达），`First text` 1.2-2.0s（纯 API 延迟）
+  - 旧模式完整保留为 `runClaudeCodeLocalClassic()`，`persistentProcess: false` 可切回
 
 ### 本 Session 新增 — Sidebar SessionItem 交互问题
 
@@ -190,7 +198,7 @@
 | 严重度 | Phase 4 | Phase 5 | Phase 6 | 总计 | 完成 |
 |--------|---------|---------|---------|------|------|
 | CRITICAL | 3 ✅ | 7 ✅ | - | 10 | 10 ✅ |
-| HIGH | 2/3 | 1 ✅ | - | 3/4 | 3 |
+| HIGH | 3 ✅ | 1 ✅ | - | 4 ✅ | 4 ✅ |
 | MEDIUM | 6 ✅ | 0/2 | - | 6/8 | 6 |
 | LOW | - | 0/2 | - | 0/2 | 0 |
 | Phase 6 项 | - | - | 0/25+ | 0/25+ | 0 |

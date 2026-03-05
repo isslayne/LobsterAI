@@ -399,6 +399,8 @@ export interface CoworkConfig {
   memoryGuardLevel: CoworkMemoryGuardLevel;
   memoryUserMemoriesMaxItems: number;
   attachmentPath?: string;
+  /** 使用持久化子进程模式（stream input），后续轮复用同一进程以降低 TTFT。false 则每轮 fork 新进程（旧模式）。 */
+  persistentProcess: boolean;
 }
 
 export type CoworkConfigUpdate = Partial<Pick<
@@ -411,6 +413,7 @@ export type CoworkConfigUpdate = Partial<Pick<
   | 'memoryGuardLevel'
   | 'memoryUserMemoriesMaxItems'
   | 'attachmentPath'
+  | 'persistentProcess'
 >>;
 
 export interface ApplyTurnMemoryUpdatesOptions {
@@ -812,6 +815,7 @@ export class CoworkStore {
     const memoryGuardLevelRow = this.getOne<ConfigRow>('SELECT value FROM cowork_config WHERE key = ?', ['memoryGuardLevel']);
     const memoryUserMemoriesMaxItemsRow = this.getOne<ConfigRow>('SELECT value FROM cowork_config WHERE key = ?', ['memoryUserMemoriesMaxItems']);
     const attachmentPathRow = this.getOne<ConfigRow>('SELECT value FROM cowork_config WHERE key = ?', ['attachmentPath']);
+    const persistentProcessRow = this.getOne<ConfigRow>('SELECT value FROM cowork_config WHERE key = ?', ['persistentProcess']);
 
     const normalizedExecutionMode =
       executionModeRow?.value === 'container' ? 'sandbox' : (executionModeRow?.value as CoworkExecutionMode);
@@ -832,6 +836,7 @@ export class CoworkStore {
       memoryGuardLevel: normalizeMemoryGuardLevel(memoryGuardLevelRow?.value),
       memoryUserMemoriesMaxItems: clampMemoryUserMemoriesMaxItems(Number(memoryUserMemoriesMaxItemsRow?.value)),
       attachmentPath: attachmentPathRow?.value || undefined,
+      persistentProcess: parseBooleanConfig(persistentProcessRow?.value, true),
     };
   }
 
@@ -916,6 +921,16 @@ export class CoworkStore {
           value = excluded.value,
           updated_at = excluded.updated_at
       `, [config.attachmentPath, now]);
+    }
+
+    if (config.persistentProcess !== undefined) {
+      this.db.run(`
+        INSERT INTO cowork_config (key, value, updated_at)
+        VALUES ('persistentProcess', ?, ?)
+        ON CONFLICT(key) DO UPDATE SET
+          value = excluded.value,
+          updated_at = excluded.updated_at
+      `, [String(config.persistentProcess), now]);
     }
 
     this.saveDb();

@@ -27,6 +27,53 @@ import {
   VirtioSerialBridge,
 } from './coworkVmRunner';
 
+/** Async queue that implements AsyncIterable for feeding messages to SDK query(). */
+class AsyncQueue<T> implements AsyncIterable<T> {
+  private queue: T[] = [];
+  private waiting: ((value: IteratorResult<T>) => void) | null = null;
+  private _closed = false;
+
+  enqueue(item: T): void {
+    if (this._closed) return;
+    if (this.waiting) {
+      const resolve = this.waiting;
+      this.waiting = null;
+      resolve({ done: false, value: item });
+    } else {
+      this.queue.push(item);
+    }
+  }
+
+  close(): void {
+    this._closed = true;
+    if (this.waiting) {
+      const resolve = this.waiting;
+      this.waiting = null;
+      resolve({ done: true, value: undefined as any });
+    }
+  }
+
+  get closed(): boolean {
+    return this._closed;
+  }
+
+  [Symbol.asyncIterator](): AsyncIterator<T> {
+    return {
+      next: (): Promise<IteratorResult<T>> => {
+        if (this.queue.length > 0) {
+          return Promise.resolve({ done: false, value: this.queue.shift()! });
+        }
+        if (this._closed) {
+          return Promise.resolve({ done: true, value: undefined as any });
+        }
+        return new Promise<IteratorResult<T>>(resolve => {
+          this.waiting = resolve;
+        });
+      },
+    };
+  }
+}
+
 const SANDBOX_ALLOWED_ENV_KEYS = [
   'ANTHROPIC_AUTH_TOKEN',
   'ANTHROPIC_API_KEY',
@@ -327,6 +374,16 @@ interface ActiveSession {
   sandboxTurnResolve?: (result: { status: 'ok' } | { status: 'error'; message: string; hvfDenied: boolean }) => void;
   /** When true, auto-approve all tool permissions (for scheduled tasks) */
   autoApprove?: boolean;
+  /** Timestamp when runClaudeCodeLocal() starts, for end-to-end TTFT measurement */
+  ttftStart?: number;
+  /** Whether the first text stream_event has been logged for TTFT */
+  ttftFirstTextLogged?: boolean;
+  /** Async queue for feeding messages to the persistent SDK process (stream input mode) */
+  inputQueue?: AsyncQueue<unknown>;
+  /** The query async iterator from the persistent SDK process */
+  queryIterator?: AsyncIterator<unknown>;
+  /** systemPrompt used when the persistent process was initialized, for change detection */
+  persistentSystemPrompt?: string;
 }
 
 interface PendingPermission {
@@ -2147,6 +2204,8 @@ export class CoworkRunner extends EventEmitter {
     this.stoppedSessions.add(sessionId);
     const activeSession = this.activeSessions.get(sessionId);
     if (activeSession) {
+      // Clean up persistent process state first (before abort, so close() goes through)
+      this.cleanupPersistentProcess(activeSession);
       activeSession.abortController.abort();
       if (activeSession.ipcBridge) {
         try {
@@ -2319,13 +2378,17 @@ export class CoworkRunner extends EventEmitter {
     }
   }
 
+  /**
+   * Dispatcher for local Claude Code execution.
+   * Routes to persistent process mode or classic (fork-per-turn) mode based on config.
+   */
   private async runClaudeCodeLocal(
     activeSession: ActiveSession,
     prompt: string,
     cwd: string,
     systemPrompt: string
   ): Promise<void> {
-    const { sessionId, abortController } = activeSession;
+    const { sessionId } = activeSession;
     const config = this.store.getConfig();
 
     if (this.isSessionStopRequested(sessionId, activeSession)) {
@@ -2342,6 +2405,44 @@ export class CoworkRunner extends EventEmitter {
     activeSession.currentStreamingThinkingTruncated = false;
     activeSession.lastStreamingTextUpdateAt = 0;
     activeSession.lastStreamingThinkingUpdateAt = 0;
+    activeSession.ttftStart = Date.now();
+    activeSession.ttftFirstTextLogged = false;
+
+    // Persistent mode: reuse existing process for subsequent turns
+    if (config.persistentProcess && activeSession.inputQueue && !activeSession.inputQueue.closed && activeSession.queryIterator) {
+      // Detect systemPrompt change (e.g. user switched active skills) → rebuild process
+      if (systemPrompt !== activeSession.persistentSystemPrompt) {
+        coworkLog('INFO', 'runClaudeCodeLocal', 'systemPrompt changed, rebuilding persistent process', { sessionId });
+        this.cleanupPersistentProcess(activeSession);
+        // Fall through to initPersistentProcess below
+      } else {
+        await this.sendToExistingProcess(activeSession, prompt);
+        return;
+      }
+    }
+
+    // Persistent mode: first turn (or process exited), initialize persistent process
+    if (config.persistentProcess) {
+      await this.initPersistentProcess(activeSession, prompt, cwd, systemPrompt);
+      return;
+    }
+
+    // Classic mode: fork new process every turn
+    await this.runClaudeCodeLocalClassic(activeSession, prompt, cwd, systemPrompt);
+  }
+
+  /**
+   * Classic mode: forks a new child process for every turn.
+   * This is the original runClaudeCodeLocal() logic, extracted verbatim.
+   */
+  private async runClaudeCodeLocalClassic(
+    activeSession: ActiveSession,
+    prompt: string,
+    cwd: string,
+    systemPrompt: string
+  ): Promise<void> {
+    const { sessionId, abortController } = activeSession;
+    const config = this.store.getConfig();
 
     const apiConfig = getCurrentApiConfig('local');
     if (!apiConfig) {
@@ -2476,7 +2577,7 @@ export class CoworkRunner extends EventEmitter {
     }
 
     try {
-      coworkLog('INFO', 'runClaudeCodeLocal', 'Starting local Claude Code session', {
+      coworkLog('INFO', 'runClaudeCodeLocal', 'Starting local Claude Code session (classic mode)', {
         sessionId,
         cwd,
         claudeCodePath,
@@ -2620,7 +2721,7 @@ export class CoworkRunner extends EventEmitter {
       let ttftFirstEventLogged = false;
       for await (const event of result as AsyncIterable<unknown>) {
         if (!ttftFirstEventLogged) {
-          coworkLog('INFO', 'TTFT', 'First event received', {
+          coworkLog('INFO', 'TTFT', 'First SDK event (system/init)', {
             sessionId,
             sinceQueryInit: Date.now() - ttftQueryReady,
             totalSinceStart: Date.now() - ttftStart,
@@ -2672,6 +2773,458 @@ export class CoworkRunner extends EventEmitter {
       this.clearPendingPermissions(sessionId);
       this.activeSessions.delete(sessionId);
     }
+  }
+
+  /**
+   * Persistent mode: first turn — creates the child process and keeps it alive.
+   * Uses V1 SDK stream input mode (async iterable as prompt) to avoid re-forking.
+   */
+  private async initPersistentProcess(
+    activeSession: ActiveSession,
+    prompt: string,
+    cwd: string,
+    systemPrompt: string
+  ): Promise<void> {
+    const { sessionId, abortController } = activeSession;
+    const config = this.store.getConfig();
+
+    const apiConfig = getCurrentApiConfig('local');
+    if (!apiConfig) {
+      this.handleError(sessionId, 'API configuration not found. Please configure model settings.');
+      this.clearPendingPermissions(sessionId);
+      this.activeSessions.delete(sessionId);
+      return;
+    }
+
+    const ttftStart = Date.now();
+
+    const claudeCodePath = getClaudeCodePath();
+    const envVars = await getEnhancedEnvWithTmpdir(cwd, 'local');
+    const ttftEnvReady = Date.now();
+
+    if (app.isPackaged) {
+      envVars.ELECTRON_RUN_AS_NODE = '1';
+    }
+
+    if (process.platform === 'win32' && !envVars.CLAUDE_CODE_GIT_BASH_PATH) {
+      const errorMsg = 'Windows local execution requires a bundled Git Bash runtime, but this installation is missing it. '
+        + 'This is a packaging issue in this app build (PortableGit was not bundled). '
+        + 'Please reinstall or upgrade to a correctly built version that includes resources/mingit. '
+        + 'Advanced fallback: set CLAUDE_CODE_GIT_BASH_PATH to your bash.exe path '
+        + '(e.g. C:\\Program Files\\Git\\bin\\bash.exe).';
+      coworkLog('ERROR', 'initPersistentProcess', errorMsg);
+      this.handleError(sessionId, errorMsg);
+      this.clearPendingPermissions(sessionId);
+      this.activeSessions.delete(sessionId);
+      return;
+    }
+
+    const options: Record<string, unknown> = {
+      cwd,
+      abortController,
+      env: envVars,
+      pathToClaudeCodeExecutable: claudeCodePath,
+      permissionMode: 'default',
+      includePartialMessages: true,
+      stderr: (message: string) => {
+        coworkLog('WARN', 'ClaudeCodeProcess', 'stderr output (persistent)', { stderr: message });
+      },
+      canUseTool: async (
+        toolName: string,
+        toolInput: unknown,
+        { signal }: { signal: AbortSignal }
+      ): Promise<PermissionResult> => {
+        if (abortController.signal.aborted || signal.aborted) {
+          return { behavior: 'deny', message: 'Session aborted' };
+        }
+
+        const resolvedName = String(toolName ?? 'unknown');
+        const resolvedInput =
+          toolInput && typeof toolInput === 'object'
+            ? (toolInput as Record<string, unknown>)
+            : { value: toolInput };
+
+        const blockedToolResult = this.denyBlockedBuiltinWebTool(sessionId, 'local', resolvedName);
+        if (blockedToolResult) {
+          return blockedToolResult;
+        }
+
+        if (activeSession.autoApprove) {
+          return { behavior: 'allow', updatedInput: resolvedInput };
+        }
+
+        if (resolvedName !== 'AskUserQuestion') {
+          const policyResult = await this.enforceToolSafetyPolicy(
+            sessionId,
+            signal,
+            activeSession,
+            resolvedName,
+            resolvedInput
+          );
+          if (policyResult) {
+            return policyResult;
+          }
+        }
+
+        if (resolvedName !== 'AskUserQuestion') {
+          return { behavior: 'allow', updatedInput: resolvedInput };
+        }
+
+        const request: PermissionRequest = {
+          requestId: uuidv4(),
+          toolName: resolvedName,
+          toolInput: this.sanitizeToolPayload(resolvedInput) as Record<string, unknown>,
+        };
+
+        activeSession.pendingPermission = request;
+        this.emit('permissionRequest', sessionId, request);
+
+        const result = await this.waitForPermissionResponse(sessionId, request.requestId, signal);
+        if (abortController.signal.aborted || signal.aborted) {
+          return { behavior: 'deny', message: 'Session aborted' };
+        }
+
+        if (result.behavior === 'deny') {
+          return result.message
+            ? result
+            : { behavior: 'deny', message: 'Permission denied' };
+        }
+
+        const updatedInput = result.updatedInput ?? resolvedInput;
+        const hasAnswers = updatedInput && typeof updatedInput === 'object' && 'answers' in updatedInput;
+        if (!hasAnswers) {
+          return { behavior: 'deny', message: 'No answers provided' };
+        }
+
+        return { behavior: 'allow', updatedInput };
+      },
+    };
+
+    if (activeSession.claudeSessionId) {
+      options.resume = activeSession.claudeSessionId;
+    }
+
+    if (systemPrompt) {
+      options.systemPrompt = systemPrompt;
+    }
+
+    try {
+      coworkLog('INFO', 'initPersistentProcess', 'Starting persistent Claude Code session', {
+        sessionId,
+        cwd,
+        claudeCodePath,
+        claudeCodePathExists: fs.existsSync(claudeCodePath),
+        isPackaged: app.isPackaged,
+        logFile: getCoworkLogPath(),
+      });
+
+      const { query, createSdkMcpServer, tool } = await loadClaudeSdk();
+      const ttftSdkReady = Date.now();
+      coworkLog('INFO', 'initPersistentProcess', 'Claude SDK loaded successfully');
+
+      const memoryServerName = `user-memory-${sessionId.slice(0, 8)}`;
+      const memoryTools: any[] = [
+        tool(
+          'conversation_search',
+          'Search prior conversations by query and return Claude-style <chat> blocks.',
+          {
+            query: z.string().min(1),
+            max_results: z.number().int().min(1).max(10).optional(),
+            before: z.string().optional(),
+            after: z.string().optional(),
+          },
+          async (args: {
+            query: string;
+            max_results?: number;
+            before?: string;
+            after?: string;
+          }) => {
+            const text = this.runConversationSearchTool(args);
+            return {
+              content: [{ type: 'text', text }],
+            } as any;
+          }
+        ),
+        tool(
+          'recent_chats',
+          'List recent chats and return Claude-style <chat> blocks.',
+          {
+            n: z.number().int().min(1).max(20).optional(),
+            sort_order: z.enum(['asc', 'desc']).optional(),
+            before: z.string().optional(),
+            after: z.string().optional(),
+          },
+          async (args: {
+            n?: number;
+            sort_order?: 'asc' | 'desc';
+            before?: string;
+            after?: string;
+          }) => {
+            const text = this.runRecentChatsTool(args);
+            return {
+              content: [{ type: 'text', text }],
+            } as any;
+          }
+        ),
+      ];
+      if (config.memoryEnabled) {
+        memoryTools.push(
+          tool(
+            'memory_user_edits',
+            'Manage user memories. action=list|add|update|delete.',
+            {
+              action: z.enum(['list', 'add', 'update', 'delete']),
+              id: z.string().optional(),
+              text: z.string().optional(),
+              confidence: z.number().min(0).max(1).optional(),
+              status: z.enum(['created', 'stale', 'deleted']).optional(),
+              is_explicit: z.boolean().optional(),
+              limit: z.number().int().min(1).max(200).optional(),
+              query: z.string().optional(),
+            },
+            async (args: {
+              action: 'list' | 'add' | 'update' | 'delete';
+              id?: string;
+              text?: string;
+              confidence?: number;
+              status?: 'created' | 'stale' | 'deleted';
+              is_explicit?: boolean;
+              limit?: number;
+              query?: string;
+            }) => {
+              try {
+                const result = this.runMemoryUserEditsTool(args);
+                return {
+                  content: [{ type: 'text', text: result.text }],
+                  isError: result.isError,
+                } as any;
+              } catch (error) {
+                return {
+                  content: [{
+                    type: 'text',
+                    text: this.formatMemoryUserEditsResult({
+                      action: args.action,
+                      successCount: 0,
+                      failedCount: 1,
+                      changedIds: [],
+                      reason: error instanceof Error ? error.message : String(error),
+                    }),
+                  }],
+                  isError: true,
+                } as any;
+              }
+            }
+          )
+        );
+      }
+      options.mcpServers = {
+        ...(options.mcpServers as Record<string, unknown> | undefined),
+        [memoryServerName]: createSdkMcpServer({
+          name: memoryServerName,
+          tools: memoryTools,
+        }),
+      };
+
+      // Create async queue and enqueue the first user message
+      const inputQueue = new AsyncQueue<unknown>();
+      inputQueue.enqueue({
+        type: 'user',
+        session_id: '',
+        message: { role: 'user', content: [{ type: 'text', text: prompt }] },
+        parent_tool_use_id: null,
+      });
+
+      // Call query() with the async iterable — SDK keeps the child process alive
+      const queryResult = await query({ prompt: inputQueue, options } as any);
+      const ttftQueryReady = Date.now();
+      coworkLog('INFO', 'TTFT', 'Timing breakdown (persistent init)', {
+        sessionId,
+        envSetup: ttftEnvReady - ttftStart,
+        sdkLoad: ttftSdkReady - ttftEnvReady,
+        queryInit: ttftQueryReady - ttftSdkReady,
+        total: ttftQueryReady - ttftStart,
+      });
+
+      // Store persistent state on the active session
+      activeSession.inputQueue = inputQueue;
+      activeSession.queryIterator = (queryResult as AsyncIterable<unknown>)[Symbol.asyncIterator]();
+      activeSession.persistentSystemPrompt = systemPrompt;
+
+      // Consume events for this first turn
+      const processAlive = await this.consumePersistentEvents(sessionId, activeSession);
+
+      if (this.isSessionStopRequested(sessionId, activeSession)) {
+        this.cleanupPersistentProcess(activeSession);
+        this.store.updateSession(sessionId, { status: 'idle' });
+        this.clearPendingPermissions(sessionId);
+        this.activeSessions.delete(sessionId);
+        return;
+      }
+
+      this.finalizeStreamingContent(activeSession);
+
+      const session = this.store.getSession(sessionId);
+      if (session?.status !== 'error') {
+        this.store.updateSession(sessionId, { status: 'completed' });
+        this.applyTurnMemoryUpdatesForSession(sessionId);
+        this.emit('complete', sessionId, activeSession.claudeSessionId);
+      }
+
+      // If the process exited unexpectedly, clean up so next turn re-initializes
+      if (!processAlive) {
+        coworkLog('WARN', 'initPersistentProcess', 'Child process exited after first turn', { sessionId });
+        this.cleanupPersistentProcess(activeSession);
+        this.clearPendingPermissions(sessionId);
+        this.activeSessions.delete(sessionId);
+      } else {
+        this.clearPendingPermissions(sessionId);
+        // Keep activeSession in the map for subsequent turns
+      }
+    } catch (error) {
+      if (this.isSessionStopRequested(sessionId, activeSession)) {
+        this.store.updateSession(sessionId, { status: 'idle' });
+        this.cleanupPersistentProcess(activeSession);
+        this.clearPendingPermissions(sessionId);
+        this.activeSessions.delete(sessionId);
+        return;
+      }
+
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      coworkLog('ERROR', 'initPersistentProcess', 'Persistent process failed', {
+        errorMessage,
+        errorStack: error instanceof Error ? error.stack : undefined,
+      });
+
+      this.handleError(sessionId, `${errorMessage}\n\nLog file: ${getCoworkLogPath()}`);
+      this.cleanupPersistentProcess(activeSession);
+      this.clearPendingPermissions(sessionId);
+      this.activeSessions.delete(sessionId);
+      throw error;
+    }
+  }
+
+  /**
+   * Persistent mode: subsequent turns — sends a message to the existing child process.
+   */
+  private async sendToExistingProcess(
+    activeSession: ActiveSession,
+    prompt: string
+  ): Promise<void> {
+    const { sessionId } = activeSession;
+
+    coworkLog('INFO', 'sendToExistingProcess', 'Sending message to persistent process', {
+      sessionId,
+      promptLength: prompt.length,
+    });
+
+    try {
+      // Enqueue user message to the persistent process
+      activeSession.inputQueue!.enqueue({
+        type: 'user',
+        session_id: '',
+        message: { role: 'user', content: [{ type: 'text', text: prompt }] },
+        parent_tool_use_id: null,
+      });
+
+      // Consume events for this turn
+      const processAlive = await this.consumePersistentEvents(sessionId, activeSession);
+
+      if (this.isSessionStopRequested(sessionId, activeSession)) {
+        this.cleanupPersistentProcess(activeSession);
+        this.store.updateSession(sessionId, { status: 'idle' });
+        this.clearPendingPermissions(sessionId);
+        this.activeSessions.delete(sessionId);
+        return;
+      }
+
+      this.finalizeStreamingContent(activeSession);
+
+      const session = this.store.getSession(sessionId);
+      if (session?.status !== 'error') {
+        this.store.updateSession(sessionId, { status: 'completed' });
+        this.applyTurnMemoryUpdatesForSession(sessionId);
+        this.emit('complete', sessionId, activeSession.claudeSessionId);
+      }
+
+      if (!processAlive) {
+        coworkLog('WARN', 'sendToExistingProcess', 'Child process exited', { sessionId });
+        this.cleanupPersistentProcess(activeSession);
+        this.clearPendingPermissions(sessionId);
+        this.activeSessions.delete(sessionId);
+      } else {
+        this.clearPendingPermissions(sessionId);
+      }
+    } catch (error) {
+      if (this.isSessionStopRequested(sessionId, activeSession)) {
+        this.store.updateSession(sessionId, { status: 'idle' });
+        this.cleanupPersistentProcess(activeSession);
+        this.clearPendingPermissions(sessionId);
+        this.activeSessions.delete(sessionId);
+        return;
+      }
+
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      coworkLog('ERROR', 'sendToExistingProcess', 'Persistent process error', {
+        errorMessage,
+        errorStack: error instanceof Error ? error.stack : undefined,
+      });
+
+      this.handleError(sessionId, `${errorMessage}\n\nLog file: ${getCoworkLogPath()}`);
+      this.cleanupPersistentProcess(activeSession);
+      this.clearPendingPermissions(sessionId);
+      this.activeSessions.delete(sessionId);
+      throw error;
+    }
+  }
+
+  /**
+   * Consumes events from the persistent process iterator until a `result` event
+   * (turn complete) or the iterator is done (process exited).
+   * Returns true if the process is still alive, false if it exited.
+   */
+  private async consumePersistentEvents(
+    sessionId: string,
+    activeSession: ActiveSession
+  ): Promise<boolean> {
+    const iterator = activeSession.queryIterator!;
+    let firstEventLogged = false;
+
+    while (true) {
+      const { value: event, done } = await iterator.next();
+      if (done) {
+        // Process exited
+        return false;
+      }
+
+      if (!firstEventLogged) {
+        coworkLog('INFO', 'TTFT', 'First event in turn', {
+          sessionId,
+          persistent: !!activeSession.inputQueue,
+          elapsedMs: Date.now() - (activeSession.ttftStart || 0),
+        });
+        firstEventLogged = true;
+      }
+
+      if (this.isSessionStopRequested(sessionId, activeSession)) {
+        return true;
+      }
+
+      this.handleClaudeEvent(sessionId, event);
+
+      // result event = turn complete, pause consuming and await next user input
+      if (typeof event === 'object' && event !== null && (event as any).type === 'result') {
+        return true;
+      }
+    }
+  }
+
+  /** Cleans up persistent process state on the active session. */
+  private cleanupPersistentProcess(activeSession: ActiveSession): void {
+    if (activeSession.inputQueue && !activeSession.inputQueue.closed) {
+      activeSession.inputQueue.close();
+    }
+    activeSession.inputQueue = undefined;
+    activeSession.queryIterator = undefined;
   }
 
   private async runClaudeCode(
@@ -4044,6 +4597,15 @@ export class CoworkRunner extends EventEmitter {
           activeSession.currentStreamingThinkingMessageId = null;
         }
       } else if (blockType === 'text') {
+        // Log first text token TTFT
+        if (!activeSession.ttftFirstTextLogged && activeSession.ttftStart) {
+          const elapsed = Date.now() - activeSession.ttftStart;
+          coworkLog('INFO', 'TTFT', 'First text stream_event', {
+            sessionId,
+            elapsedMs: elapsed,
+          });
+          activeSession.ttftFirstTextLogged = true;
+        }
         // Start a new assistant message for streaming
         const initialTextRaw = typeof contentBlock.text === 'string' ? contentBlock.text : '';
         const initialText = this.truncateLargeContent(initialTextRaw, STREAMING_TEXT_MAX_CHARS);
