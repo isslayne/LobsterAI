@@ -133,7 +133,7 @@
 | [ ] | 2026-02-23 | `afd01ac` | feat: 添加 music-search skill |
 | [x] | 2026-02-23 | `b87489c` | feat: fix 调用web-search 时搜索引擎有乱码 |
 | [x] | 2026-02-23 | `c4db54d` | feat: optimize logic and code |
-| [ ] | 2026-02-23 | `ad070cf` | feat: mod skill text |
+| [x] | 2026-02-23 | `ad070cf` | feat: mod skill text |
 | [ ] | 2026-02-24 | `0cc5663` | feat: mod skills tag |
 | [ ] | 2026-02-24 | `e8244dc` | feat: add seedance & seedream && technology news search skills |
 | [ ] | 2026-02-26 | `c0b9195` | fix: skill的基本信息解析支持完整的yaml格式 |
@@ -267,7 +267,7 @@
 | 10 | [x] | 02-23 | `983c165` | Skill | feat: add film search skill |
 | 11 | [x] | 02-23 | `c4db54d` | Skill | feat: optimize logic and code |
 | 12 | [x] | 02-23 | `b87489c` | Skill | feat: fix 调用web-search 时搜索引擎有乱码 |
-| 13 | [ ] | 02-23 | `ad070cf` | Skill | feat: mod skill text |
+| 13 | [x] | 02-23 | `ad070cf` | Skill | feat: mod skill text |
 | 14 | [ ] | 02-23 | `ae267c7` | IM | fix(im): sanitize sensitive data in logs, unify HTTP with proxy support |
 | 15 | [ ] | 02-23 | `63fd59e` | 配置 | chore: upgrade typescript-eslint to v8 and add eslint config |
 | 16 | [ ] | 02-23 | `afd01ac` | Skill | feat: 添加 music-search skill |
