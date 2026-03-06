@@ -91,7 +91,7 @@
 | [ ] | 2026-02-22 | `3c82362` | feat: 支持云信 NIM 作为 IM 机器人 |
 | [ ] | 2026-02-23 | `e22b6f7` | fix: 关闭云信通道时闪退 |
 | [ ] | 2026-02-23 | `17c339f` | chore: 优化开启云信通道时卡顿问题 |
-| [ ] | 2026-02-23 | `ae267c7` | fix(im): sanitize sensitive data in logs, unify HTTP with proxy support, and retry recoverable 400 errors |
+| [x] | 2026-02-23 | `ae267c7` | fix(im): sanitize sensitive data in logs, unify HTTP with proxy support, and retry recoverable 400 errors |
 | [ ] | 2026-02-24 | `0fb0aac` | fix: 飞书renderMode默认为card，支持markdown；IM返回过滤思考内容 |
 | [ ] | 2026-02-24 | `4c3d762` | fix: 取消IM会话超时限制 |
 | [ ] | 2026-02-24 | `06de409` | feat: Telegram机器人支持User ID白名单机制 |
@@ -268,7 +268,7 @@
 | 11 | [x] | 02-23 | `c4db54d` | Skill | feat: optimize logic and code |
 | 12 | [x] | 02-23 | `b87489c` | Skill | feat: fix 调用web-search 时搜索引擎有乱码 |
 | 13 | [x] | 02-23 | `ad070cf` | Skill | feat: mod skill text |
-| 14 | [ ] | 02-23 | `ae267c7` | IM | fix(im): sanitize sensitive data in logs, unify HTTP with proxy support |
+| 14 | [x] | 02-23 | `ae267c7` | IM | fix(im): sanitize sensitive data in logs, unify HTTP with proxy support |
 | 15 | [ ] | 02-23 | `63fd59e` | 配置 | chore: upgrade typescript-eslint to v8 and add eslint config |
 | 16 | [ ] | 02-23 | `afd01ac` | Skill | feat: 添加 music-search skill |
 | 17 | [ ] | 02-23 | `7435158` | 配置 | feat: mod electron-builder.json |
