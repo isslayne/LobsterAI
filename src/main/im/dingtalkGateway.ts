@@ -79,6 +79,43 @@ export class DingTalkGateway extends EventEmitter {
     super();
   }
 
+  /**
+   * Monkey-patch SDK's _connect() to fix two bugs in dingtalk-stream v2.1.4:
+   * 1. socket 'error' event doesn't trigger 'close' → autoReconnect never fires (zombie connection)
+   * 2. _connect() resolves before WebSocket 'open' event fires → premature "connected" state
+   */
+  private patchSdkConnection(client: any): void {
+    const origConnect = client._connect?.bind(client);
+    if (!origConnect) return;
+
+    client._connect = function () {
+      return new Promise<void>((resolve, reject) => {
+        origConnect().then(() => {
+          const socket = client.socket;
+          if (!socket) return reject(new Error('No socket after _connect'));
+
+          // Fix C: Wait for actual WebSocket open event before resolving
+          if (socket.readyState === 1 /* OPEN */) {
+            resolve();
+          } else {
+            socket.once('open', () => resolve());
+            socket.once('error', (err: Error) => reject(err));
+          }
+
+          // Fix A: Force socket.terminate() on error to trigger 'close' → autoReconnect
+          const origListeners = socket.listeners('error');
+          socket.removeAllListeners('error');
+          socket.on('error', (err: Error) => {
+            for (const fn of origListeners) fn(err);
+            if (socket.readyState !== socket.CLOSED) {
+              socket.terminate();
+            }
+          });
+        }).catch(reject);
+      });
+    };
+  }
+
   private patchSdkDebugLogger(client: any): void {
     if (!client || typeof client.printDebug !== 'function') {
       return;
@@ -301,6 +338,7 @@ export class DingTalkGateway extends EventEmitter {
         debug: config.debug || false,
         keepAlive: true,
       });
+      this.patchSdkConnection(this.client);
       if (config.debug) {
         this.patchSdkDebugLogger(this.client);
       }
@@ -324,7 +362,21 @@ export class DingTalkGateway extends EventEmitter {
           }
 
           const data = JSON.parse(res.data) as DingTalkInboundMessage;
-          await this.handleInboundMessage(data);
+
+          // asyncMode (markdown only): send immediate "processing" text, handle in background
+          const isAsyncMarkdown = this.config?.asyncMode && this.config?.messageType !== 'card';
+          if (isAsyncMarkdown) {
+            if (data.sessionWebhook) {
+              this.sendBySession(data.sessionWebhook, '🫡 消息已收到，处理中...', {
+                atUserId: data.senderStaffId || data.senderId
+              }).catch(err => this.log('[DingTalk Gateway] Failed to send async ack:', err));
+            }
+            this.handleInboundMessage(data).catch(err => {
+              console.error('[DingTalk Gateway] Async message processing error:', err.message);
+            });
+          } else {
+            await this.handleInboundMessage(data);
+          }
         } catch (error: any) {
           console.error(`[DingTalk Gateway] Error processing message: ${error.message}`);
           this.status.lastError = error.message;

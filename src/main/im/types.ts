@@ -16,6 +16,7 @@ export interface DingTalkConfig {
   cardTemplateId?: string;
   cardTemplateKey?: string;
   debug?: boolean;
+  asyncMode?: boolean;
 }
 
 export interface DingTalkGatewayStatus {
