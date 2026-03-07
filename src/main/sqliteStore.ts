@@ -173,6 +173,8 @@ export class SqliteStore {
         execution_mode TEXT NOT NULL DEFAULT 'auto',
         expires_at TEXT,
         notify_platforms_json TEXT NOT NULL DEFAULT '[]',
+        notify_content_type TEXT NOT NULL DEFAULT 'status',
+        notify_custom_text TEXT NOT NULL DEFAULT '',
         next_run_at_ms INTEGER,
         last_run_at_ms INTEGER,
         last_status TEXT,
@@ -287,6 +289,16 @@ export class SqliteStore {
 
         if (!stColumns.includes('notify_platforms_json')) {
           this.db.run("ALTER TABLE scheduled_tasks ADD COLUMN notify_platforms_json TEXT NOT NULL DEFAULT '[]'");
+          this.save();
+        }
+
+        if (!stColumns.includes('notify_content_type')) {
+          this.db.run("ALTER TABLE scheduled_tasks ADD COLUMN notify_content_type TEXT NOT NULL DEFAULT 'status'");
+          this.save();
+        }
+
+        if (!stColumns.includes('notify_custom_text')) {
+          this.db.run("ALTER TABLE scheduled_tasks ADD COLUMN notify_custom_text TEXT NOT NULL DEFAULT ''");
           this.save();
         }
       }

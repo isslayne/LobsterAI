@@ -263,6 +263,10 @@ contextBridge.exposeInMainWorld('electron', {
       ipcRenderer.on('im:message:received', handler);
       return () => ipcRenderer.removeListener('im:message:received', handler);
     },
+
+    // Manual notification
+    sendNotification: (platform: string, text: string) =>
+      ipcRenderer.invoke('im:sendNotification', platform, text),
   },
   scheduledTasks: {
     // Task CRUD

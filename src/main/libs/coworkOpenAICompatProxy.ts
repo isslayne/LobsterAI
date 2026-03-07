@@ -2105,6 +2105,8 @@ async function handleCreateScheduledTask(
     executionMode: input.executionMode || 'auto',
     expiresAt: input.expiresAt || null,
     notifyPlatforms: input.notifyPlatforms || [],
+    notifyContentType: input.notifyContentType || 'status',
+    notifyCustomText: input.notifyCustomText || '',
     enabled: input.enabled !== false,
   };
 

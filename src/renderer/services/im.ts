@@ -208,6 +208,13 @@ class IMService {
   }
 
   /**
+   * Send notification to a platform's last conversation
+   */
+  async sendNotification(platform: string, text: string): Promise<{ success: boolean; error?: string }> {
+    return window.electron.im.sendNotification(platform, text);
+  }
+
+  /**
    * Check if any gateway is connected
    */
   isAnyConnected(): boolean {

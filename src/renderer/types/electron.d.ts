@@ -312,6 +312,7 @@ interface IElectronAPI {
     getStatus: () => Promise<{ success: boolean; status?: IMGatewayStatus; error?: string }>;
     onStatusChange: (callback: (status: IMGatewayStatus) => void) => () => void;
     onMessageReceived: (callback: (message: IMMessage) => void) => () => void;
+    sendNotification: (platform: string, text: string) => Promise<{ success: boolean; error?: string }>;
   };
   scheduledTasks: {
     list: () => Promise<any>;

@@ -626,8 +626,7 @@ export class IMGatewayManager extends EventEmitter {
    */
   async sendNotification(platform: IMPlatform, text: string): Promise<boolean> {
     if (!this.isConnected(platform)) {
-      console.warn(`[IMGatewayManager] Cannot send notification: ${platform} is not connected`);
-      return false;
+      throw new Error(`${platform} is not connected`);
     }
 
     try {

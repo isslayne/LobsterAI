@@ -1696,6 +1696,15 @@ if (!gotTheLock) {
     }
   });
 
+  ipcMain.handle('im:sendNotification', async (_event, platform: string, text: string) => {
+    try {
+      await getIMGatewayManager().sendNotification(platform as IMPlatform, text);
+      return { success: true };
+    } catch (error: any) {
+      return { success: false, error: error.message };
+    }
+  });
+
   ipcMain.handle('generate-session-title', async (_event, userInput: string | null) => {
     return generateSessionTitle(userInput);
   });

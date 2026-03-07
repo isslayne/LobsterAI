@@ -25,6 +25,7 @@ export interface Schedule {
 }
 
 export type NotifyPlatform = 'dingtalk' | 'feishu' | 'telegram' | 'discord';
+export type NotifyContentType = 'status' | 'result' | 'custom';
 
 export interface ScheduledTask {
   id: string;
@@ -38,6 +39,8 @@ export interface ScheduledTask {
   executionMode: 'auto' | 'local' | 'sandbox';
   expiresAt: string | null;
   notifyPlatforms: NotifyPlatform[];
+  notifyContentType: NotifyContentType;
+  notifyCustomText: string;
   state: TaskState;
   createdAt: string;
   updatedAt: string;
@@ -65,6 +68,8 @@ export interface ScheduledTaskInput {
   executionMode: 'auto' | 'local' | 'sandbox';
   expiresAt: string | null;
   notifyPlatforms: NotifyPlatform[];
+  notifyContentType: NotifyContentType;
+  notifyCustomText: string;
   enabled: boolean;
 }
 
@@ -81,6 +86,8 @@ interface TaskRow {
   execution_mode: string;
   expires_at: string | null;
   notify_platforms_json: string;
+  notify_content_type: string;
+  notify_custom_text: string;
   next_run_at_ms: number | null;
   last_run_at_ms: number | null;
   last_status: string | null;
@@ -195,8 +202,9 @@ export class ScheduledTaskStore {
       INSERT INTO scheduled_tasks
         (id, name, description, enabled, schedule_json, prompt,
          working_directory, system_prompt, execution_mode, expires_at,
-         notify_platforms_json, next_run_at_ms, consecutive_errors, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+         notify_platforms_json, notify_content_type, notify_custom_text,
+         next_run_at_ms, consecutive_errors, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
     `, [
       id, input.name, input.description,
       input.enabled ? 1 : 0,
@@ -205,6 +213,8 @@ export class ScheduledTaskStore {
       input.workingDirectory, input.systemPrompt, input.executionMode,
       input.expiresAt ?? null,
       JSON.stringify(input.notifyPlatforms ?? []),
+      input.notifyContentType ?? 'status',
+      input.notifyCustomText ?? '',
       nextRunAtMs,
       now, now,
     ]);
@@ -228,6 +238,8 @@ export class ScheduledTaskStore {
     const executionMode = input.executionMode ?? existing.executionMode;
     const expiresAt = input.expiresAt !== undefined ? input.expiresAt : existing.expiresAt;
     const notifyPlatforms = input.notifyPlatforms !== undefined ? input.notifyPlatforms : existing.notifyPlatforms;
+    const notifyContentType = input.notifyContentType !== undefined ? input.notifyContentType : existing.notifyContentType;
+    const notifyCustomText = input.notifyCustomText !== undefined ? input.notifyCustomText : existing.notifyCustomText;
 
     // Recalculate next run if schedule or enabled changed
     let nextRunAtMs = existing.state.nextRunAtMs;
@@ -242,6 +254,7 @@ export class ScheduledTaskStore {
       SET name = ?, description = ?, enabled = ?, schedule_json = ?,
           prompt = ?, working_directory = ?, system_prompt = ?,
           execution_mode = ?, expires_at = ?, notify_platforms_json = ?,
+          notify_content_type = ?, notify_custom_text = ?,
           next_run_at_ms = ?, updated_at = ?
       WHERE id = ?
     `, [
@@ -252,6 +265,8 @@ export class ScheduledTaskStore {
       systemPrompt, executionMode,
       expiresAt,
       JSON.stringify(notifyPlatforms),
+      notifyContentType,
+      notifyCustomText,
       nextRunAtMs, now, id,
     ]);
 
@@ -522,6 +537,8 @@ export class ScheduledTaskStore {
       executionMode: row.execution_mode as 'auto' | 'local' | 'sandbox',
       expiresAt: row.expires_at,
       notifyPlatforms,
+      notifyContentType: (row.notify_content_type as NotifyContentType) || 'status',
+      notifyCustomText: row.notify_custom_text || '',
       state: {
         nextRunAtMs: row.next_run_at_ms,
         lastRunAtMs: row.last_run_at_ms,

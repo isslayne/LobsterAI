@@ -136,9 +136,18 @@ export class Scheduler {
     let success = false;
     let error: string | null = null;
 
+    // custom 模式：不调用 AI，直接发送自定义文本
+    const skipAI = task.notifyContentType === 'custom'
+      && task.notifyPlatforms.length > 0
+      && !!task.notifyCustomText;
+
     try {
-      sessionId = await this.startCoworkSession(task);
-      success = true;
+      if (skipAI) {
+        success = true;
+      } else {
+        sessionId = await this.startCoworkSession(task);
+        success = true;
+      }
     } catch (err: unknown) {
       error = err instanceof Error ? err.message : String(err);
       console.error(`[Scheduler] Task ${task.id} failed:`, error);
@@ -188,7 +197,7 @@ export class Scheduler {
 
         // Send IM notifications
         if (task.notifyPlatforms && task.notifyPlatforms.length > 0) {
-          await this.sendNotifications(task, success, durationMs, error);
+          await this.sendNotifications(task, success, durationMs, error, sessionId);
         }
 
         // Emit final updates
@@ -257,30 +266,67 @@ export class Scheduler {
     task: ScheduledTask,
     success: boolean,
     durationMs: number,
-    error: string | null
+    error: string | null,
+    sessionId: string | null
   ): Promise<void> {
     const imManager = this.getIMGatewayManager?.();
     if (!imManager) return;
 
-    const status = success ? '✅ 成功' : '❌ 失败';
-    const durationStr = durationMs < 1000
-      ? `${durationMs}ms`
-      : `${(durationMs / 1000).toFixed(1)}s`;
+    const contentType = task.notifyContentType || 'status';
+    let message: string;
 
-    let message = `📋 定时任务通知\n\n任务: ${task.name}\n状态: ${status}\n耗时: ${durationStr}`;
-    if (error) {
-      message += `\n错误: ${error}`;
+    if (contentType === 'custom' && task.notifyCustomText) {
+      message = task.notifyCustomText;
+    } else if (contentType === 'result' && sessionId) {
+      // 获取 session 的最后一条 assistant 消息作为通知内容
+      const session = this.coworkStore.getSession(sessionId);
+      const lastAssistant = session?.messages
+        ?.filter(m => m.type === 'assistant')
+        .pop();
+      if (lastAssistant?.content) {
+        // 截断过长内容
+        const maxLen = 2000;
+        message = lastAssistant.content.length > maxLen
+          ? lastAssistant.content.slice(0, maxLen) + '...'
+          : lastAssistant.content;
+      } else {
+        // Fallback to status mode
+        message = this.buildStatusMessage(task.name, success, durationMs, error);
+      }
+    } else {
+      message = this.buildStatusMessage(task.name, success, durationMs, error);
     }
 
     for (const platform of task.notifyPlatforms) {
       try {
-        await imManager.sendNotification(platform, message);
-        console.log(`[Scheduler] Notification sent via ${platform} for task ${task.id}`);
+        const sent = await imManager.sendNotification(platform, message);
+        if (sent) {
+          console.log(`[Scheduler] Notification sent via ${platform} for task ${task.id}`);
+        } else {
+          console.warn(`[Scheduler] Notification not sent via ${platform} (not connected or no conversation)`);
+        }
       } catch (err: unknown) {
         const errMsg = err instanceof Error ? err.message : String(err);
         console.warn(`[Scheduler] Failed to send notification via ${platform}: ${errMsg}`);
       }
     }
+  }
+
+  private buildStatusMessage(
+    taskName: string,
+    success: boolean,
+    durationMs: number,
+    error: string | null
+  ): string {
+    const status = success ? '✅ 成功' : '❌ 失败';
+    const durationStr = durationMs < 1000
+      ? `${durationMs}ms`
+      : `${(durationMs / 1000).toFixed(1)}s`;
+    let message = `📋 定时任务通知\n\n任务: ${taskName}\n状态: ${status}\n耗时: ${durationStr}`;
+    if (error) {
+      message += `\n错误: ${error}`;
+    }
+    return message;
   }
 
   // --- Manual Execution ---

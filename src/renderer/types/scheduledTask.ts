@@ -34,6 +34,9 @@ export interface TaskState {
 // IM 通知平台类型
 export type NotifyPlatform = 'dingtalk' | 'feishu' | 'telegram' | 'discord';
 
+// 通知内容类型
+export type NotifyContentType = 'status' | 'result' | 'custom';
+
 // 定时任务
 export interface ScheduledTask {
   id: string;
@@ -47,6 +50,8 @@ export interface ScheduledTask {
   executionMode: 'auto' | 'local' | 'sandbox';
   expiresAt: string | null; // ISO 8601 日期（精确到天），null 表示不过期
   notifyPlatforms: NotifyPlatform[]; // 任务完成后通知的 IM 平台
+  notifyContentType: NotifyContentType; // 通知内容类型
+  notifyCustomText: string; // 自定义通知内容（仅 'custom' 时使用）
   state: TaskState;
   createdAt: string;
   updatedAt: string;
@@ -81,6 +86,8 @@ export interface ScheduledTaskInput {
   executionMode: 'auto' | 'local' | 'sandbox';
   expiresAt: string | null; // ISO 8601 日期（精确到天），null 表示不过期
   notifyPlatforms: NotifyPlatform[]; // 任务完成后通知的 IM 平台
+  notifyContentType: NotifyContentType; // 通知内容类型
+  notifyCustomText: string; // 自定义通知内容（仅 'custom' 时使用）
   enabled: boolean;
 }
 

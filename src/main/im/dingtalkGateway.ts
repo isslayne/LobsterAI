@@ -1046,7 +1046,7 @@ export class DingTalkGateway extends EventEmitter {
    */
   async sendNotification(text: string): Promise<void> {
     if (!this.lastConversation) {
-      throw new Error('No conversation available for notification');
+      throw new Error('No active DingTalk conversation. Please send a message to the bot first.');
     }
     await this.sendBySession(this.lastConversation.sessionWebhook, text);
     this.status.lastOutboundAt = Date.now();

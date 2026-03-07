@@ -4,7 +4,7 @@ import { RootState } from '../../store';
 import { setViewMode } from '../../store/slices/scheduledTaskSlice';
 import { scheduledTaskService } from '../../services/scheduledTask';
 import { i18nService } from '../../services/i18n';
-import type { ScheduledTask, Schedule, ScheduledTaskInput, NotifyPlatform } from '../../types/scheduledTask';
+import type { ScheduledTask, Schedule, ScheduledTaskInput, NotifyPlatform, NotifyContentType } from '../../types/scheduledTask';
 
 type ScheduleMode = 'once' | 'daily' | 'weekly' | 'monthly';
 
@@ -99,6 +99,8 @@ const TaskForm: React.FC<TaskFormProps> = ({ task, isSidebarCollapsed, isCollaps
   const [executionMode, setExecutionMode] = useState<'auto' | 'local' | 'sandbox'>(task?.executionMode ?? 'auto');
   const [expiresAt, setExpiresAt] = useState(task?.expiresAt ?? '');
   const [notifyPlatforms, setNotifyPlatforms] = useState<NotifyPlatform[]>(task?.notifyPlatforms ?? []);
+  const [notifyContentType, setNotifyContentType] = useState<NotifyContentType>(task?.notifyContentType ?? 'status');
+  const [notifyCustomText, setNotifyCustomText] = useState(task?.notifyCustomText ?? '');
   const [notifyDropdownOpen, setNotifyDropdownOpen] = useState(false);
   const notifyDropdownRef = useRef<HTMLDivElement>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -163,6 +165,8 @@ const TaskForm: React.FC<TaskFormProps> = ({ task, isSidebarCollapsed, isCollaps
         executionMode,
         expiresAt: expiresAt || null,
         notifyPlatforms,
+        notifyContentType,
+        notifyCustomText,
         enabled: task?.enabled ?? true,
       };
       if (isEdit && task) {
@@ -490,6 +494,52 @@ const TaskForm: React.FC<TaskFormProps> = ({ task, isSidebarCollapsed, isCollaps
               </div>
             )}
           </div>
+
+          {notifyPlatforms.length > 0 && (
+            <p className="mt-1.5 text-xs text-content-tertiary">
+              {i18nService.t('scheduledTasksFormNotifyHint')}
+            </p>
+          )}
+
+          {/* Notification Content Type */}
+          {notifyPlatforms.length > 0 && (
+            <div className="mt-3">
+              <label className="block text-sm font-medium text-content mb-2">
+                {i18nService.t('scheduledTasksFormNotifyContentType')}
+              </label>
+              <div className="space-y-2">
+                {(['status', 'result', 'custom'] as NotifyContentType[]).map((type) => (
+                  <label key={type} className="flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="notifyContentType"
+                      value={type}
+                      checked={notifyContentType === type}
+                      onChange={() => setNotifyContentType(type)}
+                      className="accent-accent mt-0.5"
+                    />
+                    <div>
+                      <span className="text-sm text-content">
+                        {i18nService.t(`scheduledTasksFormNotifyContent${type.charAt(0).toUpperCase() + type.slice(1)}`)}
+                      </span>
+                      <span className="text-xs text-content-secondary ml-1">
+                        {i18nService.t(`scheduledTasksFormNotifyContent${type.charAt(0).toUpperCase() + type.slice(1)}Hint`)}
+                      </span>
+                    </div>
+                  </label>
+                ))}
+              </div>
+              {notifyContentType === 'custom' && (
+                <textarea
+                  value={notifyCustomText}
+                  onChange={(e) => setNotifyCustomText(e.target.value)}
+                  placeholder={i18nService.t('scheduledTasksFormNotifyCustomTextPlaceholder')}
+                  className={inputClass + ' mt-2 min-h-[80px] resize-y'}
+                  rows={3}
+                />
+              )}
+            </div>
+          )}
         </div>
 
         {/* Actions */}
