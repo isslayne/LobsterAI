@@ -174,7 +174,7 @@ const UserMessageView: React.FC<{ message: CoworkMessage; skills: Skill[] }> = (
                   {formatTime(message.timestamp)}
                 </div>
               ) : null}
-              <div className="w-fit max-w-[42rem] rounded-2xl rounded-br-[4px] px-4 py-3 bg-gradient-to-br from-[#7C6EF6] to-[#5B8DEF] text-white shadow-subtle">
+              <div className="w-fit max-w-[42rem] rounded-2xl rounded-br-[4px] px-4 py-3 text-white shadow-subtle" style={{ background: 'linear-gradient(to bottom right, var(--t-accent), var(--t-bubble-gradient-to))' }}>
                 {imagePaths.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-2">
                     {imagePaths.map(path => (

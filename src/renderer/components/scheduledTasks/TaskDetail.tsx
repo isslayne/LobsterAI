@@ -85,7 +85,7 @@ interface StatusInfo {
 
 function getStatusInfo(task: ScheduledTask): StatusInfo {
   if (task.state.runningAtMs) {
-    return { label: i18nService.t('scheduledTasksStatusExecuting'), color: '#7C6EF6', iconColor: '#7C6EF6', iconName: 'zap' };
+    return { label: i18nService.t('scheduledTasksStatusExecuting'), color: 'var(--t-accent)', iconColor: 'var(--t-accent)', iconName: 'zap' };
   }
   if (!task.enabled) {
     return { label: i18nService.t('scheduledTasksStatusPaused'), color: '#F5A623', iconColor: '#F5A623', iconName: 'pause' };
@@ -110,7 +110,7 @@ function getRunBadgeStyle(status: string): RunBadgeStyle {
   if (status === 'error') {
     return { dotColor: '#F06060', textColor: '#F06060', bg: 'rgba(240,96,96,0.08)', border: 'rgba(240,96,96,0.18)' };
   }
-  return { dotColor: '#7C6EF6', textColor: '#7C6EF6', bg: 'rgba(124,110,246,0.08)', border: 'rgba(124,110,246,0.18)' };
+  return { dotColor: 'var(--t-accent)', textColor: 'var(--t-accent)', bg: 'var(--t-accent-bg)', border: 'var(--t-accent-bg-hover)' };
 }
 
 interface TaskDetailProps {
@@ -259,7 +259,7 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task, isSidebarCollapsed, isCol
             onClick={handleRunNow}
             disabled={!!task.state.runningAtMs}
             className="flex items-center transition-opacity hover:opacity-80 disabled:opacity-50"
-            style={{ height: 32, borderRadius: 8, background: '#7C6EF6', padding: '0 14px', gap: 6 }}
+            style={{ height: 32, borderRadius: 8, background: 'var(--t-accent)', padding: '0 14px', gap: 6 }}
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="white">
               <polygon points="5,3 19,12 5,21" />
@@ -351,8 +351,8 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task, isSidebarCollapsed, isCol
           {/* stat-rate */}
           <div className="flex-1 flex flex-col" style={{ borderRadius: 12, background: '#161822', border: '1px solid #2A2C40', padding: '16px 18px', gap: 10 }}>
             <div className="flex items-center" style={{ gap: 8 }}>
-              <div className="flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(124,110,246,0.09)', border: '1px solid rgba(124,110,246,0.19)' }}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7C6EF6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <div className="flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--t-accent-bg)', border: '1px solid var(--t-accent-bg-hover)' }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--t-accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" /><polyline points="16 7 22 7 22 13" />
                 </svg>
               </div>
@@ -360,7 +360,7 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task, isSidebarCollapsed, isCol
             </div>
             <span style={{ fontSize: 24, fontWeight: 700, color: '#EAEAF0' }}>{stats.totalRecent > 0 ? `${stats.rate}%` : '-'}</span>
             <div style={{ height: 4, borderRadius: 2, background: '#2A2C40', overflow: 'hidden' }}>
-              <div style={{ height: '100%', borderRadius: 2, background: '#7C6EF6', width: `${stats.rate}%`, transition: 'width 0.3s' }} />
+              <div style={{ height: '100%', borderRadius: 2, background: 'var(--t-accent)', width: `${stats.rate}%`, transition: 'width 0.3s' }} />
             </div>
             <span style={{ fontSize: 11, color: '#5C5E76' }}>
               {stats.totalRecent > 0 ? `${stats.successCount} / ${stats.totalRecent} 次成功` : '-'}
@@ -482,11 +482,11 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task, isSidebarCollapsed, isCol
                   className="flex items-center transition-colors"
                   style={{
                     height: 28, borderRadius: 6, padding: '0 12px',
-                    background: isActive ? 'rgba(124,110,246,0.09)' : '#1C1E2C',
-                    border: `1px solid ${isActive ? 'rgba(124,110,246,0.25)' : '#2A2C40'}`,
+                    background: isActive ? 'var(--t-accent-bg)' : '#1C1E2C',
+                    border: `1px solid ${isActive ? 'var(--t-accent-border)' : '#2A2C40'}`,
                   }}
                 >
-                  <span style={{ fontSize: 12, fontWeight: isActive ? 500 : 400, color: isActive ? '#C4BFFA' : '#5C5E76' }}>
+                  <span style={{ fontSize: 12, fontWeight: isActive ? 500 : 400, color: isActive ? 'var(--t-accent-pale)' : '#5C5E76' }}>
                     {i18nService.t(labelKey)}
                   </span>
                 </button>
@@ -566,12 +566,12 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ task, isSidebarCollapsed, isCol
                           }));
                         }}
                         className="flex items-center shrink-0 ml-2 transition-opacity hover:opacity-80"
-                        style={{ height: 28, borderRadius: 6, padding: '0 12px', gap: 5, background: 'rgba(124,110,246,0.09)', border: '1px solid rgba(124,110,246,0.25)' }}
+                        style={{ height: 28, borderRadius: 6, padding: '0 12px', gap: 5, background: 'var(--t-accent-bg)', border: '1px solid var(--t-accent-border)' }}
                       >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C4BFFA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--t-accent-pale)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
                         </svg>
-                        <span style={{ fontSize: 11, fontWeight: 500, color: '#C4BFFA' }}>{i18nService.t('scheduledTasksViewSession')}</span>
+                        <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--t-accent-pale)' }}>{i18nService.t('scheduledTasksViewSession')}</span>
                       </button>
                     )}
                   </div>

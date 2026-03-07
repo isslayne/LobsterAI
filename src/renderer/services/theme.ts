@@ -1,17 +1,12 @@
 import { configService } from './config';
 
 type ThemeType = 'light' | 'dark' | 'system';
-type ThemeStyle = 'tahoe';
-
-const THEME_STYLE_MAP: Record<'light' | 'dark', ThemeStyle> = {
-  dark: 'tahoe',
-  light: 'tahoe',
-};
+export type ThemeStyle = 'tahoe' | 'steelblue';
 
 class ThemeService {
   private mediaQuery: MediaQueryList | null = null;
   private currentTheme: ThemeType = 'system';
-  private appliedStyle: ThemeStyle | null = null;
+  private currentStyle: ThemeStyle = 'tahoe';
   private initialized = false;
   private mediaQueryListener: ((event: MediaQueryListEvent) => void) | null = null;
 
@@ -29,6 +24,7 @@ class ThemeService {
 
     try {
       const config = configService.getConfig();
+      this.currentStyle = config.themeStyle || 'tahoe';
       this.setTheme(config.theme);
 
       if (this.mediaQuery) {
@@ -46,17 +42,10 @@ class ThemeService {
   }
 
   setTheme(theme: ThemeType): void {
+    this.currentTheme = theme;
     const effectiveTheme = theme === 'system'
       ? (this.mediaQuery?.matches ? 'dark' : 'light')
       : theme;
-
-    const targetStyle = THEME_STYLE_MAP[effectiveTheme];
-
-    if (this.currentTheme === theme && this.appliedStyle === targetStyle) {
-      return;
-    }
-
-    this.currentTheme = theme;
     this.applyTheme(effectiveTheme);
   }
 
@@ -71,17 +60,21 @@ class ThemeService {
     return this.currentTheme;
   }
 
+  setStyle(style: ThemeStyle): void {
+    if (this.currentStyle === style) return;
+    this.currentStyle = style;
+    const root = document.documentElement;
+    root.setAttribute('data-theme', style);
+  }
+
+  getStyle(): ThemeStyle {
+    return this.currentStyle;
+  }
+
   private applyTheme(theme: 'light' | 'dark'): void {
-    const style = THEME_STYLE_MAP[theme];
-
-    if (this.appliedStyle === style) {
-      return;
-    }
-
-    this.appliedStyle = style;
     const root = document.documentElement;
 
-    root.setAttribute('data-theme', style);
+    root.setAttribute('data-theme', this.currentStyle);
 
     root.classList.remove('dark', 'light');
     root.classList.add(theme);

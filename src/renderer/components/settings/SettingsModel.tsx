@@ -564,7 +564,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
                   type={showApiKey ? 'text' : 'password'}
                   value={currentProvider.apiKey}
                   onChange={(e) => updateProvider(activeProvider, { apiKey: e.target.value })}
-                  className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 pr-9 focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent"
+                  className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 pr-9 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
                   placeholder="sk-..."
                 />
                 <button
@@ -589,7 +589,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
               type="text"
               value={currentProvider.baseUrl}
               onChange={(e) => updateProvider(activeProvider, { baseUrl: e.target.value })}
-              className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent"
+              className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
               placeholder={i18nService.t('baseUrlPlaceholder') || 'https://api.example.com'}
             />
           </div>
@@ -713,7 +713,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
                 type="button"
                 onClick={() => void onSave()}
                 disabled={isSaving}
-                className="w-20 h-[34px] rounded-lg border border-[#7C6EF640] bg-[#7C6EF618] text-[13px] text-accent font-medium disabled:opacity-50 hover:opacity-90 transition-opacity active:scale-[0.98]"
+                className="w-20 h-[34px] rounded-lg border border-accent-border bg-accent-bg text-[13px] text-accent font-medium disabled:opacity-50 hover:opacity-90 transition-opacity active:scale-[0.98]"
               >
                 {isSaving ? (i18nService.t('saving') || '保存中') : (i18nService.t('save') || '保存')}
               </button>
@@ -761,7 +761,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
                   type="text"
                   value={newModelName}
                   onChange={(e) => { setNewModelName(e.target.value); setModelFormError(null); }}
-                  className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent"
+                  className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
                   placeholder="GPT-4"
                 />
               </div>
@@ -773,7 +773,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
                   type="text"
                   value={newModelId}
                   onChange={(e) => { setNewModelId(e.target.value); setModelFormError(null); }}
-                  className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent"
+                  className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
                   placeholder="gpt-4"
                 />
               </div>

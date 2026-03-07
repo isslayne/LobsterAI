@@ -393,9 +393,9 @@ const CoworkView: React.FC<CoworkViewProps> = ({
                 icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>,
               },
               {
-                color: '#7C6EF6',
-                activeClass: 'bg-[#7C6EF618] border-[#7C6EF660] text-[#7C6EF6]',
-                hoverClass: 'hover:bg-[#7C6EF618] hover:border-[#7C6EF660] hover:text-[#7C6EF6]',
+                color: 'var(--t-accent)',
+                activeClass: 'bg-accent-bg-hover border-accent-bg-strong text-accent',
+                hoverClass: 'hover:bg-accent-bg-hover hover:border-accent-bg-strong hover:text-accent',
                 icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
               },
             ];

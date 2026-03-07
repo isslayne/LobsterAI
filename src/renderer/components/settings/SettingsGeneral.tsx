@@ -5,6 +5,8 @@ import HoverSelect from '../shared/HoverSelect';
 export interface SettingsGeneralProps {
   theme: 'light' | 'dark' | 'system';
   onThemeChange: (theme: 'light' | 'dark' | 'system') => void;
+  themeStyle: 'tahoe' | 'steelblue';
+  onThemeStyleChange: (style: 'tahoe' | 'steelblue') => void;
   language: LanguageType;
   onLanguageChange: (language: LanguageType) => void;
   autoLaunch: boolean;
@@ -16,7 +18,7 @@ export interface SettingsGeneralProps {
 }
 
 const SettingsGeneral: React.FC<SettingsGeneralProps> = ({
-  theme, onThemeChange, language, onLanguageChange, autoLaunch, onAutoLaunchChange,
+  theme, onThemeChange, themeStyle, onThemeStyleChange, language, onLanguageChange, autoLaunch, onAutoLaunchChange,
   systemPrompt, onSystemPromptChange, attachmentPath, onAttachmentPathChange,
 }) => {
   const [isUpdatingAutoLaunch, setIsUpdatingAutoLaunch] = useState(false);
@@ -88,6 +90,34 @@ const SettingsGeneral: React.FC<SettingsGeneralProps> = ({
           })}
         </div>
 
+        {/* Color Scheme */}
+        <p className="text-xs text-content-secondary font-medium mb-3">{i18nService.t('colorScheme')}</p>
+        <div className="grid grid-cols-2 gap-4 mb-4">
+          {([
+            { value: 'tahoe' as const, label: 'Tahoe', color: '#7C6EF6' },
+            { value: 'steelblue' as const, label: 'Steel Blue', color: '#6B8AFF' },
+          ]).map((option) => {
+            const isSelected = themeStyle === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => onThemeStyleChange(option.value)}
+                className={`flex flex-col items-center justify-center gap-1.5 rounded-xl h-16 cursor-pointer transition-colors ${
+                  isSelected
+                    ? 'bg-accent-bg border border-accent'
+                    : 'bg-[#282A3E] border border-[#2A2C40] hover:border-accent-border hover:bg-surface-hover'
+                }`}
+              >
+                <div className="w-[60px] h-7 rounded" style={{ backgroundColor: option.color }} />
+                <span className={`text-[11px] ${isSelected ? 'text-accent font-medium' : 'text-content-secondary'}`}>
+                  {option.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Language */}
         <div className="flex items-center justify-between">
           <span className="text-sm text-content">{i18nService.t('displayLanguage') || '显示语言'}</span>
@@ -138,7 +168,7 @@ const SettingsGeneral: React.FC<SettingsGeneralProps> = ({
             value={systemPrompt}
             onChange={(e) => onSystemPromptChange(e.target.value)}
             placeholder={i18nService.t('systemPromptPlaceholder')}
-            className="min-h-[80px] w-full rounded-lg border border-border bg-surface-inset px-3 py-2 text-xs text-content focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent resize-y"
+            className="min-h-[80px] w-full rounded-lg border border-border bg-surface-inset px-3 py-2 text-xs text-content focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent resize-y"
           />
           <p className="mt-1 text-xs text-content-tertiary">
             {i18nService.t('systemPromptHint')}

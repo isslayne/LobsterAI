@@ -77,6 +77,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
   const dispatch = useDispatch();
   const [activeTab, setActiveTab] = useState<TabKey>((initialTab as TabKey) ?? 'general');
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('system');
+  const [themeStyle, setThemeStyle] = useState<'tahoe' | 'steelblue'>('tahoe');
   const [language, setLanguage] = useState<LanguageType>('zh');
   const [autoLaunch, setAutoLaunch] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -90,6 +91,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
     return first ? first[0] : 'openai';
   });
   const initialThemeRef = useRef(themeService.getTheme());
+  const initialThemeStyleRef = useRef(themeService.getStyle());
   const initialLanguageRef = useRef(i18nService.getLanguage());
   const didSaveRef = useRef(false);
   const coworkConfig = useSelector((state: RootState) => state.cowork.config);
@@ -105,8 +107,10 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
     try {
       const config = configService.getConfig();
       initialThemeRef.current = config.theme;
+      initialThemeStyleRef.current = config.themeStyle || 'tahoe';
       initialLanguageRef.current = config.language;
       setTheme(config.theme);
+      setThemeStyle(config.themeStyle || 'tahoe');
       setLanguage(config.language);
       if (config.shortcuts) setShortcuts(prev => ({ ...prev, ...config.shortcuts }));
 
@@ -141,6 +145,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
     return () => {
       if (!didSaveRef.current) {
         themeService.setTheme(initialThemeRef.current);
+        themeService.setStyle(initialThemeStyleRef.current);
         i18nService.setLanguage(initialLanguageRef.current, { persist: false });
       }
     };
@@ -152,8 +157,9 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
     try {
       const firstEnabled = Object.entries(providers).find(([, c]) => c.enabled);
       const primary = firstEnabled ? firstEnabled[1] : providers[activeProvider];
-      await configService.updateConfig({ api: { key: primary?.apiKey || '', baseUrl: primary?.baseUrl || '' }, providers, theme, language, shortcuts });
+      await configService.updateConfig({ api: { key: primary?.apiKey || '', baseUrl: primary?.baseUrl || '' }, providers, theme, themeStyle, language, shortcuts });
       themeService.setTheme(theme);
+      themeService.setStyle(themeStyle);
       i18nService.setLanguage(language, { persist: false });
       if (primary) apiService.setConfig({ apiKey: primary.apiKey, baseUrl: primary.baseUrl });
 
@@ -184,6 +190,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
     await saveSettings();
   };
 
+  // @ts-expect-error reserved for future use
   const activeTabLabel = TAB_ITEMS.find(t => t.key === activeTab)?.labelKey ?? '';
 
   const handleClose = () => {
@@ -249,6 +256,8 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                 <SettingsGeneral
                   theme={theme}
                   onThemeChange={(t) => { setTheme(t); themeService.setTheme(t); }}
+                  themeStyle={themeStyle}
+                  onThemeStyleChange={(s) => { setThemeStyle(s); themeService.setStyle(s); }}
                   language={language}
                   onLanguageChange={(l) => { setLanguage(l); i18nService.setLanguage(l, { persist: false }); }}
                   autoLaunch={autoLaunch}
@@ -299,7 +308,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                 <div className="space-y-6">
                   {/* App identity */}
                   <div className="flex items-center gap-5">
-                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(135deg, #7C6EF6 0%, #5B4AD4 100%)' }}>
+                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0" style={{ background: 'linear-gradient(135deg, var(--t-accent) 0%, var(--t-accent-dark) 100%)' }}>
                       <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white">
                         <path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
                       </svg>
@@ -357,7 +366,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                     </button>
                     <button
                       type="button"
-                      className="ml-auto inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border text-xs font-medium transition-colors" style={{ background: 'rgba(124,110,246,0.09)', borderColor: 'rgba(124,110,246,0.25)', color: '#C4B5FD' }}
+                      className="ml-auto inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-accent-border bg-accent-bg text-accent-pale text-xs font-medium transition-colors hover:bg-accent-bg-hover"
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 .49-3.5" /></svg>
                       {i18nService.t('aboutCheckUpdate') || '检查更新'}

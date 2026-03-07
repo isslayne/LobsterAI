@@ -25,6 +25,11 @@
   --t-accent-bg-hover: rgba(124, 110, 246, 0.19);
   --t-accent-bg-strong: rgba(124, 110, 246, 0.31);
   --t-accent-border: rgba(124, 110, 246, 0.25);
+  --t-accent-pale: #C4BFFA;
+  --t-accent-dark: #5B4AD4;
+  --t-accent-ring: rgba(124, 110, 246, 0.15);
+  --t-accent-bg-subtle: rgba(124, 110, 246, 0.06);
+  --t-bubble-gradient-to: #5B8DEF;
 
   /* Semantic */
   --t-danger: #F06060;

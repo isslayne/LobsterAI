@@ -152,6 +152,8 @@ export interface AppConfig {
   };
   // 主题配置
   theme: 'light' | 'dark' | 'system';
+  // 主题风格（配色方案）
+  themeStyle?: 'tahoe' | 'steelblue';
   // 语言配置
   language: 'zh' | 'en';
   // 语言初始化标记 (用于判断是否是首次启动)

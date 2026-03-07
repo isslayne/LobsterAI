@@ -59,9 +59,9 @@ function getTaskOperationalStatus(task: ScheduledTask) {
   if (task.state.runningAtMs) {
     return {
       label: i18nService.t('scheduledTasksStatusExecuting'),
-      dotColor: '#7C6EF6',
-      textColor: '#7C6EF6',
-      bg: 'rgba(124,110,246,0.08)',
+      dotColor: 'var(--t-accent)',
+      textColor: 'var(--t-accent)',
+      bg: 'var(--t-accent-bg)',
     };
   }
   if (task.enabled) {
@@ -253,11 +253,7 @@ const ScheduledTasksView: React.FC<ScheduledTasksViewProps> = ({
           <button
             type="button"
             onClick={handleCreateTask}
-            className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-lg text-[13px] transition-colors bg-[rgba(124,110,246,0.09)] hover:bg-[rgba(124,110,246,0.15)]"
-            style={{
-              border: '1px solid rgba(124,110,246,0.25)',
-              color: '#C4BFFA',
-            }}
+            className="inline-flex items-center gap-1.5 h-[34px] px-3 rounded-lg text-[13px] transition-colors bg-accent-bg hover:bg-accent-bg-hover border border-accent-border text-accent-pale"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
               <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />

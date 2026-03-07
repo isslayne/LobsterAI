@@ -182,7 +182,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
             </div>
           )}
           <h1 className="text-[20px] font-semibold text-content">{i18nService.t('manageSkills')}</h1>
-          <div className="h-[22px] px-2 rounded-[11px] bg-[rgba(124,110,246,0.09)] flex items-center">
+          <div className="h-[22px] px-2 rounded-[11px] bg-accent-bg flex items-center">
             <span className="text-[11px] text-accent-light">{skills.length} {i18nService.t('skillsCount') || '个技能'}</span>
           </div>
         </div>
@@ -201,14 +201,14 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={i18nService.t('searchSkills') || '搜索技能...'}
-              className="w-full h-[34px] pl-9 pr-4 rounded-lg border border-border bg-surface-inset text-[13px] text-content placeholder-content-tertiary focus:outline-none focus:ring-1 focus:ring-accent/40"
+              className="w-full h-[34px] pl-9 pr-4 rounded-lg border border-border bg-surface-inset text-[13px] text-content placeholder-content-tertiary focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
             />
           </div>
           {/* 添加技能：JS mouseenter/leave 触发下拉菜单 */}
           <div className="relative" onMouseEnter={showMenu} onMouseLeave={scheduleHide}>
             <button
               type="button"
-              className="h-[34px] px-3 rounded-lg border border-[rgba(124,110,246,0.25)] bg-[rgba(124,110,246,0.09)] text-[13px] text-[#C4BFFA] hover:bg-[rgba(124,110,246,0.15)] transition-colors flex items-center gap-1.5 shrink-0"
+              className="h-[34px] px-3 rounded-lg border border-accent-border bg-accent-bg text-[13px] text-accent-pale hover:bg-accent-bg-hover transition-colors flex items-center gap-1.5 shrink-0"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
                 <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
@@ -234,7 +234,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
                   <button
                     type="button"
                     onClick={handleUploadZip}
-                    className="w-full h-9 px-3 flex items-center gap-2.5 rounded-[6px] text-[13px] text-[#EAEAF0] hover:bg-[rgba(124,110,246,0.08)] transition-colors"
+                    className="w-full h-9 px-3 flex items-center gap-2.5 rounded-[6px] text-[13px] text-[#EAEAF0] hover:bg-accent-bg transition-colors"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="text-[#8E90A6] shrink-0">
                       <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
@@ -247,7 +247,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
                   <button
                     type="button"
                     onClick={handleUploadFolder}
-                    className="w-full h-9 px-3 flex items-center gap-2.5 rounded-[6px] text-[13px] text-[#EAEAF0] hover:bg-[rgba(124,110,246,0.08)] transition-colors"
+                    className="w-full h-9 px-3 flex items-center gap-2.5 rounded-[6px] text-[13px] text-[#EAEAF0] hover:bg-accent-bg transition-colors"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="text-[#8E90A6] shrink-0">
                       <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
@@ -259,9 +259,9 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
                   <button
                     type="button"
                     onClick={openGithubImport}
-                    className="w-full h-9 px-3 flex items-center gap-2.5 rounded-[6px] text-[13px] text-[#EAEAF0] hover:bg-[rgba(124,110,246,0.08)] transition-colors"
+                    className="w-full h-9 px-3 flex items-center gap-2.5 rounded-[6px] text-[13px] text-[#EAEAF0] hover:bg-accent-bg transition-colors"
                   >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-[#9D92FA] shrink-0">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="text-accent-light shrink-0">
                       <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z" />
                     </svg>
                     {i18nService.t('importFromGithub') || '从 GitHub 导入'}
@@ -288,7 +288,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
               >
                 {/* Top: icon + name/desc */}
                 <div className="flex items-start gap-[10px]">
-                  <div className="w-9 h-9 rounded-[10px] bg-[rgba(124,110,246,0.09)] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-[10px] bg-accent-bg flex items-center justify-center shrink-0">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="text-accent-light">
                       <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.315 8.685a.98.98 0 0 1 .836-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61A2.404 2.404 0 0 1 12 2c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.969a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" />
                     </svg>
@@ -419,7 +419,7 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
                     onChange={(e) => setDownloadSource(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') handleDownload(); }}
                     placeholder={i18nService.t('githubSkillPlaceholder') || 'https://github.com/username/skill-pack'}
-                    className="w-full h-10 pl-9 pr-4 rounded-lg bg-surface-inset border border-[rgba(124,110,246,0.38)] text-[13px] text-content placeholder-content-tertiary focus:outline-none focus:border-[rgba(124,110,246,0.6)]"
+                    className="w-full h-10 pl-9 pr-4 rounded-lg bg-surface-inset border border-accent-border text-[13px] text-content placeholder-content-tertiary focus:outline-none focus:border-accent"
                   />
                 </div>
                 <p className="text-[11px] text-content-tertiary">{i18nService.t('githubImportExamples') || '示例: https://github.com/anthropic/lobster-skills'}</p>

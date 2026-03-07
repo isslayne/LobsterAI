@@ -29,7 +29,11 @@ module.exports = {
           bg: 'var(--t-accent-bg)',
           'bg-hover': 'var(--t-accent-bg-hover)',
           'bg-strong': 'var(--t-accent-bg-strong)',
+          'bg-subtle': 'var(--t-accent-bg-subtle)',
           border: 'var(--t-accent-border)',
+          pale: 'var(--t-accent-pale)',
+          dark: 'var(--t-accent-dark)',
+          ring: 'var(--t-accent-ring)',
         },
         danger: {
           DEFAULT: 'var(--t-danger)',
@@ -42,6 +46,7 @@ module.exports = {
         DEFAULT: 'var(--t-border)',
       },
       boxShadow: {
+        'focus-accent': '0 0 0 3px var(--t-accent-ring)',
         subtle: 'var(--t-shadow-subtle)',
         card: 'var(--t-shadow-card)',
         elevated: 'var(--t-shadow-elevated)',

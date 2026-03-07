@@ -35,7 +35,7 @@ const platformMeta: Record<IMPlatform, { label: string; icon: React.ReactNode }>
   },
 };
 
-const inputClass = 'w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-[0_0_0_3px_rgba(124,110,246,0.15)] focus:border-accent transition-colors';
+const inputClass = 'w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent transition-colors';
 const labelClass = 'block text-xs font-medium text-content-secondary mb-1.5';
 
 interface SettingsIMProps {
@@ -150,21 +150,21 @@ const SettingsIM: React.FC<SettingsIMProps> = ({ onCancel, onSave }) => {
               onClick={() => setActivePlatform(platform)}
               className={`flex items-center h-9 px-2 rounded-[8px] cursor-pointer transition-colors ${
                 activePlatform === platform
-                  ? 'bg-[#7C6EF614]'
-                  : 'hover:bg-[#7C6EF60A]'
+                  ? 'bg-accent-bg'
+                  : 'hover:bg-accent-bg-subtle'
               }`}
             >
               <div className="flex flex-1 items-center gap-2 min-w-0">
                 <div className="w-5 h-5 shrink-0 flex items-center justify-center">{meta.icon}</div>
                 <span className={`text-[13px] truncate ${
-                  activePlatform === platform ? 'text-[#C4B5FD] font-medium' : 'text-[#8E90A6]'
+                  activePlatform === platform ? 'text-accent-pale font-medium' : 'text-content-secondary'
                 }`}>
                   {i18nService.t(platform) || meta.label}
                 </span>
               </div>
               <div
                 className={`relative w-7 h-4 rounded-full flex items-center transition-colors shrink-0 ${
-                  isEnabled ? 'bg-[#7C6EF6]' : 'bg-[#2A2C40]'
+                  isEnabled ? 'bg-accent' : 'bg-border'
                 } ${!canToggle ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                 onClick={(e) => { e.stopPropagation(); handlePlatformToggle(platform); }}
               >
@@ -377,7 +377,7 @@ const SettingsIM: React.FC<SettingsIMProps> = ({ onCancel, onSave }) => {
             <button
               type="button"
               onClick={async () => { await handleSaveConfig(); onSave?.(); }}
-              className="w-20 h-[34px] rounded-lg border border-[#7C6EF640] bg-[#7C6EF618] text-[13px] text-accent font-medium hover:opacity-90 transition-opacity active:scale-[0.98]"
+              className="w-20 h-[34px] rounded-lg border border-accent-border bg-accent-bg text-[13px] text-accent font-medium hover:opacity-90 transition-opacity active:scale-[0.98]"
             >
               {i18nService.t('save') || '保存'}
             </button>
