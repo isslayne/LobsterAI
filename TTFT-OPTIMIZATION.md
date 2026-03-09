@@ -333,6 +333,192 @@ grep -E "Process was already dead|Persistent process dead" ~/Library/Application
 - [x] ~~**systemPrompt 变更检测**~~ — 已实现（见上方）
 - [ ] **Settings UI 暴露开关**：在 Settings 中添加 `persistentProcess` toggle，方便用户切换
 - [ ] **多会话进程池**：当前每个会话独立持久化进程。如果用户频繁切换多个会话，可考虑进程池管理
+- [ ] **SDK 升级 0.2.12 → 0.2.69** — 见下方评估
+
+---
+
+## 评估：升级 SDK 0.2.12 → 0.2.69 能否解决空闲后 TTFT 退化 (2026-03-05)
+
+### 架构分析
+
+```
+SDK (sdk.mjs)           CLI (cli.js 11MB)           Anthropic API
+├─ ProcessTransport     ├─ 解析 stdin 消息            ├─ HTTP/2 服务端
+├─ fork() 子进程        ├─ 管理会话上下文              ├─ 空闲 N 分钟后关闭连接
+├─ stdin/stdout 通信    └─ HTTP/2 客户端 ← 瓶颈在这   └─
+└─ keep_alive 处理
+```
+
+HTTP/2 连接超时发生在 CLI 内部（`cli.js`），SDK 层面无法触及。
+
+### 0.2.69 相关改动
+
+| 改善 | 版本 | 与空闲 TTFT 关系 |
+|------|------|-----------------|
+| 修复长会话 UUID 追踪内存泄漏 | v0.2.51 | 间接：减少内存压力 |
+| 修复 JSON 解析缓存无界增长 | v0.2.63+ | 间接：长会话稳定性 |
+| 修复 MCP OAuth 监听器泄漏 | v0.2.63+ | 无关 |
+| 修复子 agent 消息膨胀 | v0.2.49+ | 间接：减少内存 |
+| HTTP/2 连接保活 | ❌ 无此改动 | **不解决** |
+
+**结论**：升级 0.2.69 推荐（修复内存泄漏对长会话有益），但**不解决空闲后 TTFT 退化**。
+
+### 现有 Patch 状态
+
+`patches/@anthropic-ai+claude-agent-sdk+0.2.12.patch` 将 `spawn` 改为 `fork` + IPC。当前 `sdk.mjs` 第 7594-7600 行已是 `fork()` 调用（patch 已生效）。升级后需验证新版是否原生支持 `fork()`，若已支持则可删除 patch 文件。
+
+### Patch cli.js 的可行性
+
+CLI (`cli.js`) 是 11MB 压缩打包文件，HTTP/2 客户端逻辑深度嵌入。Patch 方式极其脆弱——打包后代码无稳定锚点，每次 SDK 升级都要重做，风险高于收益。**不推荐**。
+
+### 升级步骤（待执行）
+
+1. `npm install @anthropic-ai/claude-agent-sdk@0.2.69`
+2. 检查 `node_modules/@anthropic-ai/claude-agent-sdk/sdk.mjs` 中 `spawnLocalProcess()` 是否已使用 `fork()`
+3. 若已原生 `fork()` → 删除 `patches/@anthropic-ai+claude-agent-sdk+0.2.12.patch`
+4. 若仍是 `spawn()` → 创建新 patch `@anthropic-ai+claude-agent-sdk+0.2.69.patch`
+5. `npm run compile:electron` 编译验证
+6. 重启 app 测试持久化进程功能正常
+
+## 行业调研：长会话历史管理方案 (2026-03-05)
+
+### API 通信机制
+
+**所有主流 LLM API（Anthropic/OpenAI/Google）都是无状态的**，不存在服务端会话管理。每次 API 调用必须发送完整 `messages` 数组。ChatGPT/Claude.ai/Gemini 前端都在客户端/后端层面管理历史。
+
+Claude Agent SDK 的 `resume: claudeSessionId` 不是服务端 session token，而是本地 JSONL 文件索引。SDK 内部从 `~/.claude/projects/` 加载完整会话历史，构造全量 `messages` 数组发给 API。历史越长，API 处理延迟越高（196 条消息 → 8.3s TTFT）。
+
+### 各厂商 Prompt Caching 方案
+
+| 厂商 | 方案 | 缓存命中价格 | TTL | 适用场景 |
+|------|------|-------------|-----|---------|
+| **Anthropic** | `cache_control: {"type": "ephemeral"}` 自动/显式缓存 | input 价格 1/10 ($0.50/MTok) | 5min (可选 1h) | 多轮对话前缀稳定 |
+| **OpenAI** | 自动 prompt caching | 50% 折扣 | 5-10min | 重复前缀 |
+| **Google Gemini** | 隐式缓存（≥4096 tokens 自动）+ 显式 Context Caching | 隐式 25% / 显式 75% 折扣 | 隐式自动 / 显式可配 | 固定大文档 + 多轮问答 |
+
+> 来源:
+> - Anthropic Prompt Caching: https://platform.claude.com/docs/en/build-with-claude/prompt-caching
+> - OpenAI Conversation State: https://developers.openai.com/api/docs/guides/conversation-state
+> - OpenAI Compaction: https://developers.openai.com/api/docs/guides/compaction
+> - Google Context Caching: https://ai.google.dev/gemini-api/docs/caching
+
+### OpenAI Responses API — 服务端会话状态
+
+OpenAI 新推出的 Responses API 引入 `previous_response_id`，实现**服务端会话状态管理**，无需客户端重发历史。这是目前唯一提供服务端 session 的主流 API。
+
+### 编码助手 Context Compaction 策略对比
+
+| 工具 | 触发方式 | 策略 | 保留内容 |
+|------|---------|------|---------|
+| **Claude Code** | 手动 `/compact` 或 ~95% 自动 | LLM 生成摘要，开新 session | 摘要 |
+| **Codex CLI** | token 超 180k-244k | checkpoint 摘要 + 保留最近 ~20k | 摘要 + 近期消息 |
+| **OpenCode** | 自动 (context - output limit) | 流式摘要 + 旧工具输出裁剪 | 摘要 + 近期 |
+| **Amp (Sourcegraph)** | 仅手动 "Handoff" | 不自动压缩，鼓励短对话 | fork/引用 |
+
+> 来源: https://gist.github.com/badlogic/cd2ef65b0697c4dbe2d13fbecb0a0a5f (Context Compaction Research)
+
+### 社区最佳实践
+
+| 方案 | 原理 | 优点 | 缺点 |
+|------|------|------|------|
+| **滑动窗口** | 保留最近 N 条，丢弃更早消息 | 实现简单，延迟可控 | 丢失早期重要上下文 |
+| **摘要压缩** | 用小模型将旧消息压缩为摘要 + 保留最近 K 条 | 平衡成本和质量 | 摘要可能丢失细节 |
+| **RAG 记忆检索** | 历史存向量 DB，检索相关片段注入 | 跨 session 长期记忆 | 架构复杂 |
+| **Prompt Caching** | 利用 API cache 减少重复前缀处理 | 不改结构，减延迟和费用 | 不减少 context 大小 |
+
+Mem0 报告：智能记忆系统 token 成本降低 80-90%，响应质量提升 26%（vs 全量历史）。
+
+> 来源:
+> - Mem0 LLM Chat History Summarization: https://mem0.ai/blog
+> - OpenAI Community: https://community.openai.com/t/handling-long-conversations-with-context-management/614212
+> - OpenAI Community: https://community.openai.com/t/best-practices-for-cost-efficient-high-quality-context-management-in-long-ai-chats/1373996
+
+### 对 LobsterAI 的适用性评估
+
+| 优先级 | 方案 | 预期效果 | 复杂度 |
+|--------|------|---------|--------|
+| **P0** | Anthropic Prompt Caching | TTFT 降低 + input 费用降至 1/10 | 低（需验证 SDK 是否透传 `cache_control`） |
+| **P1** | 滑动窗口 + 摘要压缩 | 控制上下文大小，避免线性变慢 | 中 |
+| **P2** | Auto Compaction（Claude Code 模式） | 超长对话自动处理 | 中高 |
+| **P3** | 向量记忆系统升级 | 跨 session 语义记忆 | 高（已有 Memory 基础设施可复用） |
+
+---
+
+## 竞品分析：Alma (alma.now) (2026-03-05)
+
+### 概述
+
+Alma 是 yetone（OpenAI Translator 23.1k+ stars 作者）开发的 AI 桌面应用，支持多 Provider，以"对话速度快"和"本地记忆"为核心卖点。不开源，以下为外部信息推断。
+
+### 技术栈
+
+| 组件 | 技术选型 | 证据来源 |
+|------|----------|---------|
+| 桌面框架 | Electron | 官网 meta keywords；产出物 .dmg/.exe/.AppImage |
+| AI SDK | **Vercel AI SDK** | yetone Twitter 确认 |
+| 前端框架 | React (推断) | 与前作 openai-translator 一致；Vercel AI SDK 对 React 支持最好 |
+| 架构 | **C/S 分离** | yetone 推文: "Alma is also a clear C/S architecture" |
+| 数据库 | SQLite + 向量存储 | changelog 字段操作 + 记忆文档明确 embedding |
+
+> 来源:
+> - yetone 确认 Vercel AI SDK: https://x.com/tk103331 (TK 推测后 yetone 确认)
+> - yetone 确认 C/S 架构: https://x.com/yetone/status/2002687171950715327
+> - Alma 文档: https://alma.now/docs
+> - Alma Releases (589 releases): https://github.com/yetone/alma-releases
+
+### 对话速度快的核心设计：Tool Model 双模型架构
+
+| 层级 | 用途 | 推荐模型 | 目标响应时间 |
+|------|------|----------|------------|
+| **Main Model** | 对话生成 | Claude Opus/Sonnet, GPT-4o | 不限 |
+| **Tool Model** | 标题生成、工具选择、参数提取、记忆操作 | gpt-4o-mini, haiku, gemini-flash | < 1s |
+
+文档强调: "If tools feel slow, check your Tool Model configuration. Response time should be under 2.5 seconds for optimal experience."
+
+其他速度优化：
+- **Universal Prompt Caching** — changelog v0.0.658 记录启用
+- **Auto Compact** — 上下文超阈值(5-95%可配)自动摘要，保留最近 N 条(2-20可配)
+- **Streaming 音效** — 4 种 synth 预设，听觉反馈降低等待焦虑
+
+> 来源:
+> - Alma Tool Model 文档: https://alma.now/docs/settings/general.html
+> - Alma Chat 设置文档: https://alma.now/docs/settings/chat.html
+
+### 记忆系统：向量语义搜索
+
+```
+用户消息 → Query Rewriting(Tool Model) → Embedding 相似度检索(threshold 0.7)
+                                              → Top-K 记忆注入上下文 → 对话生成(Main Model)
+对话结束 → Auto-Summarization(Tool Model) → Embedding 生成 → 向量存储
+```
+
+- Embedding 模型: text-embedding-3-small/large, Google Embedding API
+- 支持 Incognito Mode（隐身对话不触发记忆）
+- 独立记忆管理界面（浏览/搜索/编辑/删除/标签）
+- 记忆元数据: importance、durability、tags、source、access_count
+
+> 来源: https://alma.now/docs/features/memory.html, https://alma.now/docs/settings/memory.html
+
+### 与 LobsterAI 的对比
+
+| 维度 | Alma | LobsterAI |
+|------|------|-----------|
+| AI SDK | Vercel AI SDK (统一多 Provider) | 直接 API + Claude Agent SDK |
+| Tool Model 分离 | 有（核心优化） | 无（所有操作用主模型） |
+| Prompt Caching | Universal (已启用) | 未启用 |
+| Auto Compact | 有（可配阈值+保留数） | 无 |
+| 记忆存储 | 向量 embedding + 语义搜索 | 信号模式匹配 + LLM Judge |
+| 记忆检索 | 每条消息前自动 semantic search | 通过 system prompt 注入 |
+| Query Rewriting | 有 (Tool Model) | 无 |
+| 代码执行 | 本地 + VM sandbox | 本地 + VM sandbox |
+
+### 可借鉴之处
+
+1. **Tool Model 分离（P0）** — 标题生成、记忆操作用 haiku/mini 处理，不占用主模型，辅助操作从 3-10s → <1s
+2. **Prompt Caching（P0）** — 启用 Anthropic `cache_control`，多轮对话前缀稳定时 TTFT 和费用大幅降低
+3. **Auto Compact（P1）** — 长对话自动摘要压缩上下文，避免 token 线性增长导致的延迟和费用
+
+---
 
 ## 日志查看
 
