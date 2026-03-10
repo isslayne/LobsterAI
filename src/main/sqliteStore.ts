@@ -14,17 +14,15 @@ type ChangePayload<T = unknown> = {
 
 const USER_MEMORIES_MIGRATION_KEY = 'userMemories.migration.v1.completed';
 
-// Get the path to sql.js WASM file
-function getWasmPath(): string {
-  if (app.isPackaged) {
-    // In production, the wasm file is in the unpacked resources
-    return path.join(
-      process.resourcesPath,
-      'app.asar.unpacked/node_modules/sql.js/dist/sql-wasm.wasm'
-    );
-  }
-  // In development, use node_modules directly
-  return path.join(app.getAppPath(), 'node_modules/sql.js/dist/sql-wasm.wasm');
+// Load sql.js WASM binary directly via fs.readFileSync.
+// This avoids the Emscripten locateFile / fetch path that crashes on Windows
+// when the install directory contains non-ASCII characters (Chinese, spaces, #, etc.).
+function loadWasmBinary(): ArrayBuffer {
+  const wasmPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'app.asar.unpacked/node_modules/sql.js/dist/sql-wasm.wasm')
+    : path.join(app.getAppPath(), 'node_modules/sql.js/dist/sql-wasm.wasm');
+  const buffer = fs.readFileSync(wasmPath);
+  return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
 }
 
 export class SqliteStore {
@@ -42,12 +40,10 @@ export class SqliteStore {
     const basePath = userDataPath ?? app.getPath('userData');
     const dbPath = path.join(basePath, DB_FILENAME);
 
-    // Initialize SQL.js with WASM file path (cached promise for reuse)
+    // Initialize SQL.js with WASM binary (cached promise for reuse)
     if (!SqliteStore.sqlPromise) {
-      const wasmPath = getWasmPath();
-      SqliteStore.sqlPromise = initSqlJs({
-        locateFile: () => wasmPath,
-      });
+      const wasmBinary = loadWasmBinary();
+      SqliteStore.sqlPromise = initSqlJs({ wasmBinary });
     }
     const SQL = await SqliteStore.sqlPromise;
 

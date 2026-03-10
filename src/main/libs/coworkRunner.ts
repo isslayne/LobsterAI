@@ -14,6 +14,7 @@ import { getEnhancedEnv, getEnhancedEnvWithTmpdir, getSkillsRoot } from './cowor
 import { coworkLog, getCoworkLogPath } from './coworkLogger';
 import { isQuestionLikeMemoryText, type CoworkMemoryGuardLevel } from './coworkMemoryExtractor';
 import { z } from 'zod';
+import { cpRecursiveSync } from '../fsCompat';
 import { ensureSandboxReady, getSandboxRuntimeInfoIfReady, type SandboxRuntimeInfo } from './coworkSandboxRuntime';
 import {
   buildSandboxRequest,
@@ -1179,7 +1180,7 @@ export class CoworkRunner extends EventEmitter {
       }
 
       if (sourceStat.isDirectory()) {
-        fs.cpSync(sourcePath, targetPath, { recursive: true, force: true });
+        cpRecursiveSync(sourcePath, targetPath, { force: true });
       } else {
         fs.copyFileSync(sourcePath, targetPath);
       }

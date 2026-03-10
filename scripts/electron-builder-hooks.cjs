@@ -1,9 +1,56 @@
 'use strict';
 
 const path = require('path');
-const { existsSync } = require('fs');
+const { existsSync, readdirSync, statSync } = require('fs');
 const { spawnSync } = require('child_process');
 const { ensurePortableGit } = require('./setup-mingit.js');
+
+function hasCommandOnPath(command) {
+  const cmd = process.platform === 'win32' ? 'where' : 'which';
+  try {
+    return spawnSync(cmd, [command], { encoding: 'utf-8', stdio: 'pipe' }).status === 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Pre-install npm dependencies for skills that have package.json but no node_modules.
+ * This ensures bundled skills have their deps ready at packaging time.
+ */
+function installSkillDependencies() {
+  if (!hasCommandOnPath('npm')) {
+    console.log('[electron-builder-hooks] npm not found, skipping skill dependency installation');
+    return;
+  }
+
+  const skillsDir = path.join(__dirname, '..', 'SKILLs');
+  if (!existsSync(skillsDir)) return;
+
+  const entries = readdirSync(skillsDir);
+  for (const entry of entries) {
+    const skillDir = path.join(skillsDir, entry);
+    try {
+      if (!statSync(skillDir).isDirectory()) continue;
+    } catch {
+      continue;
+    }
+    const pkgJson = path.join(skillDir, 'package.json');
+    const nodeModules = path.join(skillDir, 'node_modules');
+    if (!existsSync(pkgJson) || existsSync(nodeModules)) continue;
+
+    console.log(`[electron-builder-hooks] Installing dependencies for skill: ${entry}`);
+    const result = spawnSync('npm', ['install', '--production'], {
+      cwd: skillDir,
+      encoding: 'utf-8',
+      stdio: 'inherit',
+      timeout: 120000,
+    });
+    if (result.status !== 0) {
+      console.warn(`[electron-builder-hooks] Failed to install deps for ${entry}`);
+    }
+  }
+}
 
 function isWindowsTarget(context) {
   return context?.electronPlatformName === 'win32';
@@ -77,6 +124,9 @@ function applyMacIconFix(appPath) {
 }
 
 async function beforePack(context) {
+  // Install skill dependencies before packing
+  installSkillDependencies();
+
   if (!isWindowsTarget(context)) {
     return;
   }

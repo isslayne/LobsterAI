@@ -47,11 +47,11 @@
 | [ ] | 2026-02-20 | `a0b359e` | feat: 添加xiaomimimo模型支持 |
 | [x] | 2026-02-21 | `278e998` | fix: 修复模型供应商中的一些 bug |
 | [x] | 2026-02-21 | `4618c21` | feat: add custom model provider support |
-| [ ] | 2026-02-24 | `2af6f48` | feat: add GLM Coding Plan support for Zhipu provider |
-| [ ] | 2026-02-24 | `49cf3cd` | feat: add Qwen Coding Plan support for Alibaba Cloud Bailian |
+| [x] | 2026-02-24 | `2af6f48` | feat: add GLM Coding Plan support for Zhipu provider |
+| [x] | 2026-02-24 | `49cf3cd` | feat: add Qwen Coding Plan support for Alibaba Cloud Bailian |
 | [ ] | 2026-02-25 | `f87e728` | feat: add Volcengine (火山引擎) model provider support |
 | [ ] | 2026-02-25 | `27b1c85` | fix: resolve MiniMax OpenAI-compatible API errors in cowork proxy |
-| [ ] | 2026-02-25 | `28fdf99` | fix: correct URL builder for GLM Coding Plan test connection |
+| [x] | 2026-02-25 | `28fdf99` | fix: correct URL builder for GLM Coding Plan test connection |
 | [ ] | 2026-02-26 | `b461975` | Fix-MiniMax OpenAI Invalid Parma |
 | [ ] | 2026-02-26 | `119e745` | feat: add Moonshot coding plan support and fix Zhipu coding plan for Anthropic format |
 | [ ] | 2026-02-26 | `c1459ab` | Fix Default model in the settings |
@@ -92,8 +92,8 @@
 | [ ] | 2026-02-23 | `e22b6f7` | fix: 关闭云信通道时闪退 |
 | [ ] | 2026-02-23 | `17c339f` | chore: 优化开启云信通道时卡顿问题 |
 | [x] | 2026-02-23 | `ae267c7` | fix(im): sanitize sensitive data in logs, unify HTTP with proxy support, and retry recoverable 400 errors |
-| [ ] | 2026-02-24 | `0fb0aac` | fix: 飞书renderMode默认为card，支持markdown；IM返回过滤思考内容 |
-| [ ] | 2026-02-24 | `4c3d762` | fix: 取消IM会话超时限制 |
+| [x] | 2026-02-24 | `0fb0aac` | fix: 飞书renderMode默认为card，支持markdown；IM返回过滤思考内容 |
+| [x] | 2026-02-24 | `4c3d762` | fix: 取消IM会话超时限制 |
 | [ ] | 2026-02-24 | `06de409` | feat: Telegram机器人支持User ID白名单机制 |
 | [ ] | 2026-02-25 | `709f85b` | feat: 钉钉/飞书/Telegram/Discord支持媒体内容输入 |
 | [ ] | 2026-02-25 | `de6605e` | fix: IM多个并发请求不报错，保持和桌面端同样逻辑 |
@@ -120,7 +120,7 @@
 | [ ] | 2026-03-02 | `205dd02` | fix: Windows 邮箱连通性测试失败 - npm 检测与依赖安装修复 |
 | [ ] | 2026-03-03 | `83e9fca` | fix: 修复邮件日期差1天及输出过大问题 |
 | [ ] | 2026-02-25 | `cc8e4b2` | feat: add automatic dependency management for imap-smtp-email skill |
-| [ ] | 2026-02-24 | `b8586a2` | feat: auto install deps for imap-smtp-email skill |
+| [x] | 2026-02-24 | `b8586a2` | feat: auto install deps for imap-smtp-email skill |
 
 ---
 
@@ -134,8 +134,8 @@
 | [x] | 2026-02-23 | `b87489c` | feat: fix 调用web-search 时搜索引擎有乱码 |
 | [x] | 2026-02-23 | `c4db54d` | feat: optimize logic and code |
 | [x] | 2026-02-23 | `ad070cf` | feat: mod skill text |
-| [ ] | 2026-02-24 | `0cc5663` | feat: mod skills tag |
-| [ ] | 2026-02-24 | `e8244dc` | feat: add seedance & seedream && technology news search skills |
+| [x] | 2026-02-24 | `0cc5663` | feat: mod skills tag |
+| [x] | 2026-02-24 | `e8244dc` | feat: add seedance & seedream && technology news search skills |
 | [ ] | 2026-02-26 | `c0b9195` | fix: skill的基本信息解析支持完整的yaml格式 |
 | [ ] | 2026-02-26 | `292c303` | feat: migrate scripts from Python to JavaScript |
 | [ ] | 2026-02-26 | `20e6b65` | feat: migrate films-search skill from Python to JavaScript |
@@ -195,9 +195,9 @@
 
 | 状态 | 日期 | Git ID | 说明 |
 |------|------|--------|------|
-| [ ] | 2026-02-24 | `31f7fb4` | Fix: Windows 安装路径含中文字符导致应用无法启动 |
+| [x] | 2026-02-24 | `31f7fb4` | Fix: Windows 安装路径含中文字符导致应用无法启动 |
 | [ ] | 2026-02-24 | `6588e96` | fix: resolve app crash when installed to path with non-ASCII characters on Windows |
-| [ ] | 2026-02-24 | `bab44b1` | fix: mac平台打Windows包运行node-nim报错 |
+| [x] | 2026-02-24 | `bab44b1` | fix: mac平台打Windows包运行node-nim报错 |
 | [ ] | 2026-02-25 | `e4077f9` | fix: pass parent window to dialog.showOpenDialog on Windows |
 | [ ] | 2026-02-26 | `159dd30` | fix: ensure Windows system PATH and env vars are present for cowork sessions |
 | [ ] | 2026-02-26 | `d2d1a33` | fix: resolve Windows PATH format incompatibility with git-bash in cowork sessions |
@@ -228,10 +228,10 @@
 | [ ] | 2026-02-22 | `afd0878` | fix: gitignore |
 | [ ] | 2026-02-22 | `944037a` | fix: rm openspec config |
 | [x] | 2026-02-23 | `63fd59e` | chore: upgrade typescript-eslint to v8 and add eslint config |
-| [ ] | 2026-02-23 | `c003784` | fix: remove obsolete eslint-disable comment for no-var-requires |
-| [ ] | 2026-02-23 | `a059a55` | chore: remove obsolete eslint-disable comment for no-var-requires & update version |
+| [x] | 2026-02-23 | `c003784` | fix: remove obsolete eslint-disable comment for no-var-requires |
+| [x] | 2026-02-23 | `a059a55` | chore: remove obsolete eslint-disable comment for no-var-requires & update version |
 | [x] | 2026-02-23 | `7435158` | feat: mod electron-builder.json |
-| [ ] | 2026-02-24 | `c484ef4` | feat: 添加打包资源 |
+| [x] | 2026-02-24 | `c484ef4` | feat: 添加打包资源 |
 | [ ] | 2026-03-02 | `091cd22` | feat: add author metadata to package.json |
 | [ ] | 2026-02-27 | `ae69360` | feat: 删除octobot数据迁移逻辑 |
 
@@ -275,27 +275,27 @@
 | 18 | [x] | 02-23 | `060e986` | Provider | chore: extract provider icons into standalone components |
 | 19 | [ ] | 02-23 | `e22b6f7` | IM | fix: 关闭云信通道时闪退 |
 | 20 | [ ] | 02-23 | `17c339f` | IM | chore: 优化开启云信通道时卡顿问题 |
-| 21 | [ ] | 02-23 | `c003784` | 配置 | fix: remove obsolete eslint-disable comment for no-var-requires |
-| 22 | [ ] | 02-23 | `a059a55` | 配置 | chore: remove obsolete eslint-disable comment & update version |
-| 23 | [ ] | 02-24 | `bab44b1` | Windows | fix: mac平台打Windows包运行node-nim报错 |
-| 24 | [ ] | 02-24 | `0cc5663` | Skill | feat: mod skills tag |
-| 25 | [ ] | 02-24 | `e8244dc` | Skill | feat: add seedance & seedream && technology news search skills |
-| 26 | [ ] | 02-24 | `c484ef4` | 配置 | feat: 添加打包资源 |
-| 27 | [ ] | 02-24 | `b8586a2` | 邮箱 | feat: auto install deps for imap-smtp-email skill |
-| 28 | [ ] | 02-24 | `0fb0aac` | IM | fix: 飞书renderMode默认为card，支持markdown；IM返回过滤思考内容 |
-| 29 | [ ] | 02-24 | `4c3d762` | IM | fix: 取消IM会话超时限制 |
-| 30 | [ ] | 02-24 | `31f7fb4` | Windows | Fix: Windows 安装路径含中文字符导致应用无法启动 |
-| 31 | [ ] | 02-24 | `06de409` | IM | feat: Telegram机器人支持User ID白名单机制 |
-| 32 | [ ] | 02-24 | `4b9d9e7` | 其他 | feat: fix auto setup status error |
-| 33 | [ ] | 02-24 | `2af6f48` | Provider | feat: add GLM Coding Plan support for Zhipu provider |
-| 34 | [ ] | 02-24 | `49cf3cd` | Provider | feat: add Qwen Coding Plan support for Alibaba Cloud Bailian |
-| 35 | [ ] | 02-24 | `6588e96` | Windows | fix: resolve app crash when installed to path with non-ASCII characters |
+| 21 | [x] | 02-23 | `c003784` | 配置 | fix: remove obsolete eslint-disable comment for no-var-requires |
+| 22 | [x] | 02-23 | `a059a55` | 配置 | chore: remove obsolete eslint-disable comment & update version |
+| 23 | [x] | 02-24 | `bab44b1` | Windows | fix: mac平台打Windows包运行node-nim报错 |
+| 24 | [x] | 02-24 | `0cc5663` | Skill | feat: mod skills tag |
+| 25 | [x] | 02-24 | `e8244dc` | Skill | feat: add seedance & seedream && technology news search skills |
+| 26 | [x] | 02-24 | `c484ef4` | 配置 | feat: 添加打包资源 |
+| 27 | [x] | 02-24 | `b8586a2` | 邮箱 | feat: auto install deps for imap-smtp-email skill |
+| 28 | [x] | 02-24 | `0fb0aac` | IM | fix: 飞书renderMode默认为card，支持markdown；IM返回过滤思考内容 |
+| 29 | [x] | 02-24 | `4c3d762` | IM | fix: 取消IM会话超时限制 |
+| 30 | [x] | 02-24 | `31f7fb4` | Windows | Fix: Windows 安装路径含中文字符导致应用无法启动 |
+| 31 | [x] | 02-24 | `06de409` | IM | feat: Telegram机器人支持User ID白名单机制 |
+| 32 | [x] | 02-24 | `4b9d9e7` | 其他 | feat: fix auto setup status error |
+| 33 | [x] | 02-24 | `2af6f48` | Provider | feat: add GLM Coding Plan support for Zhipu provider |
+| 34 | [x] | 02-24 | `49cf3cd` | Provider | feat: add Qwen Coding Plan support for Alibaba Cloud Bailian |
+| 35 | [x] | 02-24 | `6588e96` | Windows | fix: resolve app crash when installed to path with non-ASCII characters |
 | 36 | [dup] | 02-25 | `227d6d5` | IM | fix: IM多个并发请求不报错 (= #40 de6605e) |
 | 37 | [dup] | 02-25 | `709dcf3` | 邮箱 | feat: add automatic dependency management (= #39 cc8e4b2) |
-| 38 | [ ] | 02-25 | `28fdf99` | Provider | fix: correct URL builder for GLM Coding Plan test connection |
-| 39 | [ ] | 02-25 | `cc8e4b2` | 邮箱 | feat: add automatic dependency management for imap-smtp-email skill |
-| 40 | [ ] | 02-25 | `de6605e` | IM | fix: IM多个并发请求不报错，保持和桌面端同样逻辑 |
-| 41 | [ ] | 02-25 | `a11a551` | 其他 | feat: mod python to nodejs script |
+| 38 | [x] | 02-25 | `28fdf99` | Provider | fix: correct URL builder for GLM Coding Plan test connection |
+| 39 | [x] | 02-25 | `cc8e4b2` | 邮箱 | feat: add automatic dependency management for imap-smtp-email skill |
+| 40 | [x] | 02-25 | `de6605e` | IM | fix: IM多个并发请求不报错，保持和桌面端同样逻辑 |
+| 41 | [x] | 02-25 | `a11a551` | 其他 | feat: mod python to nodejs script |
 | 42 | [ ] | 02-25 | `e4077f9` | Windows | fix: pass parent window to dialog.showOpenDialog on Windows |
 | 43 | [ ] | 02-25 | `27b1c85` | Provider | fix: resolve MiniMax OpenAI-compatible API errors in cowork proxy |
 | 44 | [ ] | 02-25 | `f87e728` | Provider | feat: add Volcengine (火山引擎) model provider support |

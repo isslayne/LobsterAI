@@ -1,4 +1,6 @@
-build/
+build/*
+!build/entitlements.mac.plist
+!build/icons/**
 release/
 node_modules
 dist

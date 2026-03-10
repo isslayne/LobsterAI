@@ -79,7 +79,8 @@ const buildOpenAICompatibleChatCompletionsUrl = (baseUrl: string, provider: stri
     }
     return `${normalized}/v1beta/openai/chat/completions`;
   }
-  if (normalized.endsWith('/v1')) return `${normalized}/chat/completions`;
+  // Handle /v1, /v4 etc. versioned paths
+  if (/\/v\d+$/.test(normalized)) return `${normalized}/chat/completions`;
   return `${normalized}/v1/chat/completions`;
 };
 
@@ -115,6 +116,7 @@ interface ProviderExportEntry {
   apiKey: PasswordEncryptedPayload;
   baseUrl: string;
   apiFormat?: 'anthropic' | 'openai';
+  codingPlanEnabled?: boolean;
   models?: Model[];
 }
 
@@ -133,6 +135,7 @@ interface ProvidersImportEntry {
   apiKeyIv?: string;
   baseUrl?: string;
   apiFormat?: 'anthropic' | 'openai' | 'native';
+  codingPlanEnabled?: boolean;
   models?: Model[];
 }
 
@@ -224,8 +227,22 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
     }
     try {
       let response: Awaited<ReturnType<typeof window.electron.api.fetch>>;
-      const normalizedBaseUrl = providerConfig.baseUrl.replace(/\/+$/, '');
-      const useAnthropicFormat = getEffectiveApiFormat(activeProvider, providerConfig.apiFormat) === 'anthropic';
+      let normalizedBaseUrl = providerConfig.baseUrl.replace(/\/+$/, '');
+      let useAnthropicFormat = getEffectiveApiFormat(activeProvider, providerConfig.apiFormat) === 'anthropic';
+
+      // Coding Plan endpoint switching for test connection
+      if (activeProvider === 'zhipu' && providerConfig.codingPlanEnabled) {
+        normalizedBaseUrl = 'https://open.bigmodel.cn/api/coding/paas/v4';
+        useAnthropicFormat = false;
+      }
+      if (activeProvider === 'qwen' && providerConfig.codingPlanEnabled) {
+        if (useAnthropicFormat) {
+          normalizedBaseUrl = 'https://coding.dashscope.aliyuncs.com/apps/anthropic';
+        } else {
+          normalizedBaseUrl = 'https://coding.dashscope.aliyuncs.com/v1';
+          useAnthropicFormat = false;
+        }
+      }
       if (useAnthropicFormat) {
         const anthropicUrl = normalizedBaseUrl.endsWith('/v1')
           ? `${normalizedBaseUrl}/messages`
@@ -288,7 +305,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
       const entries = await Promise.all(
         Object.entries(providers).map(async ([key, config]) => {
           const apiKey = await encryptWithPassword(config.apiKey, EXPORT_PASSWORD);
-          return [key, { enabled: config.enabled, apiKey, baseUrl: config.baseUrl, apiFormat: getEffectiveApiFormat(key, config.apiFormat), models: config.models }] as const;
+          return [key, { enabled: config.enabled, apiKey, baseUrl: config.baseUrl, apiFormat: getEffectiveApiFormat(key, config.apiFormat), codingPlanEnabled: (config as { codingPlanEnabled?: boolean }).codingPlanEnabled, models: config.models }] as const;
         })
       );
       const payload: ProvidersExportPayload = {
@@ -353,6 +370,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
           apiKey: apiKey ?? providers[providerKey]?.apiKey ?? '',
           baseUrl: typeof providerData.baseUrl === 'string' ? providerData.baseUrl : providers[providerKey]?.baseUrl ?? '',
           apiFormat: getEffectiveApiFormat(providerKey, providerData.apiFormat ?? providers[providerKey]?.apiFormat),
+          codingPlanEnabled: typeof providerData.codingPlanEnabled === 'boolean' ? providerData.codingPlanEnabled : (providers[providerKey] as { codingPlanEnabled?: boolean } | undefined)?.codingPlanEnabled,
           models: providerData.models?.map(m => ({ ...m, supportsImage: m.supportsImage ?? false })) ?? providers[providerKey]?.models,
         };
       }
@@ -558,11 +576,25 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
             <label className="block text-[11px] font-medium text-content-secondary mb-1.5">Base URL</label>
             <input
               type="text"
-              value={currentProvider.baseUrl}
+              value={currentProvider.codingPlanEnabled
+                ? (activeProvider === 'zhipu'
+                  ? 'https://open.bigmodel.cn/api/coding/paas/v4'
+                  : activeProvider === 'qwen'
+                    ? (getEffectiveApiFormat(activeProvider, currentProvider.apiFormat) === 'anthropic'
+                      ? 'https://coding.dashscope.aliyuncs.com/apps/anthropic'
+                      : 'https://coding.dashscope.aliyuncs.com/v1')
+                    : currentProvider.baseUrl)
+                : currentProvider.baseUrl}
               onChange={(e) => updateProvider(activeProvider, { baseUrl: e.target.value })}
-              className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
+              disabled={currentProvider.codingPlanEnabled && (activeProvider === 'zhipu' || activeProvider === 'qwen')}
+              className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent disabled:opacity-50 disabled:cursor-not-allowed"
               placeholder={i18nService.t('baseUrlPlaceholder') || 'https://api.example.com'}
             />
+            {currentProvider.codingPlanEnabled && (activeProvider === 'zhipu' || activeProvider === 'qwen') && (
+              <p className="mt-1 text-[11px] text-content-tertiary">
+                {i18nService.t('codingPlanEndpointHint') || 'Coding Plan 模式已自动切换 API 端点'}
+              </p>
+            )}
           </div>
 
           {/* API Format */}
@@ -590,6 +622,31 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
               </div>
               <p className="mt-1 text-[11px] text-content-tertiary">
                 {i18nService.t('apiFormatHint') || 'Select the API protocol format'}
+              </p>
+            </div>
+          )}
+
+          {/* Coding Plan Toggle (zhipu & qwen only) */}
+          {(activeProvider === 'zhipu' || activeProvider === 'qwen') && (
+            <div>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={!!currentProvider.codingPlanEnabled}
+                  onChange={(e) => updateProvider(activeProvider, { codingPlanEnabled: e.target.checked })}
+                  className="h-3.5 w-3.5 accent-[var(--t-accent)]"
+                />
+                <span className="text-xs text-content">
+                  {activeProvider === 'zhipu' ? 'GLM Coding Plan' : 'Qwen Coding Plan'}
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[rgba(99,102,241,0.15)] text-[#818CF8]">
+                  Beta
+                </span>
+              </label>
+              <p className="mt-1 text-[11px] text-content-tertiary">
+                {activeProvider === 'zhipu'
+                  ? (i18nService.t('zhipuCodingPlanHint') || '启用后将使用智谱 GLM Coding Plan 专用端点')
+                  : (i18nService.t('qwenCodingPlanHint') || '启用后将使用百炼 Qwen Coding Plan 专用端点')}
               </p>
             </div>
           )}

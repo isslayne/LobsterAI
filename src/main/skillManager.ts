@@ -1,9 +1,10 @@
 import { app, BrowserWindow, session } from 'electron';
-import { spawn, spawnSync } from 'child_process';
+import { execSync, spawn, spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import extractZip from 'extract-zip';
 import { SqliteStore } from './sqliteStore';
+import { cpRecursiveSync } from './fsCompat';
 
 export type SkillRecord = {
   id: string;
@@ -634,6 +635,74 @@ const parseGithubTreeOrBlobUrl = (source: string): NormalizedGitSource | null =>
   }
 };
 
+/**
+ * Resolve the user's login shell PATH on macOS/Linux.
+ * Packaged Electron apps on macOS don't inherit the user's shell profile,
+ * so node/npm won't be in PATH unless we resolve it explicitly.
+ */
+const resolveUserShellPath = (): string | null => {
+  if (process.platform === 'win32') return null;
+  try {
+    const shell = process.env.SHELL || '/bin/bash';
+    const result = execSync(`${shell} -ilc 'echo __PATH__=$PATH'`, {
+      encoding: 'utf-8',
+      timeout: 5000,
+      env: { ...process.env },
+    });
+    const match = result.match(/__PATH__=(.+)/);
+    return match ? match[1].trim() : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Check if a command exists in the given environment.
+ */
+const hasCommand = (command: string, env?: NodeJS.ProcessEnv): boolean => {
+  try {
+    const cmd = process.platform === 'win32' ? 'where' : 'which';
+    const result = spawnSync(cmd, [command], {
+      encoding: 'utf-8',
+      env: env ?? process.env,
+      timeout: 5000,
+      stdio: 'pipe',
+    });
+    return result.status === 0;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Build an environment for spawning skill dependency install commands.
+ * Merges the user's shell PATH with the current process environment.
+ */
+const buildSkillEnv = (): NodeJS.ProcessEnv => {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+
+  if (app.isPackaged) {
+    if (!env.HOME) {
+      env.HOME = app.getPath('home');
+    }
+    const userPath = resolveUserShellPath();
+    if (userPath) {
+      env.PATH = userPath;
+    } else {
+      const commonPaths = [
+        '/usr/local/bin',
+        '/opt/homebrew/bin',
+        `${env.HOME}/.nvm/current/bin`,
+        `${env.HOME}/.volta/bin`,
+        `${env.HOME}/.fnm/current/bin`,
+      ];
+      env.PATH = [env.PATH, ...commonPaths].filter(Boolean).join(':');
+    }
+  }
+
+  return env;
+};
+
 const isWebSearchSkillBroken = (skillRoot: string): boolean => {
   const startServerScript = path.join(skillRoot, 'scripts', 'start-server.sh');
   const searchScript = path.join(skillRoot, 'scripts', 'search.sh');
@@ -722,11 +791,9 @@ export class SkillManager {
         const shouldRepair = id === 'web-search' && targetExists && isWebSearchSkillBroken(targetDir);
         if (targetExists && !shouldRepair) return;
         try {
-          fs.cpSync(dir, targetDir, {
-            recursive: true,
+          cpRecursiveSync(dir, targetDir, {
             dereference: true,
             force: shouldRepair,
-            errorOnExist: false,
           });
           if (shouldRepair) {
             console.log('[skills] Repaired bundled skill "web-search" in user data');
@@ -739,7 +806,7 @@ export class SkillManager {
       const bundledConfig = path.join(bundledRoot, SKILLS_CONFIG_FILE);
       const targetConfig = path.join(userRoot, SKILLS_CONFIG_FILE);
       if (fs.existsSync(bundledConfig) && !fs.existsSync(targetConfig)) {
-        fs.cpSync(bundledConfig, targetConfig, { dereference: false });
+        cpRecursiveSync(bundledConfig, targetConfig);
       }
     } catch (error) {
       console.warn('[skills] Failed to sync bundled skills:', error);
@@ -934,7 +1001,7 @@ export class SkillManager {
           targetDir = resolveWithin(root, `${folderName}-${suffix}`);
           suffix += 1;
         }
-        fs.cpSync(skillDir, targetDir, { recursive: true, dereference: false });
+        cpRecursiveSync(skillDir, targetDir);
       }
 
       cleanupPathSafely(cleanupPath);
@@ -1164,12 +1231,103 @@ export class SkillManager {
     }
   }
 
+  /**
+   * Try to repair a skill by copying node_modules from bundled resources.
+   */
+  private repairSkillFromBundled(skillId: string, skillDir: string): boolean {
+    if (!app.isPackaged) return false;
+    const bundledDir = path.join(this.getBundledSkillsRoot(), skillId);
+    const bundledNodeModules = path.join(bundledDir, 'node_modules');
+    if (!fs.existsSync(bundledNodeModules)) return false;
+
+    try {
+      console.log(`[skills] Repairing ${skillId} from bundled resources...`);
+      cpRecursiveSync(bundledNodeModules, path.join(skillDir, 'node_modules'), {
+        dereference: true,
+        force: true,
+      });
+      console.log(`[skills] Repaired ${skillId} from bundled resources`);
+      return true;
+    } catch (error) {
+      console.warn(`[skills] Failed to repair ${skillId} from bundled:`, error);
+      return false;
+    }
+  }
+
+  private ensureSkillDependencies(skillDir: string): { success: boolean; error?: string } {
+    const nodeModulesPath = path.join(skillDir, 'node_modules');
+    const packageJsonPath = path.join(skillDir, 'package.json');
+
+    // If node_modules exists, assume dependencies are installed
+    if (fs.existsSync(nodeModulesPath)) {
+      return { success: true };
+    }
+
+    // If no package.json, nothing to install
+    if (!fs.existsSync(packageJsonPath)) {
+      return { success: true };
+    }
+
+    // Try to repair from bundled resources first
+    const skillId = path.basename(skillDir);
+    if (this.repairSkillFromBundled(skillId, skillDir)) {
+      return { success: true };
+    }
+
+    // Build environment with proper PATH resolution
+    const env = buildSkillEnv();
+
+    // Check if npm is available
+    if (!hasCommand('npm', env)) {
+      console.warn(`[skills] npm not found in PATH for ${skillId}`);
+      return { success: false, error: 'npm not found. Please install Node.js/npm.' };
+    }
+
+    // Try to install dependencies
+    console.log(`[skills] Installing dependencies for ${skillId}...`);
+    try {
+      const result = spawnSync('npm', ['install'], {
+        cwd: skillDir,
+        encoding: 'utf-8',
+        stdio: 'pipe',
+        timeout: 120000, // 2 minute timeout
+        env,
+      });
+
+      if (result.status !== 0) {
+        const errorMsg = result.stderr || 'npm install failed';
+        console.warn(`[skills] Failed to install dependencies for ${skillId}:`, errorMsg);
+        return { success: false, error: `Failed to install dependencies: ${errorMsg}` };
+      }
+
+      // Verify installation
+      if (!fs.existsSync(nodeModulesPath)) {
+        console.warn(`[skills] npm install completed but node_modules not found for ${skillId}`);
+        return { success: false, error: 'npm install completed but node_modules not created' };
+      }
+
+      console.log(`[skills] Dependencies installed for ${skillId}`);
+      return { success: true };
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      console.warn(`[skills] Error installing dependencies for ${skillId}:`, errorMsg);
+      return { success: false, error: `Failed to install dependencies: ${errorMsg}` };
+    }
+  }
+
   async testEmailConnectivity(
     skillId: string,
     config: Record<string, string>
   ): Promise<{ success: boolean; result?: EmailConnectivityTestResult; error?: string }> {
     try {
       const skillDir = this.resolveSkillDir(skillId);
+
+      // Ensure dependencies are installed before running scripts
+      const depsResult = this.ensureSkillDependencies(skillDir);
+      if (!depsResult.success) {
+        return { success: false, error: depsResult.error };
+      }
+
       const imapScript = path.join(skillDir, 'scripts', 'imap.js');
       const smtpScript = path.join(skillDir, 'scripts', 'smtp.js');
       if (!fs.existsSync(imapScript) || !fs.existsSync(smtpScript)) {

@@ -9,6 +9,11 @@ export interface ApiConfig {
   apiFormat?: 'anthropic' | 'openai';
 }
 
+// Coding Plan endpoint constants
+const ZHIPU_CODING_PLAN_BASE_URL = 'https://open.bigmodel.cn/api/coding/paas/v4';
+const QWEN_CODING_PLAN_OPENAI_BASE_URL = 'https://coding.dashscope.aliyuncs.com/v1';
+const QWEN_CODING_PLAN_ANTHROPIC_BASE_URL = 'https://coding.dashscope.aliyuncs.com/apps/anthropic';
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -76,7 +81,8 @@ class ApiService {
       return `${normalized}/v1beta/openai/chat/completions`;
     }
 
-    if (normalized.endsWith('/v1')) {
+    // Handle /v1, /v4 etc. versioned paths
+    if (/\/v\d+$/.test(normalized)) {
       return `${normalized}/chat/completions`;
     }
     return `${normalized}/v1/chat/completions`;
@@ -290,11 +296,28 @@ class ApiService {
     if (appConfig?.providers?.[provider]) {
       const providerConfig = appConfig.providers[provider];
       if (providerConfig.enabled && (providerConfig.apiKey || !this.providerRequiresApiKey(provider))) {
+        let baseUrl = providerConfig.baseUrl;
+        let apiFormat = this.normalizeApiFormat(providerConfig.apiFormat);
+
+        // Coding Plan endpoint switching
+        if (provider === 'zhipu' && providerConfig.codingPlanEnabled) {
+          baseUrl = ZHIPU_CODING_PLAN_BASE_URL;
+          apiFormat = 'openai';
+        }
+        if (provider === 'qwen' && providerConfig.codingPlanEnabled) {
+          if (apiFormat === 'anthropic') {
+            baseUrl = QWEN_CODING_PLAN_ANTHROPIC_BASE_URL;
+          } else {
+            baseUrl = QWEN_CODING_PLAN_OPENAI_BASE_URL;
+            apiFormat = 'openai';
+          }
+        }
+
         return {
           apiKey: providerConfig.apiKey,
-          baseUrl: providerConfig.baseUrl,
+          baseUrl,
           provider: provider,
-          apiFormat: this.normalizeApiFormat(providerConfig.apiFormat),
+          apiFormat,
         };
       }
     }

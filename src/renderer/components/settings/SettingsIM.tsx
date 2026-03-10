@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../../store';
 import { imService } from '../../services/im';
@@ -64,11 +64,31 @@ const SettingsIM: React.FC<SettingsIMProps> = ({ onCancel, onSave }) => {
     if (platforms.length > 0 && !platforms.includes(activePlatform)) setActivePlatform(platforms[0]);
   }, [platforms, activePlatform]);
 
+  const [allowedUserIdInput, setAllowedUserIdInput] = useState('');
+
+  const handleAddAllowedUserId = useCallback(() => {
+    const trimmed = allowedUserIdInput.trim();
+    if (!trimmed) return;
+    const current = config.telegram.allowedUserIds || [];
+    if (!current.includes(trimmed)) {
+      handleTelegramChange('allowedUserIds', [...current, trimmed]);
+      void imService.updateConfig({ telegram: { ...config.telegram, allowedUserIds: [...current, trimmed] } });
+    }
+    setAllowedUserIdInput('');
+  }, [allowedUserIdInput, config.telegram]);
+
+  const handleRemoveAllowedUserId = useCallback((id: string) => {
+    const current = config.telegram.allowedUserIds || [];
+    const updated = current.filter((uid) => uid !== id);
+    handleTelegramChange('allowedUserIds', updated);
+    void imService.updateConfig({ telegram: { ...config.telegram, allowedUserIds: updated } });
+  }, [config.telegram]);
+
   const handleDingTalkChange = (field: 'clientId' | 'clientSecret' | 'messageType' | 'cardTemplateId' | 'cardTemplateKey', value: string) => {
     dispatch(setDingTalkConfig({ [field]: value }));
   };
   const handleFeishuChange = (field: 'appId' | 'appSecret', value: string) => { dispatch(setFeishuConfig({ [field]: value })); };
-  const handleTelegramChange = (field: 'botToken', value: string) => { dispatch(setTelegramConfig({ [field]: value })); };
+  const handleTelegramChange = (field: 'botToken' | 'allowedUserIds', value: string | string[]) => { dispatch(setTelegramConfig({ [field]: value })); };
   const handleDiscordChange = (field: 'botToken' | 'guildId', value: string) => { dispatch(setDiscordConfig({ [field]: value })); };
 
   const handleSaveConfig = async () => { await imService.updateConfig(config); };
@@ -277,6 +297,44 @@ const SettingsIM: React.FC<SettingsIMProps> = ({ onCancel, onSave }) => {
             {status.telegram.botUsername && (
               <div className="text-xs text-[#22c55e] bg-[rgba(34,197,94,0.1)] px-3 py-2 rounded-lg">Bot: @{status.telegram.botUsername}</div>
             )}
+            <div>
+              <label className={labelClass}>{i18nService.t('telegramAllowedUserIds') || 'User ID 白名单'}</label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={allowedUserIdInput}
+                  onChange={(e) => setAllowedUserIdInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddAllowedUserId(); } }}
+                  className={inputClass}
+                  placeholder={i18nService.t('telegramAllowedUserIdsPlaceholder') || '输入 Telegram User ID'}
+                />
+                <button
+                  type="button"
+                  onClick={handleAddAllowedUserId}
+                  disabled={!allowedUserIdInput.trim()}
+                  className="shrink-0 px-3 h-[34px] rounded-lg border border-accent-border bg-accent-bg text-xs text-accent font-medium hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+                >
+                  {i18nService.t('add') || '添加'}
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-content-tertiary">{i18nService.t('telegramAllowedUserIdsHint') || '留空表示不限制，允许所有用户。可通过 @userinfobot 获取 User ID'}</p>
+              {(config.telegram.allowedUserIds?.length ?? 0) > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {config.telegram.allowedUserIds!.map((uid) => (
+                    <span key={uid} className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-surface-inset border border-border text-xs text-content-secondary">
+                      {uid}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveAllowedUserId(uid)}
+                        className="ml-0.5 text-content-tertiary hover:text-danger transition-colors"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
             <div>
               <label className={labelClass}>{i18nService.t('mediaDir') || '媒体目录'}</label>
               <div className="relative">

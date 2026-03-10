@@ -223,6 +223,10 @@ export class IMGatewayManager extends EventEmitter {
         await replyFn(response);
       } catch (error: any) {
         console.error(`[IMGatewayManager] Error processing message: ${error.message}`);
+        // Don't send "Replaced by a newer IM request" error to user, just log it
+        if (error.message === 'Replaced by a newer IM request') {
+          return;
+        }
         // Send error message to user
         try {
           await replyFn(`处理消息时出错: ${error.message}`);
@@ -300,6 +304,11 @@ export class IMGatewayManager extends EventEmitter {
         this.dingtalkGateway.setMediaDir(dir);
         this.telegramGateway.setMediaDir(dir);
       }
+    }
+
+    // Hot-update Telegram config on running gateway (e.g., whitelist changes)
+    if (config.telegram && this.telegramGateway) {
+      this.telegramGateway.updateConfig(config.telegram);
     }
   }
 

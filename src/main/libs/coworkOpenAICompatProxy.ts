@@ -660,6 +660,25 @@ function filterOpenAIToolsForProvider(
   }
 }
 
+/**
+ * MiniMax does not support the 'developer' role. Remap it to 'system'.
+ */
+function remapMessageRolesForMiniMax(
+  openAIRequest: Record<string, unknown>,
+  provider?: string
+): void {
+  if (provider !== 'minimax') return;
+  const messages = toArray(openAIRequest.messages);
+  if (messages.length === 0) return;
+
+  for (const msg of messages) {
+    const msgObj = toOptionalObject(msg);
+    if (msgObj && msgObj.role === 'developer') {
+      msgObj.role = 'system';
+    }
+  }
+}
+
 function extractMaxTokensRange(errorMessage: string): { min: number; max: number } | null {
   if (!errorMessage) {
     return null;
@@ -2190,6 +2209,7 @@ async function handleRequest(
     openAIRequest.model = upstreamConfig.model;
   }
   filterOpenAIToolsForProvider(openAIRequest, upstreamConfig.provider);
+  remapMessageRolesForMiniMax(openAIRequest, upstreamConfig.provider);
   hydrateOpenAIRequestToolCalls(openAIRequest, upstreamConfig.provider, upstreamConfig.baseURL);
 
   if (upstreamAPIType === 'chat_completions') {

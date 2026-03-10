@@ -55,6 +55,8 @@ export interface AppConfig {
       apiKey: string;
       baseUrl: string;
       apiFormat?: 'anthropic' | 'openai';
+      /** GLM Coding Plan 模式 */
+      codingPlanEnabled?: boolean;
       models?: Array<{
         id: string;
         name: string;
@@ -77,6 +79,8 @@ export interface AppConfig {
       apiKey: string;
       baseUrl: string;
       apiFormat?: 'anthropic' | 'openai';
+      /** Qwen Coding Plan 模式 */
+      codingPlanEnabled?: boolean;
       models?: Array<{
         id: string;
         name: string;
@@ -143,6 +147,7 @@ export interface AppConfig {
       apiKey: string;
       baseUrl: string;
       apiFormat?: 'anthropic' | 'openai';
+      codingPlanEnabled?: boolean;
       models?: Array<{
         id: string;
         name: string;
@@ -242,6 +247,7 @@ export const defaultConfig: AppConfig = {
       apiKey: '',
       baseUrl: 'https://open.bigmodel.cn/api/anthropic',
       apiFormat: 'anthropic',
+      codingPlanEnabled: false,
       models: [
         { id: 'glm-5', name: 'GLM 5', supportsImage: false },
         { id: 'glm-4.7', name: 'GLM 4.7', supportsImage: false }
@@ -262,6 +268,7 @@ export const defaultConfig: AppConfig = {
       apiKey: '',
       baseUrl: 'https://dashscope.aliyuncs.com/apps/anthropic',
       apiFormat: 'anthropic',
+      codingPlanEnabled: false,
       models: [
         { id: 'qwen3.5-plus', name: 'Qwen3.5 Plus', supportsImage: true },
         { id: 'qwen3-coder-plus', name: 'Qwen3 Coder Plus', supportsImage: false }
