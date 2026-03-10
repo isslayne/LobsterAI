@@ -63,7 +63,7 @@ const PermissionModal: React.FC<PermissionModalProps> = ({ permission, onRespond
     setAnswers((prev) => {
       if (!q.multiSelect) return { ...prev, [q.question]: label };
       const current = new Set(((prev[q.question] ?? '').split('|||')).map(v => v.trim()).filter(Boolean));
-      current.has(label) ? current.delete(label) : current.add(label);
+      if (current.has(label)) { current.delete(label); } else { current.add(label); }
       return { ...prev, [q.question]: Array.from(current).join('|||') };
     });
   };

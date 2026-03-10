@@ -130,7 +130,7 @@
 |------|------|--------|------|
 | [x] | 2026-02-22 | `2a19369` | feat: scan ~/.claude/skills for additional skills support |
 | [x] | 2026-02-23 | `983c165` | feat: add film search skill |
-| [ ] | 2026-02-23 | `afd01ac` | feat: 添加 music-search skill |
+| [x] | 2026-02-23 | `afd01ac` | feat: 添加 music-search skill |
 | [x] | 2026-02-23 | `b87489c` | feat: fix 调用web-search 时搜索引擎有乱码 |
 | [x] | 2026-02-23 | `c4db54d` | feat: optimize logic and code |
 | [x] | 2026-02-23 | `ad070cf` | feat: mod skill text |
@@ -227,10 +227,10 @@
 | [ ] | 2026-02-21 | `a3e7408` | gitignore |
 | [ ] | 2026-02-22 | `afd0878` | fix: gitignore |
 | [ ] | 2026-02-22 | `944037a` | fix: rm openspec config |
-| [ ] | 2026-02-23 | `63fd59e` | chore: upgrade typescript-eslint to v8 and add eslint config |
+| [x] | 2026-02-23 | `63fd59e` | chore: upgrade typescript-eslint to v8 and add eslint config |
 | [ ] | 2026-02-23 | `c003784` | fix: remove obsolete eslint-disable comment for no-var-requires |
 | [ ] | 2026-02-23 | `a059a55` | chore: remove obsolete eslint-disable comment for no-var-requires & update version |
-| [ ] | 2026-02-23 | `7435158` | feat: mod electron-builder.json |
+| [x] | 2026-02-23 | `7435158` | feat: mod electron-builder.json |
 | [ ] | 2026-02-24 | `c484ef4` | feat: 添加打包资源 |
 | [ ] | 2026-03-02 | `091cd22` | feat: add author metadata to package.json |
 | [ ] | 2026-02-27 | `ae69360` | feat: 删除octobot数据迁移逻辑 |
@@ -269,9 +269,9 @@
 | 12 | [x] | 02-23 | `b87489c` | Skill | feat: fix 调用web-search 时搜索引擎有乱码 |
 | 13 | [x] | 02-23 | `ad070cf` | Skill | feat: mod skill text |
 | 14 | [x] | 02-23 | `ae267c7` | IM | fix(im): sanitize sensitive data in logs, unify HTTP with proxy support |
-| 15 | [ ] | 02-23 | `63fd59e` | 配置 | chore: upgrade typescript-eslint to v8 and add eslint config |
-| 16 | [ ] | 02-23 | `afd01ac` | Skill | feat: 添加 music-search skill |
-| 17 | [ ] | 02-23 | `7435158` | 配置 | feat: mod electron-builder.json |
+| 15 | [x] | 02-23 | `63fd59e` | 配置 | chore: upgrade typescript-eslint to v8 and add eslint config |
+| 16 | [x] | 02-23 | `afd01ac` | Skill | feat: 添加 music-search skill |
+| 17 | [x] | 02-23 | `7435158` | 配置 | feat: mod electron-builder.json |
 | 18 | [ ] | 02-23 | `060e986` | Provider | chore: extract provider icons into standalone components |
 | 19 | [ ] | 02-23 | `e22b6f7` | IM | fix: 关闭云信通道时闪退 |
 | 20 | [ ] | 02-23 | `17c339f` | IM | chore: 优化开启云信通道时卡顿问题 |
