@@ -59,7 +59,7 @@
 | [ ] | 2026-02-27 | `d508bb5` | fix: improve Ollama model support in Cowork proxy |
 | [ ] | 2026-02-27 | `92239e3` | fix: add Moonshot/Kimi Coding Plan endpoint switch for cowork sessions |
 | [ ] | 2026-03-01 | `9f081d8` | fix: disambiguate model selection by provider key |
-| [ ] | 2026-02-23 | `060e986` | chore: extract provider icons into standalone components |
+| [x] | 2026-02-23 | `060e986` | chore: extract provider icons into standalone components |
 
 ---
 
@@ -272,7 +272,7 @@
 | 15 | [x] | 02-23 | `63fd59e` | 配置 | chore: upgrade typescript-eslint to v8 and add eslint config |
 | 16 | [x] | 02-23 | `afd01ac` | Skill | feat: 添加 music-search skill |
 | 17 | [x] | 02-23 | `7435158` | 配置 | feat: mod electron-builder.json |
-| 18 | [ ] | 02-23 | `060e986` | Provider | chore: extract provider icons into standalone components |
+| 18 | [x] | 02-23 | `060e986` | Provider | chore: extract provider icons into standalone components |
 | 19 | [ ] | 02-23 | `e22b6f7` | IM | fix: 关闭云信通道时闪退 |
 | 20 | [ ] | 02-23 | `17c339f` | IM | chore: 优化开启云信通道时卡顿问题 |
 | 21 | [ ] | 02-23 | `c003784` | 配置 | fix: remove obsolete eslint-disable comment for no-var-requires |
