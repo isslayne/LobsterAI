@@ -294,12 +294,40 @@ export class Scheduler {
         message = this.buildStatusMessage(task.name, success, durationMs, error);
       }
     } else {
-      message = this.buildStatusMessage(task.name, success, durationMs, error);
+      // Build status header
+      let header = this.buildStatusMessage(task.name, success, durationMs, error);
+
+      // Extract full AI reply from completed cowork session (includes media markers)
+      let fullReplyText = '';
+      if (sessionId && success) {
+        try {
+          const session = this.coworkStore.getSession(sessionId);
+          if (session) {
+            const assistantMessages = session.messages.filter(
+              (msg) => msg.type === 'assistant' && msg.content && !msg.metadata?.isThinking
+            );
+            fullReplyText = assistantMessages.map(m => m.content).join('\n\n');
+          }
+        } catch (err: unknown) {
+          console.warn(`[Scheduler] Failed to extract session result for notification:`, err);
+        }
+      }
+
+      // Build the complete notification message with header + result
+      message = header;
+      if (fullReplyText) {
+        const MAX_RESULT_LENGTH = 1500;
+        const resultSnippet = fullReplyText.length > MAX_RESULT_LENGTH
+          ? fullReplyText.slice(0, MAX_RESULT_LENGTH) + '\u2026'
+          : fullReplyText;
+        message += `\n\n\ud83d\udcdd 执行结果:\n${resultSnippet}`;
+      }
     }
 
     for (const platform of task.notifyPlatforms) {
       try {
-        const sent = await imManager.sendNotification(platform, message);
+        // Use sendNotificationWithMedia to support media files in AI reply
+        const sent = await imManager.sendNotificationWithMedia(platform, message);
         if (sent) {
           console.log(`[Scheduler] Notification sent via ${platform} for task ${task.id}`);
         } else {

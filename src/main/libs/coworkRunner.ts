@@ -2497,6 +2497,12 @@ export class CoworkRunner extends EventEmitter {
       this.activeSessions.delete(sessionId);
       return;
     }
+    coworkLog('INFO', 'runClaudeCodeLocal', 'Resolved API config', {
+      apiType: apiConfig.apiType,
+      baseURL: apiConfig.baseURL,
+      model: apiConfig.model,
+      hasApiKey: Boolean(apiConfig.apiKey),
+    });
 
     const ttftStart = Date.now();
 
@@ -2765,6 +2771,7 @@ export class CoworkRunner extends EventEmitter {
         total: ttftQueryReady - ttftStart,
       });
       let ttftFirstEventLogged = false;
+      let eventCount = 0;
       for await (const event of result as AsyncIterable<unknown>) {
         if (!ttftFirstEventLogged) {
           coworkLog('INFO', 'TTFT', 'First SDK event (system/init)', {
@@ -2777,8 +2784,13 @@ export class CoworkRunner extends EventEmitter {
         if (this.isSessionStopRequested(sessionId, activeSession)) {
           break;
         }
+        eventCount++;
+        const eventPayload = event as Record<string, unknown> | null;
+        const eventType = eventPayload && typeof eventPayload === 'object' ? String(eventPayload.type ?? '') : typeof event;
+        coworkLog('INFO', 'runClaudeCodeLocal', `Event #${eventCount}: type=${eventType}`);
         this.handleClaudeEvent(sessionId, event);
       }
+      coworkLog('INFO', 'runClaudeCodeLocal', `Event iteration completed, total events: ${eventCount}`);
 
       if (this.isSessionStopRequested(sessionId, activeSession)) {
         this.store.updateSession(sessionId, { status: 'idle' });
@@ -2842,6 +2854,12 @@ export class CoworkRunner extends EventEmitter {
       this.activeSessions.delete(sessionId);
       return;
     }
+    coworkLog('INFO', 'initPersistentProcess', 'Resolved API config', {
+      apiType: apiConfig.apiType,
+      baseURL: apiConfig.baseURL,
+      model: apiConfig.model,
+      hasApiKey: Boolean(apiConfig.apiKey),
+    });
 
     const ttftStart = Date.now();
 

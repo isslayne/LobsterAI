@@ -55,8 +55,8 @@
 | [x] | 2026-02-26 | `b461975` | Fix-MiniMax OpenAI Invalid Parma |
 | [x] | 2026-02-26 | `119e745` | feat: add Moonshot coding plan support and fix Zhipu coding plan for Anthropic format |
 | [已有] | 2026-02-26 | `c1459ab` | Fix Default model in the settings |
-| [ ] | 2026-02-27 | `c3b79da` | feat: customize Ollama model edit dialog to reduce user confusion |
-| [ ] | 2026-02-27 | `d508bb5` | fix: improve Ollama model support in Cowork proxy |
+| [x] | 2026-02-27 | `c3b79da` | feat: customize Ollama model edit dialog to reduce user confusion |
+| [x] | 2026-02-27 | `d508bb5` | fix: improve Ollama model support in Cowork proxy |
 | [ ] | 2026-02-27 | `92239e3` | fix: add Moonshot/Kimi Coding Plan endpoint switch for cowork sessions |
 | [ ] | 2026-03-01 | `9f081d8` | fix: disambiguate model selection by provider key |
 | [x] | 2026-02-23 | `060e986` | chore: extract provider icons into standalone components |
@@ -168,7 +168,7 @@
 | [ ] | 2026-02-27 | `76e124c` | feat: adapt app update to new API with changelog display and platform-specific downloads |
 | [ ] | 2026-02-27 | `6037611` | feat: add in-app download with progress and auto-install for app updates |
 | [ ] | 2026-02-27 | `e9bd057` | feat: add in-app download with progress bar and auto-install for app updates |
-| [ ] | 2026-02-27 | `6aecd7b` | feat: switch Windows update installer from silent mode to interactive UI |
+| [x] | 2026-02-27 | `6aecd7b` | feat: switch Windows update installer from silent mode to interactive UI |
 | [ ] | 2026-02-27 | `8ddfbf9` | feat: mod download url |
 
 ---
@@ -187,7 +187,7 @@
 | 状态 | 日期 | Git ID | 说明 |
 |------|------|--------|------|
 | [ ] | 2026-02-27 | `594d216` | feat: 增强定时任务 IM 通知，支持媒体发送和通知目标持久化 |
-| [ ] | 2026-02-27 | `734644d` | fix: 优化 chat 管理定时任务（查看/修改/删除/启停） |
+| [x] | 2026-02-27 | `734644d` | fix: 优化 chat 管理定时任务（查看/修改/删除/启停） |
 
 ---
 
@@ -328,10 +328,10 @@
 | 71 | [x] | 02-27 | `e9bd057` | 更新 | feat: add in-app download with progress bar and auto-install |
 | 72 | [ ] | 02-27 | `594d216` | 定时任务 | feat: 增强定时任务 IM 通知，支持媒体发送和通知目标持久化 |
 | 73 | [ ] | 02-27 | `030670e` | IM | fix: add sendNotificationWithMedia to NimGateway |
-| 74 | [ ] | 02-27 | `d508bb5` | Provider | fix: improve Ollama model support in Cowork proxy |
-| 75 | [ ] | 02-27 | `c3b79da` | Provider | feat: customize Ollama model edit dialog to reduce user confusion |
-| 76 | [ ] | 02-27 | `734644d` | 定时任务 | fix: 优化 chat 管理定时任务（查看/修改/删除/启停） |
-| 77 | [ ] | 02-27 | `6aecd7b` | 更新 | feat: switch Windows update installer from silent mode to interactive UI |
+| 74 | [x] | 02-27 | `d508bb5` | Provider | fix: improve Ollama model support in Cowork proxy |
+| 75 | [x] | 02-27 | `c3b79da` | Provider | feat: customize Ollama model edit dialog to reduce user confusion |
+| 76 | [x] | 02-27 | `734644d` | 定时任务 | fix: 优化 chat 管理定时任务（查看/修改/删除/启停） |
+| 77 | [x] | 02-27 | `6aecd7b` | 更新 | feat: switch Windows update installer from silent mode to interactive UI |
 | 78 | [已有] | 02-27 | `063780a` | 图片 | feat: cowork 模式支持图片附件 base64 直传给视觉模型 |
 | 79 | [ ] | 02-27 | `8ddfbf9` | 更新 | feat: mod download url |
 | 80 | [ ] | 02-27 | `92239e3` | Provider | fix: add Moonshot/Kimi Coding Plan endpoint switch |

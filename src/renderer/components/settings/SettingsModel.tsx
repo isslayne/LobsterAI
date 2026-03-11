@@ -443,6 +443,21 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
   };
 
   const handleSaveModel = () => {
+    if (activeProvider === 'ollama') {
+      const id = newModelId.trim();
+      if (!id) { setModelFormError(i18nService.t('ollamaModelNameRequired') || 'Model name is required'); return; }
+      const name = newModelName.trim() || id;
+      const currentModels = currentProvider?.models ?? [];
+      const duplicate = currentModels.find(m => m.id === id && (!isEditingModel || m.id !== editingModelId));
+      if (duplicate) { setModelFormError(i18nService.t('modelIdExists') || 'Model ID already exists'); return; }
+      const newModel = { id, name, supportsImage: newModelSupportsImage };
+      const updatedModels = isEditingModel && editingModelId
+        ? currentModels.map(m => m.id === editingModelId ? newModel : m)
+        : [...currentModels, newModel];
+      updateProvider(activeProvider, { models: updatedModels });
+      closeModelModal();
+      return;
+    }
     const name = newModelName.trim();
     const id = newModelId.trim();
     if (!name || !id) { setModelFormError(i18nService.t('modelNameAndIdRequired') || 'Name and ID required'); return; }
@@ -816,31 +831,69 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
             )}
 
             <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-content-secondary mb-1">
-                  {i18nService.t('modelName') || 'Model Name'}
-                </label>
-                <input
-                  autoFocus
-                  type="text"
-                  value={newModelName}
-                  onChange={(e) => { setNewModelName(e.target.value); setModelFormError(null); }}
-                  className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
-                  placeholder="GPT-4"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-content-secondary mb-1">
-                  {i18nService.t('modelId') || 'Model ID'}
-                </label>
-                <input
-                  type="text"
-                  value={newModelId}
-                  onChange={(e) => { setNewModelId(e.target.value); setModelFormError(null); }}
-                  className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
-                  placeholder="gpt-4"
-                />
-              </div>
+              {activeProvider === 'ollama' ? (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium text-content-secondary mb-1">
+                      {i18nService.t('ollamaModelName') || 'Model Name'}
+                    </label>
+                    <input
+                      autoFocus
+                      type="text"
+                      value={newModelId}
+                      onChange={(e) => { setNewModelId(e.target.value); setModelFormError(null); }}
+                      className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
+                      placeholder={i18nService.t('ollamaModelNamePlaceholder') || 'qwen3:8b'}
+                    />
+                    <p className="mt-1 text-[10px] text-content-tertiary">
+                      {i18nService.t('ollamaModelNameHint') || 'Enter the name of a model installed in Ollama, e.g. qwen3:8b, lfm2:latest'}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-content-secondary mb-1">
+                      {i18nService.t('ollamaDisplayName') || 'Display Name (optional)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={newModelName}
+                      onChange={(e) => { setNewModelName(e.target.value); setModelFormError(null); }}
+                      className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
+                      placeholder={i18nService.t('ollamaDisplayNamePlaceholder') || 'My Qwen3 Model'}
+                    />
+                    <p className="mt-1 text-[10px] text-content-tertiary">
+                      {i18nService.t('ollamaDisplayNameHint') || 'Custom name shown in the model list. Leave empty to use the model name.'}
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium text-content-secondary mb-1">
+                      {i18nService.t('modelName') || 'Model Name'}
+                    </label>
+                    <input
+                      autoFocus
+                      type="text"
+                      value={newModelName}
+                      onChange={(e) => { setNewModelName(e.target.value); setModelFormError(null); }}
+                      className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
+                      placeholder="GPT-4"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-content-secondary mb-1">
+                      {i18nService.t('modelId') || 'Model ID'}
+                    </label>
+                    <input
+                      type="text"
+                      value={newModelId}
+                      onChange={(e) => { setNewModelId(e.target.value); setModelFormError(null); }}
+                      className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent"
+                      placeholder="gpt-4"
+                    />
+                  </div>
+                </>
+              )}
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
