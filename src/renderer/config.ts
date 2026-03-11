@@ -74,6 +74,19 @@ export interface AppConfig {
         supportsImage?: boolean;
       }>;
     };
+    volcengine: {
+      enabled: boolean;
+      apiKey: string;
+      baseUrl: string;
+      apiFormat?: 'anthropic' | 'openai';
+      /** Volcengine Coding Plan 模式 */
+      codingPlanEnabled?: boolean;
+      models?: Array<{
+        id: string;
+        name: string;
+        supportsImage?: boolean;
+      }>;
+    };
     qwen: {
       enabled: boolean;
       apiKey: string;
@@ -263,6 +276,16 @@ export const defaultConfig: AppConfig = {
         { id: 'MiniMax-M2.1', name: 'MiniMax M2.1', supportsImage: false }
       ]
     },
+    volcengine: {
+      enabled: false,
+      apiKey: '',
+      baseUrl: 'https://ark.cn-beijing.volces.com/api/v3/anthropic',
+      apiFormat: 'anthropic',
+      codingPlanEnabled: false,
+      models: [
+        { id: 'doubao-1.5-pro-256k-250115', name: 'Doubao 1.5 Pro', supportsImage: true }
+      ]
+    },
     qwen: {
       enabled: false,
       apiKey: '',
@@ -327,7 +350,7 @@ export const CONFIG_KEYS = {
 };
 
 // 模型提供商分类
-export const CHINA_PROVIDERS = ['deepseek', 'moonshot', 'qwen', 'zhipu', 'minimax', 'ollama', 'custom'] as const;
+export const CHINA_PROVIDERS = ['deepseek', 'moonshot', 'qwen', 'zhipu', 'minimax', 'volcengine', 'ollama', 'custom'] as const;
 export const GLOBAL_PROVIDERS = ['openai', 'gemini', 'anthropic', 'openrouter'] as const;
 export const EN_PRIORITY_PROVIDERS = ['openai', 'anthropic', 'gemini'] as const;
 

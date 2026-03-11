@@ -13,6 +13,8 @@ export interface ApiConfig {
 const ZHIPU_CODING_PLAN_BASE_URL = 'https://open.bigmodel.cn/api/coding/paas/v4';
 const QWEN_CODING_PLAN_OPENAI_BASE_URL = 'https://coding.dashscope.aliyuncs.com/v1';
 const QWEN_CODING_PLAN_ANTHROPIC_BASE_URL = 'https://coding.dashscope.aliyuncs.com/apps/anthropic';
+const VOLCENGINE_CODING_PLAN_OPENAI_BASE_URL = 'https://ark.cn-beijing.volces.com/api/v3';
+const VOLCENGINE_CODING_PLAN_ANTHROPIC_BASE_URL = 'https://ark.cn-beijing.volces.com/api/v3/anthropic';
 
 export class ApiError extends Error {
   constructor(
@@ -309,6 +311,14 @@ class ApiService {
             baseUrl = QWEN_CODING_PLAN_ANTHROPIC_BASE_URL;
           } else {
             baseUrl = QWEN_CODING_PLAN_OPENAI_BASE_URL;
+            apiFormat = 'openai';
+          }
+        }
+        if (provider === 'volcengine' && providerConfig.codingPlanEnabled) {
+          if (apiFormat === 'anthropic') {
+            baseUrl = VOLCENGINE_CODING_PLAN_ANTHROPIC_BASE_URL;
+          } else {
+            baseUrl = VOLCENGINE_CODING_PLAN_OPENAI_BASE_URL;
             apiFormat = 'openai';
           }
         }

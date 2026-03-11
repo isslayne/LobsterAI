@@ -72,6 +72,8 @@ export function getClaudeCodePath(): string {
 const ZHIPU_CODING_PLAN_BASE_URL = 'https://open.bigmodel.cn/api/coding/paas/v4';
 const QWEN_CODING_PLAN_OPENAI_BASE_URL = 'https://coding.dashscope.aliyuncs.com/v1';
 const QWEN_CODING_PLAN_ANTHROPIC_BASE_URL = 'https://coding.dashscope.aliyuncs.com/apps/anthropic';
+const VOLCENGINE_CODING_PLAN_OPENAI_BASE_URL = 'https://ark.cn-beijing.volces.com/api/v3';
+const VOLCENGINE_CODING_PLAN_ANTHROPIC_BASE_URL = 'https://ark.cn-beijing.volces.com/api/v3/anthropic';
 
 type MatchedProvider = {
   providerName: string;
@@ -142,6 +144,14 @@ function resolveMatchedProvider(appConfig: AppConfig): { matched: MatchedProvide
       baseURL = QWEN_CODING_PLAN_ANTHROPIC_BASE_URL;
     } else {
       baseURL = QWEN_CODING_PLAN_OPENAI_BASE_URL;
+      apiFormat = 'openai';
+    }
+  }
+  if (providerName === 'volcengine' && providerConfig.codingPlanEnabled) {
+    if (apiFormat === 'anthropic') {
+      baseURL = VOLCENGINE_CODING_PLAN_ANTHROPIC_BASE_URL;
+    } else {
+      baseURL = VOLCENGINE_CODING_PLAN_OPENAI_BASE_URL;
       apiFormat = 'openai';
     }
   }

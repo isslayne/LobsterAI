@@ -8,4 +8,5 @@ export { default as MiniMaxIcon } from './MiniMaxIcon';
 export { default as QwenIcon } from './QwenIcon';
 export { default as OpenRouterIcon } from './OpenRouterIcon';
 export { default as OllamaIcon } from './OllamaIcon';
+export { default as VolcengineIcon } from './VolcengineIcon';
 export { default as CustomProviderIcon } from './CustomProviderIcon';

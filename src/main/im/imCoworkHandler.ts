@@ -629,19 +629,32 @@ export class IMCoworkHandler extends EventEmitter {
     let content = message.content;
 
     if (message.attachments && message.attachments.length > 0) {
-      const mediaInfo = message.attachments.map((att: IMMediaAttachment) => {
-        const parts = [`类型: ${att.type}`, `路径: ${att.localPath}`];
-        if (att.fileName) parts.push(`文件名: ${att.fileName}`);
-        if (att.mimeType) parts.push(`MIME: ${att.mimeType}`);
-        if (att.width && att.height) parts.push(`尺寸: ${att.width}x${att.height}`);
-        if (att.duration) parts.push(`时长: ${att.duration}秒`);
-        if (att.fileSize) parts.push(`大小: ${(att.fileSize / 1024).toFixed(1)}KB`);
-        return `- ${parts.join(', ')}`;
-      }).join('\n');
+      const imageLines: string[] = [];
+      const nonImageParts: string[] = [];
 
-      content = content
-        ? `${content}\n\n[附件信息]\n${mediaInfo}`
-        : `[附件信息]\n${mediaInfo}`;
+      for (const att of message.attachments) {
+        if (att.type === 'image') {
+          imageLines.push(`输入文件: ${att.localPath}`);
+        } else {
+          const parts = [`类型: ${att.type}`, `路径: ${att.localPath}`];
+          if (att.fileName) parts.push(`文件名: ${att.fileName}`);
+          if (att.mimeType) parts.push(`MIME: ${att.mimeType}`);
+          if (att.duration) parts.push(`时长: ${att.duration}秒`);
+          if (att.fileSize) parts.push(`大小: ${(att.fileSize / 1024).toFixed(1)}KB`);
+          nonImageParts.push(`- ${parts.join(', ')}`);
+        }
+      }
+
+      // 有图片附件时，过滤掉 [图片] 占位文本
+      if (imageLines.length > 0 && content) {
+        content = content.replace(/^\[图片\]$/gm, '').trim();
+      }
+
+      const sections: string[] = [];
+      if (imageLines.length > 0) sections.push(imageLines.join('\n'));
+      if (content) sections.push(content);
+      if (nonImageParts.length > 0) sections.push(`[附件信息]\n${nonImageParts.join('\n')}`);
+      content = sections.join('\n\n');
     }
 
     return content;

@@ -49,8 +49,8 @@
 | [x] | 2026-02-21 | `4618c21` | feat: add custom model provider support |
 | [x] | 2026-02-24 | `2af6f48` | feat: add GLM Coding Plan support for Zhipu provider |
 | [x] | 2026-02-24 | `49cf3cd` | feat: add Qwen Coding Plan support for Alibaba Cloud Bailian |
-| [ ] | 2026-02-25 | `f87e728` | feat: add Volcengine (火山引擎) model provider support |
-| [ ] | 2026-02-25 | `27b1c85` | fix: resolve MiniMax OpenAI-compatible API errors in cowork proxy |
+| [x] | 2026-02-25 | `f87e728` | feat: add Volcengine (火山引擎) model provider support |
+| [x] | 2026-02-25 | `27b1c85` | fix: resolve MiniMax OpenAI-compatible API errors in cowork proxy |
 | [x] | 2026-02-25 | `28fdf99` | fix: correct URL builder for GLM Coding Plan test connection |
 | [ ] | 2026-02-26 | `b461975` | Fix-MiniMax OpenAI Invalid Parma |
 | [ ] | 2026-02-26 | `119e745` | feat: add Moonshot coding plan support and fix Zhipu coding plan for Anthropic format |
@@ -95,7 +95,7 @@
 | [x] | 2026-02-24 | `0fb0aac` | fix: 飞书renderMode默认为card，支持markdown；IM返回过滤思考内容 |
 | [x] | 2026-02-24 | `4c3d762` | fix: 取消IM会话超时限制 |
 | [ ] | 2026-02-24 | `06de409` | feat: Telegram机器人支持User ID白名单机制 |
-| [ ] | 2026-02-25 | `709f85b` | feat: 钉钉/飞书/Telegram/Discord支持媒体内容输入 |
+| [x] | 2026-02-25 | `709f85b` | feat: 钉钉/飞书/Telegram/Discord支持媒体内容输入 |
 | [ ] | 2026-02-25 | `de6605e` | fix: IM多个并发请求不报错，保持和桌面端同样逻辑 |
 | [ ] | 2026-02-26 | `ff90b69` | fix: 修改云信机器人配置未能实时生效 |
 | [ ] | 2026-02-26 | `0153868` | feat: 云信通道支持发送和接受图片、音频、视频、文件消息 |
@@ -198,7 +198,7 @@
 | [x] | 2026-02-24 | `31f7fb4` | Fix: Windows 安装路径含中文字符导致应用无法启动 |
 | [ ] | 2026-02-24 | `6588e96` | fix: resolve app crash when installed to path with non-ASCII characters on Windows |
 | [x] | 2026-02-24 | `bab44b1` | fix: mac平台打Windows包运行node-nim报错 |
-| [ ] | 2026-02-25 | `e4077f9` | fix: pass parent window to dialog.showOpenDialog on Windows |
+| [x] | 2026-02-25 | `e4077f9` | fix: pass parent window to dialog.showOpenDialog on Windows |
 | [ ] | 2026-02-26 | `159dd30` | fix: ensure Windows system PATH and env vars are present for cowork sessions |
 | [ ] | 2026-02-26 | `d2d1a33` | fix: resolve Windows PATH format incompatibility with git-bash in cowork sessions |
 | [ ] | 2026-03-02 | `305c13d` | fix: Windows 平台 electron-builder 打包 asar 缺失 dist 目录 |
@@ -296,10 +296,10 @@
 | 39 | [x] | 02-25 | `cc8e4b2` | 邮箱 | feat: add automatic dependency management for imap-smtp-email skill |
 | 40 | [x] | 02-25 | `de6605e` | IM | fix: IM多个并发请求不报错，保持和桌面端同样逻辑 |
 | 41 | [x] | 02-25 | `a11a551` | 其他 | feat: mod python to nodejs script |
-| 42 | [ ] | 02-25 | `e4077f9` | Windows | fix: pass parent window to dialog.showOpenDialog on Windows |
-| 43 | [ ] | 02-25 | `27b1c85` | Provider | fix: resolve MiniMax OpenAI-compatible API errors in cowork proxy |
-| 44 | [ ] | 02-25 | `f87e728` | Provider | feat: add Volcengine (火山引擎) model provider support |
-| 45 | [ ] | 02-25 | `709f85b` | IM | feat: 钉钉/飞书/Telegram/Discord支持媒体内容输入 |
+| 42 | [x] | 02-25 | `e4077f9` | Windows | fix: pass parent window to dialog.showOpenDialog on Windows |
+| 43 | [x] | 02-25 | `27b1c85` | Provider | fix: resolve MiniMax OpenAI-compatible API errors in cowork proxy |
+| 44 | [x] | 02-25 | `f87e728` | Provider | feat: add Volcengine (火山引擎) model provider support |
+| 45 | [x] | 02-25 | `709f85b` | IM | feat: 钉钉/飞书/Telegram/Discord支持媒体内容输入 |
 | 46 | [ ] | 02-26 | `159dd30` | Windows | fix: ensure Windows system PATH and env vars are present |
 | 47 | [ ] | 02-26 | `d2d1a33` | Windows | fix: resolve Windows PATH format incompatibility with git-bash |
 | 48 | [ ] | 02-26 | `c0b9195` | Skill | fix: skill的基本信息解析支持完整的yaml格式 |

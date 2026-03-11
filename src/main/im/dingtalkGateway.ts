@@ -25,7 +25,8 @@ import {
   updateCardStreaming,
   finalizeCard,
 } from './dingtalkAICard';
-import { uploadMediaToDingTalk, detectMediaType, getOapiAccessToken, downloadDingTalkMedia, getDingTalkMediaDir } from './dingtalkMedia';
+import { uploadMediaToDingTalk, detectMediaType, getOapiAccessToken } from './dingtalkMedia';
+import { downloadDingtalkFile, getDefaultMimeType, mapDingtalkMediaType } from './dingtalkMediaDownload';
 import { parseMediaMarkers } from './dingtalkMediaParser';
 import { createUtf8JsonBody, JSON_UTF8_CONTENT_TYPE, stringifyAsciiJson } from './jsonEncoding';
 import { sanitizeLogArg, sanitizeLogArgs } from './logSanitizer';
@@ -42,6 +43,8 @@ interface MessageContent {
   messageType: string;
   mediaPath?: string;
   mediaType?: string;
+  fileName?: string;
+  duration?: string;
   mediaPaths?: string[]; // richText 多图 downloadCode 数组
 }
 
@@ -547,10 +550,30 @@ export class DingTalkGateway extends EventEmitter {
 
     if (msgtype === 'picture') {
       return {
-        text: data.content?.pictureName || '[图片]',
+        text: '[图片]',
         mediaPath: data.content?.downloadCode,
         mediaType: 'image',
         messageType: 'picture',
+      };
+    }
+
+    if (msgtype === 'video') {
+      return {
+        text: '[视频]',
+        mediaPath: data.content?.downloadCode,
+        mediaType: 'video',
+        messageType: 'video',
+        duration: data.content?.duration,
+      };
+    }
+
+    if (msgtype === 'file') {
+      return {
+        text: '[文件]',
+        mediaPath: data.content?.downloadCode,
+        mediaType: 'file',
+        fileName: data.content?.fileName,
+        messageType: 'file',
       };
     }
 
@@ -841,7 +864,7 @@ export class DingTalkGateway extends EventEmitter {
     }
 
     const content = this.extractMessageContent(data);
-    if (!content.text) {
+    if (!content.text && !content.mediaPath) {
       await this.sendBySession(data.sessionWebhook, '抱歉，暂不支持该消息类型，请发送文字或图片。');
       return;
     }
@@ -862,55 +885,49 @@ export class DingTalkGateway extends EventEmitter {
       mediaType: content.mediaType,
     }, null, 2));
 
-    // Download image attachment if present
+    // Download media attachments if present
     let attachments: IMMediaAttachment[] | undefined;
-    if (content.mediaPath && content.mediaType === 'image') {
+    if (content.mediaPath && content.mediaType && this.config) {
       try {
-        const saveDir = getDingTalkMediaDir(this.mediaDir);
-        const fileName = (content.text && content.text !== '[图片]')
-          ? content.text
-          : `${Date.now()}.jpg`;
-        const result = await downloadDingTalkMedia(
-          await this.getAccessToken(),
-          this.config.clientId,
+        const token = await this.getAccessToken();
+        const robotCode = this.config.robotCode || this.config.clientId;
+        const result = await downloadDingtalkFile(
+          token,
           content.mediaPath,
-          fileName,
-          saveDir
+          robotCode,
+          content.mediaType,
+          content.fileName
         );
         if (result) {
           attachments = [{
-            type: 'image',
+            type: mapDingtalkMediaType(content.mediaType),
             localPath: result.localPath,
-            mimeType: 'image/jpeg',
-            fileName,
+            mimeType: getDefaultMimeType(content.mediaType),
+            fileName: content.fileName,
+            fileSize: result.fileSize,
+            duration: content.duration ? parseInt(content.duration, 10) / 1000 : undefined,
           }];
         }
-      } catch (e: any) {
-        this.log(`[DingTalk] 下载图片失败: ${e.message}`);
+      } catch (err: any) {
+        this.log(`[DingTalk] 下载媒体失败: ${err.message}`);
       }
     }
 
     // Download richText inline images
     if (content.mediaPaths && content.mediaPaths.length > 0) {
       try {
-        const saveDir = getDingTalkMediaDir(this.mediaDir);
+        const token = await this.getAccessToken();
+        const robotCode = this.config!.robotCode || this.config!.clientId;
         const results = await Promise.all(
-          content.mediaPaths.map(async (code, idx) => {
-            const fileName = `${Date.now()}_${idx}.jpg`;
-            return downloadDingTalkMedia(
-              await this.getAccessToken(),
-              this.config!.clientId,
-              code,
-              fileName,
-              saveDir
-            );
+          content.mediaPaths.map(async (code) => {
+            return downloadDingtalkFile(token, code, robotCode, 'image');
           })
         );
         const valid = results.filter(r => r !== null);
         if (valid.length > 0) {
           attachments = [
             ...(attachments || []),
-            ...valid.map(r => ({ type: 'image' as const, localPath: r!.localPath, mimeType: 'image/jpeg' })),
+            ...valid.map(r => ({ type: 'image' as const, localPath: r!.localPath, mimeType: 'image/jpeg', fileSize: r!.fileSize })),
           ];
         }
       } catch (e: any) {

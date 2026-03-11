@@ -679,6 +679,43 @@ function remapMessageRolesForMiniMax(
   }
 }
 
+/**
+ * MiniMax (and some other providers) reject requests with multiple system messages.
+ * Merge them into a single system message at the beginning of the array.
+ */
+function mergeSystemMessagesForProvider(
+  openAIRequest: Record<string, unknown>,
+  provider?: string
+): void {
+  if (provider !== 'minimax') return;
+  const messages = toArray(openAIRequest.messages);
+  if (messages.length === 0) return;
+
+  const systemContents: string[] = [];
+  const nonSystemMessages: unknown[] = [];
+
+  for (const msg of messages) {
+    const msgObj = toOptionalObject(msg);
+    if (msgObj && (msgObj.role === 'system' || msgObj.role === 'developer')) {
+      const content = typeof msgObj.content === 'string' ? msgObj.content : '';
+      if (content) {
+        systemContents.push(content);
+      }
+    } else {
+      nonSystemMessages.push(msg);
+    }
+  }
+
+  if (systemContents.length <= 1) return;
+
+  const mergedSystem = {
+    role: 'system',
+    content: systemContents.join('\n\n'),
+  };
+
+  openAIRequest.messages = [mergedSystem, ...nonSystemMessages];
+}
+
 function extractMaxTokensRange(errorMessage: string): { min: number; max: number } | null {
   if (!errorMessage) {
     return null;
@@ -2210,7 +2247,14 @@ async function handleRequest(
   }
   filterOpenAIToolsForProvider(openAIRequest, upstreamConfig.provider);
   remapMessageRolesForMiniMax(openAIRequest, upstreamConfig.provider);
+  mergeSystemMessagesForProvider(openAIRequest, upstreamConfig.provider);
   hydrateOpenAIRequestToolCalls(openAIRequest, upstreamConfig.provider, upstreamConfig.baseURL);
+
+  // For non-Anthropic/non-OpenAI providers, remap model to user-configured model
+  // because the SDK sends internal model names (e.g. claude-sonnet-4-20250514) that third-party APIs don't recognize
+  if (upstreamConfig.provider && upstreamConfig.provider !== 'anthropic' && upstreamConfig.provider !== 'openai') {
+    openAIRequest.model = upstreamConfig.model;
+  }
 
   if (upstreamAPIType === 'chat_completions') {
     normalizeMaxTokensFieldForOpenAIProvider(openAIRequest, upstreamConfig.provider);
