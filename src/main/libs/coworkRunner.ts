@@ -12,6 +12,7 @@ import { getClaudeCodePath, getCurrentApiConfig } from './claudeSettings';
 import { loadClaudeSdk } from './claudeSdk';
 import { getEnhancedEnv, getEnhancedEnvWithTmpdir, getSkillsRoot } from './coworkUtil';
 import { coworkLog, getCoworkLogPath } from './coworkLogger';
+import { ensurePythonPipReady, ensurePythonRuntimeReady } from './pythonRuntime';
 import { isQuestionLikeMemoryText, type CoworkMemoryGuardLevel } from './coworkMemoryExtractor';
 import { z } from 'zod';
 import { cpRecursiveSync } from '../fsCompat';
@@ -134,6 +135,8 @@ const SAFETY_APPROVAL_DENY_OPTION = '拒绝本次操作';
 const DELETE_COMMAND_RE = /\b(rm|rmdir|unlink|del|erase|remove-item)\b/i;
 const FIND_DELETE_COMMAND_RE = /\bfind\b[\s\S]*\s-delete\b/i;
 const GIT_CLEAN_COMMAND_RE = /\bgit\s+clean\b/i;
+const PYTHON_BASH_COMMAND_RE = /(?:^|[^\w.-])(?:python(?:3)?|py(?:\.exe)?|pip(?:3)?)(?:\s+-3)?(?:\s|$)|\.py(?:\s|$)/i;
+const PYTHON_PIP_BASH_COMMAND_RE = /(?:^|[^\w.-])(?:pip(?:3)?|python(?:3)?\s+-m\s+pip|py(?:\.exe)?\s+-m\s+pip)(?:\s|$)/i;
 const MEMORY_REQUEST_TAIL_SPLIT_RE = /[,，。]\s*(?:请|麻烦)?你(?:帮我|帮忙|给我|为我|看下|看一下|查下|查一下)|[,，。]\s*帮我|[,，。]\s*请帮我|[,，。]\s*(?:能|可以)不能?\s*帮我|[,，。]\s*你看|[,，。]\s*请你/i;
 const MEMORY_PROCEDURAL_TEXT_RE = /(执行以下命令|run\s+(?:the\s+)?following\s+command|\b(?:cd|npm|pnpm|yarn|node|python|bash|sh|git|curl|wget)\b|\$[A-Z_][A-Z0-9_]*|&&|--[a-z0-9-]+|\/tmp\/|\.sh\b|\.bat\b|\.ps1\b)/i;
 const MEMORY_ASSISTANT_STYLE_TEXT_RE = /^(?:使用|use)\s+[A-Za-z0-9._-]+\s*(?:技能|skill)/i;
@@ -372,7 +375,7 @@ interface ActiveSession {
   sandboxSkillsGuestPath?: string;
   sandboxSkillMounts?: Record<string, { tag: string; guestPath: string }>;
   /** Resolve callback for the current sandbox turn; called by the result event handler. */
-  sandboxTurnResolve?: (result: { status: 'ok' } | { status: 'error'; message: string; hvfDenied: boolean }) => void;
+  sandboxTurnResolve?: (result: { status: 'ok' } | { status: 'error'; message: string; hvfDenied: boolean; memoryFailed: boolean }) => void;
   /** When true, auto-approve all tool permissions (for scheduled tasks) */
   autoApprove?: boolean;
   /** Timestamp when runClaudeCodeLocal() starts, for end-to-end TTFT measurement */
@@ -1190,6 +1193,62 @@ export class CoworkRunner extends EventEmitter {
       console.warn('[cowork] Failed to stage sandbox attachment:', sourcePath, error);
       return null;
     }
+  }
+
+  /**
+   * Push staged attachment files from .cowork-temp/attachments/{sessionId}/ to
+   * the sandbox VM via virtio-serial bridge.  On macOS/Linux, attachments are
+   * accessible via 9p mount, so this is only needed on Windows (serial mode).
+   */
+  private pushStagedAttachmentsToSandbox(
+    bridge: VirtioSerialBridge,
+    cwd: string,
+    sessionId: string
+  ): void {
+    const stageRoot = path.join(cwd, SANDBOX_ATTACHMENT_DIR, sessionId);
+    if (!fs.existsSync(stageRoot)) {
+      return;
+    }
+
+    const files: { relativePath: string; data: Buffer }[] = [];
+    const scan = (dir: string, base: string): void => {
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+        const relPath = base ? `${base}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) {
+          scan(fullPath, relPath);
+        } else if (entry.isFile()) {
+          try {
+            files.push({ relativePath: relPath, data: fs.readFileSync(fullPath) });
+          } catch { /* skip unreadable files */ }
+        }
+      }
+    };
+    scan(stageRoot, '');
+
+    if (files.length === 0) {
+      return;
+    }
+
+    const guestAttachmentDir = `${SANDBOX_ATTACHMENT_DIR.split(path.sep).join('/')}/${sessionId}`;
+    for (const file of files) {
+      bridge.pushFile(
+        SANDBOX_WORKSPACE_GUEST_ROOT,
+        `${guestAttachmentDir}/${file.relativePath}`,
+        file.data
+      );
+    }
+    coworkLog('INFO', 'runSandbox', 'Pushed staged attachments to sandbox', {
+      sessionId,
+      fileCount: files.length,
+      files: files.map((f) => f.relativePath).join(', '),
+    });
   }
 
   private preparePromptForSandbox(prompt: string, cwd: string, sessionId: string): {
@@ -2089,6 +2148,50 @@ export class CoworkRunner extends EventEmitter {
     return null;
   }
 
+  private isPythonRelatedBashCommand(command: string): boolean {
+    const trimmed = command.trim();
+    if (!trimmed) return false;
+    return PYTHON_BASH_COMMAND_RE.test(trimmed);
+  }
+
+  private isPythonPipBashCommand(command: string): boolean {
+    const trimmed = command.trim();
+    if (!trimmed) return false;
+    return PYTHON_PIP_BASH_COMMAND_RE.test(trimmed);
+  }
+
+  private async ensureWindowsPythonRuntimeForCommand(
+    sessionId: string,
+    command: string
+  ): Promise<{ ok: boolean; reason?: string }> {
+    if (process.platform !== 'win32' || !this.isPythonRelatedBashCommand(command)) {
+      return { ok: true };
+    }
+
+    const isPipCommand = this.isPythonPipBashCommand(command);
+    const runtimeResult = isPipCommand
+      ? await ensurePythonPipReady()
+      : await ensurePythonRuntimeReady();
+    if (runtimeResult.success) {
+      return { ok: true };
+    }
+
+    const reason = runtimeResult.error
+      || (isPipCommand ? 'Bundled Python pip environment is unavailable.' : 'Bundled Python runtime is unavailable.');
+    const summary = this.truncateCommandPreview(command, 140);
+    coworkLog('ERROR', 'python-runtime', 'Windows python command blocked: runtime unavailable', {
+      sessionId,
+      command: summary,
+      reason,
+    });
+    return {
+      ok: false,
+      reason: isPipCommand
+        ? `[python-runtime] Windows 内置 Python pip 环境不可用，已阻止执行该 pip 命令。\n原因: ${reason}\n请重装应用或联系管理员修复内置运行时。`
+        : `[python-runtime] Windows 内置 Python 运行时不可用，已阻止执行该 Python 命令。\n原因: ${reason}\n请重装应用或联系管理员修复内置运行时。`,
+    };
+  }
+
   async startSession(
     sessionId: string,
     prompt: string,
@@ -2593,6 +2696,19 @@ export class CoworkRunner extends EventEmitter {
           return blockedToolResult;
         }
 
+        if (resolvedName === 'Bash') {
+          const command = this.extractToolCommand(resolvedInput);
+          const pythonRuntimeCheck = await this.ensureWindowsPythonRuntimeForCommand(sessionId, command);
+          if (!pythonRuntimeCheck.ok) {
+            const reason = pythonRuntimeCheck.reason || 'Python runtime unavailable.';
+            this.addSystemMessage(sessionId, reason);
+            return {
+              behavior: 'deny',
+              message: reason,
+            };
+          }
+        }
+
         // Auto-approve mode (kept for compatibility with legacy callers).
         if (activeSession.autoApprove) {
           return { behavior: 'allow', updatedInput: resolvedInput };
@@ -2947,6 +3063,19 @@ export class CoworkRunner extends EventEmitter {
         const blockedToolResult = this.denyBlockedBuiltinWebTool(sessionId, 'local', resolvedName);
         if (blockedToolResult) {
           return blockedToolResult;
+        }
+
+        if (resolvedName === 'Bash') {
+          const command = this.extractToolCommand(resolvedInput);
+          const pythonRuntimeCheck = await this.ensureWindowsPythonRuntimeForCommand(sessionId, command);
+          if (!pythonRuntimeCheck.ok) {
+            const reason = pythonRuntimeCheck.reason || 'Python runtime unavailable.';
+            this.addSystemMessage(sessionId, reason);
+            return {
+              behavior: 'deny',
+              message: reason,
+            };
+          }
         }
 
         if (activeSession.autoApprove) {
@@ -3356,7 +3485,8 @@ export class CoworkRunner extends EventEmitter {
     prompt: string,
     cwd: string,
     systemPrompt: string,
-    baseSystemPrompt: string
+    baseSystemPrompt: string,
+    imageAttachments?: Array<{ name: string; mimeType: string; base64Data: string }>
   ): Promise<void> {
     const { sessionId } = activeSession;
     if (this.isSessionStopRequested(sessionId, activeSession)) {
@@ -3420,7 +3550,7 @@ export class CoworkRunner extends EventEmitter {
     // If there's already a running sandbox VM with IPC bridge, send a
     // continuation request to the same VM instead of spawning a new one.
     if (hasActiveSandboxVm) {
-      await this.continueSandboxTurn(activeSession, effectivePrompt, resolvedCwd, systemPrompt);
+      await this.continueSandboxTurn(activeSession, effectivePrompt, resolvedCwd, systemPrompt, imageAttachments);
       return;
     }
 
@@ -3467,7 +3597,7 @@ export class CoworkRunner extends EventEmitter {
         platform: sandboxReady.runtimeInfo.platform,
         arch: sandboxReady.runtimeInfo.arch,
       });
-      await this.runClaudeCodeInSandbox(activeSession, sandboxPrompt, resolvedCwd, systemPrompt, sandboxReady.runtimeInfo);
+      await this.runClaudeCodeInSandbox(activeSession, sandboxPrompt, resolvedCwd, systemPrompt, sandboxReady.runtimeInfo, imageAttachments);
       // If the sandbox VM is still alive, keep the activeSession for multi-turn continuation.
       // Otherwise (VM exited), clean up.
       if (!activeSession.sandboxProcess || activeSession.sandboxProcess.killed) {
@@ -3497,7 +3627,8 @@ export class CoworkRunner extends EventEmitter {
     prompt: string,
     cwd: string,
     systemPrompt: string,
-    runtimeInfo: SandboxRuntimeInfo
+    runtimeInfo: SandboxRuntimeInfo,
+    imageAttachments?: Array<{ name: string; mimeType: string; base64Data: string }>
   ): Promise<void> {
     const { sessionId, abortController } = activeSession;
 
@@ -3564,6 +3695,10 @@ export class CoworkRunner extends EventEmitter {
       mounts,
     };
 
+    if (imageAttachments && imageAttachments.length > 0) {
+      input.imageAttachments = imageAttachments;
+    }
+
     // NOTE: Do NOT pass activeSession.claudeSessionId here.  This method always
     // starts a fresh VM, so any previous SDK session ID (e.g. from a prior app
     // run stored in the DB) is unreachable by the new VM process.  Continuation
@@ -3580,18 +3715,36 @@ export class CoworkRunner extends EventEmitter {
     const isHvfDenied = (message: string) => message.includes('HV_DENIED');
     const isWhpxFailed = (message: string) =>
       /WHPX|whpx/.test(message) && /fail|error|not.*support|unavailable/i.test(message);
+    const isMemoryAllocationFailed = (message: string) =>
+      message.includes('cannot set up guest memory');
 
     const runOnce = async (
       accelOverride?: string | null,
-      launcherOverride?: 'direct' | 'launchctl'
-    ): Promise<{ status: 'ok' } | { status: 'error'; message: string; hvfDenied: boolean }> => {
+      launcherOverride?: 'direct' | 'launchctl',
+      memoryMb?: number,
+    ): Promise<{ status: 'ok' } | { status: 'error'; message: string; hvfDenied: boolean; memoryFailed: boolean }> => {
       if (this.isSessionStopRequested(sessionId, activeSession)) {
         this.store.updateSession(sessionId, { status: 'idle' });
         return { status: 'ok' };
       }
       const startTime = Date.now();
       const accelMode = accelOverride ?? (process.platform === 'darwin' ? 'hvf' : process.platform === 'win32' ? 'whpx' : 'default');
-      console.log(`Starting sandbox VM with acceleration: ${accelMode}, launcher: ${launcherOverride ?? 'direct'}`);
+      console.log(`Starting sandbox VM with acceleration: ${accelMode}, launcher: ${launcherOverride ?? 'direct'}, memory: ${memoryMb ?? 4096}MB`);
+
+      // Remove stale serial.log from previous attempt to avoid Windows file-lock conflicts
+      const serialLogPath = path.join(paths.ipcDir, 'serial.log');
+      try {
+        fs.unlinkSync(serialLogPath);
+        coworkLog('INFO', 'runSandbox', 'Removed stale serial.log');
+      } catch (e) {
+        // File may not exist (first attempt) or still locked (process not yet exited)
+        const code = e && typeof e === 'object' && 'code' in e ? (e as { code: string }).code : '';
+        if (code && code !== 'ENOENT') {
+          coworkLog('WARN', 'runSandbox', `Failed to remove serial.log: ${code}`, {
+            serialLogPath,
+          });
+        }
+      }
 
       // On Windows, allocate a TCP port for virtio-serial IPC bridge
       let ipcPort: number | undefined;
@@ -3601,7 +3754,7 @@ export class CoworkRunner extends EventEmitter {
           console.log(`Allocated IPC port ${ipcPort} for virtio-serial bridge`);
         } catch (error) {
           const message = `Failed to allocate IPC port: ${error instanceof Error ? error.message : String(error)}`;
-          return { status: 'error', message, hvfDenied: false };
+          return { status: 'error', message, hvfDenied: false, memoryFailed: false };
         }
       }
 
@@ -3615,10 +3768,11 @@ export class CoworkRunner extends EventEmitter {
           accelOverride,
           launcher: launcherOverride,
           ipcPort,
+          memoryMb,
         });
       } catch (error) {
         const message = formatSandboxSpawnError(error, runtimeInfo);
-        return { status: 'error', message, hvfDenied: isHvfDenied(message) };
+        return { status: 'error', message, hvfDenied: isHvfDenied(message), memoryFailed: false };
       }
 
       console.log(`Sandbox VM spawned in ${Date.now() - startTime}ms`);
@@ -3744,9 +3898,12 @@ export class CoworkRunner extends EventEmitter {
             console.log(`IPC bridge connected on port ${ipcPort}`);
           } catch (error) {
             bridge.close();
-            // Check if QEMU stderr reveals acceleration failure (WHPX/Hyper-V not available)
+            // Kill the QEMU process to release serial.log file lock before retry
+            try { child.kill('SIGKILL'); } catch { /* ignore */ }
+            // Check if QEMU stderr reveals acceleration or memory failure
             const stderrSnippet = stderrBuffer.trim();
             const accelFailed = isHvfDenied(stderrSnippet) || isWhpxFailed(stderrSnippet);
+            const memFailed = isMemoryAllocationFailed(stderrSnippet);
             let message = `Failed to connect IPC bridge: ${error instanceof Error ? error.message : String(error)}`;
             if (stderrSnippet) {
               message += `\nQEMU stderr: ${stderrSnippet.slice(-1000)}`;
@@ -3756,14 +3913,16 @@ export class CoworkRunner extends EventEmitter {
               errorMessage: error instanceof Error ? error.message : String(error),
               qemuStderr: stderrSnippet.slice(-2000) || '(empty)',
               accelFailed,
+              memoryFailed: memFailed,
               processExited: child.killed || !child.pid,
             });
-            return { status: 'error', message, hvfDenied: accelFailed };
+            return { status: 'error', message, hvfDenied: accelFailed, memoryFailed: memFailed };
           }
         }
 
         // Wait for the VM to be ready before sending requests
-        const vmReady = await this.waitForVmReady(paths.ipcDir, child, 60000);
+        // Use longer timeout (180s) to allow for slower boot in TCG/software emulation mode
+        const vmReady = await this.waitForVmReady(paths.ipcDir, child, 180000);
         if (!vmReady) {
           const stderrSnippet = stderrBuffer.trim();
           let message = 'VM failed to become ready';
@@ -3774,16 +3933,24 @@ export class CoworkRunner extends EventEmitter {
           try {
             const serialLog = fs.readFileSync(path.join(paths.ipcDir, 'serial.log'), 'utf8').trim();
             if (serialLog) {
-              message += `\nSerial log (last 500 chars): ${serialLog.slice(-500)}`;
+              message += `\nSerial log (last 1500 chars): ${serialLog.slice(-1500)}`;
             }
           } catch { /* serial log may not exist */ }
           const accelFailed = isHvfDenied(stderrSnippet) || isWhpxFailed(stderrSnippet);
+          const memFailed = isMemoryAllocationFailed(stderrSnippet);
           coworkLog('ERROR', 'runSandbox', 'VM failed to become ready', {
             elapsed: Date.now() - startTime,
             qemuStderr: stderrSnippet.slice(-2000) || '(empty)',
             accelFailed,
+            memoryFailed: memFailed,
           });
-          return { status: 'error', message, hvfDenied: accelFailed };
+          // Kill the QEMU process and close IPC bridge to release serial.log file lock before retry
+          try { child.kill('SIGKILL'); } catch { /* ignore */ }
+          if (activeSession.ipcBridge) {
+            try { activeSession.ipcBridge.close(); } catch { /* ignore */ }
+            activeSession.ipcBridge = undefined;
+          }
+          return { status: 'error', message, hvfDenied: accelFailed, memoryFailed: memFailed };
         }
 
         if (this.isSessionStopRequested(sessionId, activeSession)) {
@@ -3842,6 +4009,11 @@ export class CoworkRunner extends EventEmitter {
           });
         }
 
+        // On Windows (serial mode), push staged attachment files into the sandbox
+        if (activeSession.ipcBridge) {
+          this.pushStagedAttachmentsToSandbox(activeSession.ipcBridge, cwd, sessionId);
+        }
+
         const { requestId, streamPath } = buildSandboxRequest(paths, input);
         streamPromise = this.readSandboxStream(streamPath, handleLine, streamAbort.signal);
 
@@ -3860,7 +4032,7 @@ export class CoworkRunner extends EventEmitter {
             activeSession.sandboxProcess = undefined;
             activeSession.sandboxIpcDir = undefined;
             const message = formatSandboxSpawnError(error, runtimeInfo);
-            resolve({ status: 'error', message, hvfDenied: isHvfDenied(message) });
+            resolve({ status: 'error', message, hvfDenied: isHvfDenied(message), memoryFailed: isMemoryAllocationFailed(message) });
           });
 
           child.on('close', (code) => {
@@ -3883,7 +4055,7 @@ export class CoworkRunner extends EventEmitter {
 
             if (code !== 0) {
               const message = stderrBuffer.trim() || `Sandbox VM exited with code ${code}`;
-              resolve({ status: 'error', message, hvfDenied: isHvfDenied(message) });
+              resolve({ status: 'error', message, hvfDenied: isHvfDenied(message), memoryFailed: isMemoryAllocationFailed(message) });
               return;
             }
 
@@ -3957,20 +4129,46 @@ export class CoworkRunner extends EventEmitter {
 
     let accelOverride: string | null | undefined;
     let launcherOverride: 'direct' | 'launchctl' | undefined;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      coworkLog('INFO', 'runSandbox', `Sandbox attempt ${attempt + 1}/3`, {
+    let memoryMb: number | undefined;
+    const MEMORY_FALLBACK_STEPS = [2048, 1024];
+    let memoryFallbackIndex = 0;
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      // Wait briefly between retries for the previous QEMU process to fully exit
+      // and release file locks (especially serial.log on Windows)
+      if (attempt > 0) {
+        await new Promise(r => setTimeout(r, 1000));
+      }
+      coworkLog('INFO', 'runSandbox', `Sandbox attempt ${attempt + 1}/5`, {
         accelOverride: accelOverride ?? 'default',
         launcher: launcherOverride ?? 'direct',
+        memoryMb: memoryMb ?? 4096,
       });
-      const result = await runOnce(accelOverride, launcherOverride);
+      const result = await runOnce(accelOverride, launcherOverride, memoryMb);
       if (result.status === 'ok') {
         return;
       }
 
       coworkLog('WARN', 'runSandbox', `Sandbox attempt ${attempt + 1} failed`, {
         hvfDenied: result.hvfDenied,
+        memoryFailed: result.memoryFailed,
         message: result.message.slice(0, 500),
       });
+
+      // Memory allocation failure — retry with reduced memory
+      if (result.memoryFailed && memoryFallbackIndex < MEMORY_FALLBACK_STEPS.length) {
+        const nextMemory = MEMORY_FALLBACK_STEPS[memoryFallbackIndex++];
+        this.addSystemMessage(
+          sessionId,
+          `Sandbox VM failed to allocate memory (${memoryMb ?? 4096}MB). Retrying with ${nextMemory}MB.`
+        );
+        coworkLog('INFO', 'runSandbox', `Memory allocation failed, reducing to ${nextMemory}MB`, {
+          previousMemory: memoryMb ?? 4096,
+          nextMemory,
+        });
+        memoryMb = nextMemory;
+        continue;
+      }
 
       if (result.hvfDenied && launcherOverride !== 'launchctl' && process.platform === 'darwin') {
         this.addSystemMessage(
@@ -4013,7 +4211,8 @@ export class CoworkRunner extends EventEmitter {
     activeSession: ActiveSession,
     prompt: string,
     cwd: string,
-    systemPrompt: string
+    systemPrompt: string,
+    imageAttachments?: Array<{ name: string; mimeType: string; base64Data: string }>
   ): Promise<void> {
     const { sessionId } = activeSession;
 
@@ -4084,12 +4283,21 @@ export class CoworkRunner extends EventEmitter {
       mounts,
     };
 
+    if (imageAttachments && imageAttachments.length > 0) {
+      input.imageAttachments = imageAttachments;
+    }
+
     if (activeSession.claudeSessionId) {
       input.sessionId = activeSession.claudeSessionId;
     }
 
     if (resolvedSystemPrompt) {
       input.systemPrompt = resolvedSystemPrompt;
+    }
+
+    // On Windows (serial mode), push staged attachment files into the sandbox
+    if (activeSession.ipcBridge) {
+      this.pushStagedAttachmentsToSandbox(activeSession.ipcBridge, cwd, sessionId);
     }
 
     const { requestId, streamPath } = buildSandboxRequest(paths, input);
@@ -5004,6 +5212,7 @@ export class CoworkRunner extends EventEmitter {
 
     // Use shorter polling interval for faster response
     const pollInterval = 100; // 100ms instead of 500ms
+    let heartbeatSeen = false;
 
     // Detect early VM exit so we fail fast instead of waiting the full timeout
     let processExited = false;
@@ -5028,12 +5237,38 @@ export class CoworkRunner extends EventEmitter {
             console.log(`VM is ready, heartbeat received after ${elapsed}ms`);
             return true;
           }
+          // Log heartbeat validation failure details (once)
+          if (!heartbeatSeen) {
+            heartbeatSeen = true;
+            const clockDelta = data.timestamp ? Date.now() - data.timestamp : null;
+            coworkLog('INFO', 'waitForVmReady', 'Heartbeat found but not yet valid', {
+              timestamp: data.timestamp ?? null,
+              ipcMounted: data.ipcMounted ?? null,
+              clockDelta,
+              elapsed: Date.now() - start,
+            });
+          }
         }
       } catch {
         // Not ready yet
       }
       await new Promise(resolve => setTimeout(resolve, pollInterval));
     }
+
+    // Log final heartbeat state for diagnostics
+    try {
+      if (fs.existsSync(heartbeatPath)) {
+        const content = fs.readFileSync(heartbeatPath, 'utf8');
+        coworkLog('WARN', 'waitForVmReady', 'Timeout reached with heartbeat file present', {
+          heartbeatContent: content.slice(0, 500),
+          elapsed: Date.now() - start,
+        });
+      } else {
+        coworkLog('WARN', 'waitForVmReady', 'Timeout reached with no heartbeat file', {
+          elapsed: Date.now() - start,
+        });
+      }
+    } catch { /* ignore */ }
 
     console.error('VM failed to become ready within timeout');
     return false;

@@ -168,20 +168,34 @@ function searchMessages(imap, criteria, fetchOptions) {
   });
 }
 
+// Format date to ISO 8601 with local timezone offset
+function formatDateISO(date) {
+  if (!date) return null;
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return null;
+  const off = d.getTimezoneOffset();
+  const sign = off <= 0 ? '+' : '-';
+  const absOff = Math.abs(off);
+  const hh = String(Math.floor(absOff / 60)).padStart(2, '0');
+  const mm = String(absOff % 60).padStart(2, '0');
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${sign}${hh}:${mm}`;
+}
+
 // Parse email from raw buffer
-async function parseEmail(bodyStr, includeAttachments = false) {
+async function parseEmail(bodyStr, { includeAttachments = false, summaryOnly = false } = {}) {
   const parsed = await simpleParser(bodyStr);
 
-  return {
+  const snippet = parsed.text
+    ? parsed.text.slice(0, 200)
+    : (parsed.html ? parsed.html.slice(0, 200).replace(/<[^>]*>/g, '') : '');
+
+  const result = {
     from: parsed.from?.text || 'Unknown',
     to: parsed.to?.text,
     subject: parsed.subject || '(no subject)',
-    date: parsed.date,
-    text: parsed.text,
-    html: parsed.html,
-    snippet: parsed.text
-      ? parsed.text.slice(0, 200)
-      : (parsed.html ? parsed.html.slice(0, 200).replace(/<[^>]*>/g, '') : ''),
+    date: formatDateISO(parsed.date),
+    snippet,
     attachments: parsed.attachments?.map((a) => ({
       filename: a.filename,
       contentType: a.contentType,
@@ -190,6 +204,13 @@ async function parseEmail(bodyStr, includeAttachments = false) {
       cid: a.cid,
     })),
   };
+
+  if (!summaryOnly) {
+    result.text = parsed.text;
+    result.html = parsed.html;
+  }
+
+  return result;
 }
 
 // Check for new/unread emails
@@ -226,7 +247,7 @@ async function checkEmails(mailbox = DEFAULT_MAILBOX, limit = 10, recentTime = n
 
     for (const item of sortedMessages) {
       const bodyStr = item.body;
-      const parsed = await parseEmail(bodyStr);
+      const parsed = await parseEmail(bodyStr, { summaryOnly: true });
 
       results.push({
         uid: item.attributes.uid,
@@ -293,7 +314,7 @@ async function downloadAttachments(uid, mailbox = DEFAULT_MAILBOX, outputDir = '
     }
 
     const item = messages[0];
-    const parsed = await parseEmail(item.body, true);
+    const parsed = await parseEmail(item.body, { includeAttachments: true });
 
     if (!parsed.attachments || parsed.attachments.length === 0) {
       return {
@@ -414,7 +435,7 @@ async function searchEmails(options) {
     }).slice(0, limit);
 
     for (const item of sortedMessages) {
-      const parsed = await parseEmail(item.body);
+      const parsed = await parseEmail(item.body, { summaryOnly: true });
       results.push({
         uid: item.attributes.uid,
         ...parsed,

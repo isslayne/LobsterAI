@@ -6,7 +6,6 @@ import { apiService } from '../../services/api';
 import { themeService } from '../../services/theme';
 import { i18nService, LanguageType } from '../../services/i18n';
 import { coworkService } from '../../services/cowork';
-import { imService } from '../../services/im';
 import { setAvailableModels } from '../../store/slices/modelSlice';
 import { type AppConfig, defaultConfig } from '../../config';
 import SettingsGeneral from './SettingsGeneral';
@@ -102,7 +101,8 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
   const [coworkSystemPrompt, setCoworkSystemPrompt] = useState(coworkConfig.systemPrompt || '');
   const [coworkAttachmentPath, setCoworkAttachmentPath] = useState(coworkConfig.attachmentPath || '');
   const [isExiting, setIsExiting] = useState(false);
-  const imConfig = useSelector((state: RootState) => state.im.config);
+  const [isExportingLogs, setIsExportingLogs] = useState(false);
+
 
   useEffect(() => {
     try {
@@ -165,18 +165,17 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
       i18nService.setLanguage(language, { persist: false });
       if (primary) apiService.setConfig({ apiKey: primary.apiKey, baseUrl: primary.baseUrl });
 
-      const allModels: { id: string; name: string; provider?: string; supportsImage?: boolean }[] = [];
+      const allModels: { id: string; name: string; provider?: string; providerKey?: string; supportsImage?: boolean }[] = [];
       Object.entries(providers).forEach(([name, config]) => {
         if (config.enabled && config.models) {
           config.models.forEach(model => {
-            allModels.push({ id: model.id, name: model.name, provider: name.charAt(0).toUpperCase() + name.slice(1), supportsImage: model.supportsImage ?? false });
+            allModels.push({ id: model.id, name: model.name, provider: name.charAt(0).toUpperCase() + name.slice(1), providerKey: name, supportsImage: model.supportsImage ?? false });
           });
         }
       });
       dispatch(setAvailableModels(allModels));
 
       await coworkService.updateConfig({ executionMode: coworkExecutionMode, memoryEnabled: coworkMemoryEnabled, memoryLlmJudgeEnabled: coworkMemoryLlmJudgeEnabled, systemPrompt: coworkSystemPrompt, attachmentPath: coworkAttachmentPath });
-      await imService.updateConfig(imConfig);
 
       didSaveRef.current = true;
       handleClose();
@@ -194,6 +193,26 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
 
   // @ts-expect-error reserved for future use
   const activeTabLabel = TAB_ITEMS.find(t => t.key === activeTab)?.labelKey ?? '';
+
+  const handleExportLogs = async () => {
+    setIsExportingLogs(true);
+    try {
+      const result = await window.electron.log.exportZip();
+      if (result.canceled) {
+        // user cancelled dialog
+      } else if (!result.success) {
+        setError(i18nService.t('aboutExportLogsFailed'));
+      } else if (result.missingEntries && result.missingEntries.length > 0) {
+        setNoticeMessage(i18nService.t('aboutExportLogsPartial'));
+      } else {
+        setNoticeMessage(i18nService.t('aboutExportLogsSuccess'));
+      }
+    } catch {
+      setError(i18nService.t('aboutExportLogsFailed'));
+    } finally {
+      setIsExportingLogs(false);
+    }
+  };
 
   const handleClose = () => {
     if (isExiting) return;
@@ -374,6 +393,23 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                     >
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 .49-3.5" /></svg>
                       {i18nService.t('aboutCheckUpdate') || '检查更新'}
+                    </button>
+                  </div>
+
+                  {/* Export Logs */}
+                  <div className="flex items-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleExportLogs}
+                      disabled={isExportingLogs}
+                      className="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-border text-xs text-content-secondary hover:bg-surface-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                      {isExportingLogs ? (i18nService.t('aboutExportingLogs') || '导出中...') : (i18nService.t('aboutExportLogs') || '导出日志')}
                     </button>
                   </div>
 

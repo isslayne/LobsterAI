@@ -26,6 +26,7 @@ type ProviderConfig = {
 type AppConfig = {
   model?: {
     defaultModel?: string;
+    defaultModelProvider?: string;
   };
   providers?: Record<string, ProviderConfig>;
 };
@@ -118,12 +119,24 @@ function resolveMatchedProvider(appConfig: AppConfig): { matched: MatchedProvide
     return { matched: null, error: 'No available model configured in enabled providers.' };
   }
 
-  const providerEntry = Object.entries(providers).find(([, provider]) => {
-    if (!provider?.enabled || !provider.models) {
-      return false;
+  // 优先匹配 defaultModelProvider（消歧义同 id 不同提供商的模型）
+  const preferredProvider = appConfig.model?.defaultModelProvider;
+  let providerEntry: [string, ProviderConfig] | undefined;
+  if (preferredProvider && providers[preferredProvider]) {
+    const preferred = providers[preferredProvider];
+    if (preferred?.enabled && preferred.models?.some((model) => model.id === modelId)) {
+      providerEntry = [preferredProvider, preferred];
     }
-    return provider.models.some((model) => model.id === modelId);
-  });
+  }
+  // 回退：搜索所有 provider
+  if (!providerEntry) {
+    providerEntry = Object.entries(providers).find(([, provider]) => {
+      if (!provider?.enabled || !provider.models) {
+        return false;
+      }
+      return provider.models.some((model) => model.id === modelId);
+    });
+  }
 
   if (!providerEntry) {
     return { matched: null, error: `No enabled provider found for model: ${modelId}` };

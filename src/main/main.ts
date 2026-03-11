@@ -23,6 +23,9 @@ import { isAutoLaunched, getAutoLaunchEnabled, setAutoLaunchEnabled } from './au
 import { ScheduledTaskStore } from './scheduledTaskStore';
 import { Scheduler } from './libs/scheduler';
 import { initLogger, getLogFilePath } from './logger';
+import { ensurePythonRuntimeReady } from './libs/pythonRuntime';
+import { getCoworkLogPath } from './libs/coworkLogger';
+import { exportLogsZip } from './libs/logExport';
 import {
   applySystemProxyEnv,
   resolveSystemProxyUrl,
@@ -890,6 +893,55 @@ if (!gotTheLock) {
     const logPath = getLogFilePath();
     if (logPath) {
       shell.showItemInFolder(logPath);
+    }
+  });
+
+  // --- Log export helpers ---
+  function ensureZipFileName(name: string): string {
+    return name.endsWith('.zip') ? name : `${name}.zip`;
+  }
+
+  function padTwoDigits(n: number): string {
+    return n < 10 ? `0${n}` : String(n);
+  }
+
+  function buildLogExportFileName(): string {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = padTwoDigits(now.getMonth() + 1);
+    const d = padTwoDigits(now.getDate());
+    const hh = padTwoDigits(now.getHours());
+    const mm = padTwoDigits(now.getMinutes());
+    const ss = padTwoDigits(now.getSeconds());
+    return `lobsterai-logs-${y}${m}${d}-${hh}${mm}${ss}.zip`;
+  }
+
+  ipcMain.handle('log:exportZip', async () => {
+    try {
+      const suggestedName = buildLogExportFileName();
+      const { canceled, filePath } = await dialog.showSaveDialog({
+        defaultPath: suggestedName,
+        filters: [{ name: 'ZIP Archive', extensions: ['zip'] }],
+      });
+      if (canceled || !filePath) {
+        return { success: false, canceled: true };
+      }
+      const outputPath = ensureZipFileName(filePath);
+
+      const entries: { archiveName: string; filePath: string }[] = [];
+      const mainLogPath = getLogFilePath();
+      if (mainLogPath) {
+        entries.push({ archiveName: 'main.log', filePath: mainLogPath });
+      }
+      const coworkLogPath = getCoworkLogPath();
+      if (coworkLogPath) {
+        entries.push({ archiveName: 'cowork.log', filePath: coworkLogPath });
+      }
+
+      const { missingEntries } = await exportLogsZip({ outputPath, entries });
+      return { success: true, path: outputPath, missingEntries };
+    } catch (err: any) {
+      return { success: false, error: err?.message || String(err) };
     }
   });
 
@@ -2343,6 +2395,17 @@ if (!gotTheLock) {
     const manager = getSkillManager();
     manager.syncBundledSkillsToUserData();
     manager.startWatching();
+
+    try {
+      const runtimeResult = await ensurePythonRuntimeReady();
+      if (!runtimeResult.success) {
+        console.error('[Main] initApp: ensurePythonRuntimeReady failed:', runtimeResult.error);
+      } else {
+        console.log('[Main] initApp: ensurePythonRuntimeReady done');
+      }
+    } catch (error) {
+      console.error('[Main] initApp: ensurePythonRuntimeReady threw:', error);
+    }
 
     // Start skill services
     const skillServices = getSkillServiceManager();

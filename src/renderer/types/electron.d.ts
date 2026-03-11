@@ -308,6 +308,11 @@ interface IElectronAPI {
     getVersion: () => Promise<string>;
     getSystemLocale: () => Promise<string>;
   };
+  log: {
+    getPath: () => Promise<string | null>;
+    openFolder: () => Promise<void>;
+    exportZip: () => Promise<{ success: boolean; canceled?: boolean; path?: string; missingEntries?: string[]; error?: string }>;
+  };
   appUpdate: {
     download: (url: string) => Promise<{ success: boolean; filePath?: string; error?: string }>;
     cancelDownload: () => Promise<{ success: boolean }>;

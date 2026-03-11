@@ -129,6 +129,13 @@ const SettingsEmail: React.FC = () => {
         setSmtpHost(preset.smtpHost); setSmtpPort(preset.smtpPort);
         setSmtpSecure(preset.smtpSecure); setImapTls('true');
       }
+      return;
+    }
+    if (newProvider === 'custom') {
+      const preset = PROVIDER_PRESETS.custom;
+      setImapHost(preset.imapHost); setImapPort(preset.imapPort);
+      setSmtpHost(preset.smtpHost); setSmtpPort(preset.smtpPort);
+      setSmtpSecure(preset.smtpSecure); setImapTls('true');
     }
   };
 

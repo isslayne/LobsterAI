@@ -6,6 +6,7 @@ import yaml from 'js-yaml';
 import extractZip from 'extract-zip';
 import { SqliteStore } from './sqliteStore';
 import { cpRecursiveSync } from './fsCompat';
+import { appendPythonRuntimeToEnv } from './libs/pythonRuntime';
 
 export type SkillRecord = {
   id: string;
@@ -837,6 +838,8 @@ const buildSkillEnv = (): NodeJS.ProcessEnv => {
 
   // Re-normalize after potential PATH modifications
   normalizePathKey(env as Record<string, string | undefined>);
+
+  appendPythonRuntimeToEnv(env as Record<string, string | undefined>);
 
   return env;
 };

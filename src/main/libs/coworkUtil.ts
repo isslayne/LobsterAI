@@ -8,6 +8,7 @@ import { buildEnvForConfig, getClaudeCodePath, getCurrentApiConfig } from './cla
 import type { OpenAICompatProxyTarget } from './coworkOpenAICompatProxy';
 import { getInternalApiBaseURL } from './coworkOpenAICompatProxy';
 import { coworkLog } from './coworkLogger';
+import { appendPythonRuntimeToEnv } from './pythonRuntime';
 import { isSystemProxyEnabled, resolveSystemProxyUrl } from './systemProxy';
 
 function appendEnvPath(current: string | undefined, additions: string[]): string | undefined {
@@ -789,6 +790,8 @@ function applyPackagedEnvOverrides(env: Record<string, string | undefined>): voi
       const diagnostic = cachedGitBashResolutionError || 'git-bash not found or failed health checks';
       env.LOBSTERAI_GIT_BASH_RESOLUTION_ERROR = truncateDiagnostic(diagnostic);
     }
+
+    appendPythonRuntimeToEnv(env);
 
     const shimDir = ensureWindowsElectronNodeShim(process.execPath);
     if (shimDir) {
