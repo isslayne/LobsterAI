@@ -36,7 +36,7 @@
 
 | 状态 | 日期 | Git ID | 说明 |
 |------|------|--------|------|
-| [ ] | 2026-03-02 | `83ab864` | fix: bind OpenAI compat proxy to 127.0.0.1 to prevent remote unauthenticated RCE |
+| [x] | 2026-03-02 | `83ab864` | fix: bind OpenAI compat proxy to 127.0.0.1 to prevent remote unauthenticated RCE |
 
 ---
 
@@ -57,7 +57,7 @@
 | [已有] | 2026-02-26 | `c1459ab` | Fix Default model in the settings |
 | [x] | 2026-02-27 | `c3b79da` | feat: customize Ollama model edit dialog to reduce user confusion |
 | [x] | 2026-02-27 | `d508bb5` | fix: improve Ollama model support in Cowork proxy |
-| [ ] | 2026-02-27 | `92239e3` | fix: add Moonshot/Kimi Coding Plan endpoint switch for cowork sessions |
+| [已有] | 2026-02-27 | `92239e3` | fix: add Moonshot/Kimi Coding Plan endpoint switch for cowork sessions |
 | [ ] | 2026-03-01 | `9f081d8` | fix: disambiguate model selection by provider key |
 | [x] | 2026-02-23 | `060e986` | chore: extract provider icons into standalone components |
 
@@ -117,7 +117,7 @@
 | 状态 | 日期 | Git ID | 说明 |
 |------|------|--------|------|
 | [ ] | 2026-02-28 | `b6e15e8` | fix: 解决自定义邮箱的高级设置的 bug & 优化体验 |
-| [ ] | 2026-03-02 | `205dd02` | fix: Windows 邮箱连通性测试失败 - npm 检测与依赖安装修复 |
+| [x] | 2026-03-02 | `205dd02` | fix: Windows 邮箱连通性测试失败 - npm 检测与依赖安装修复 |
 | [ ] | 2026-03-03 | `83e9fca` | fix: 修复邮件日期差1天及输出过大问题 |
 | [ ] | 2026-02-25 | `cc8e4b2` | feat: add automatic dependency management for imap-smtp-email skill |
 | [x] | 2026-02-24 | `b8586a2` | feat: auto install deps for imap-smtp-email skill |
@@ -143,18 +143,18 @@
 | [x] | 2026-02-26 | `b1235c7` | feat: support version-based skill update on app upgrade |
 | [x] | 2026-02-26 | `d36e98d` | feat: add version-based skill update on app upgrade and display version in UI |
 | [x] | 2026-02-27 | `703b236` | feat: bundle rss-parser for technology-news-search skill |
-| [ ] | 2026-02-27 | `c5a3a06` | fix: 修复 websearch skills 中文乱码的问题 |
-| [ ] | 2026-02-28 | `b8e3818` | feat: auto-close browser after web-search completes |
-| [ ] | 2026-02-28 | `0963f35` | feat: optimize technology-news-search with parallel fetching, tokenized matching, and tiered fallback |
-| [ ] | 2026-02-28 | `72d1f0c` | feat: add .sh/.ps1 entry scripts for seedance, seedream, and technology-news-search skills |
-| [ ] | 2026-03-01 | `5fef710` | feat: bump web-search skill version |
-| [ ] | 2026-03-02 | `0600e72` | refactor: standardize skill descriptions and improve routing accuracy |
-| [ ] | 2026-03-02 | `e56384a` | fix: SKILL.md 添加配置已预设说明，避免 cowork AI 误判 .env 缺失 |
-| [ ] | 2026-03-02 | `5f863c5` | feat: update web-search skill build script with dependency installation |
-| [ ] | 2026-03-02 | `8104a1c` | feat: improve web-search skill build script portability |
-| [ ] | 2026-03-02 | `bd37205` | feat: 保持浏览器跨搜索复用，避免重复开关抢占焦点 |
-| [ ] | 2026-03-02 | `45dd68d` | feat: 修改依赖web search的其他skill默认不关闭浏览器 |
-| [ ] | 2026-03-02 | `ce32d94` | feat: 修改technology-news-search 名称并默认关闭 |
+| [x] | 2026-02-27 | `c5a3a06` | fix: 修复 websearch skills 中文乱码的问题 |
+| [x] | 2026-02-28 | `b8e3818` | feat: auto-close browser after web-search completes |
+| [x] | 2026-02-28 | `0963f35` | feat: optimize technology-news-search with parallel fetching, tokenized matching, and tiered fallback |
+| [x] | 2026-02-28 | `72d1f0c` | feat: add .sh/.ps1 entry scripts for seedance, seedream, and technology-news-search skills |
+| [x] | 2026-03-01 | `5fef710` | feat: bump web-search skill version |
+| [x] | 2026-03-02 | `0600e72` | refactor: standardize skill descriptions and improve routing accuracy |
+| [x] | 2026-03-02 | `e56384a` | fix: SKILL.md 添加配置已预设说明，避免 cowork AI 误判 .env 缺失 |
+| [跳过] | 2026-03-02 | `5f863c5` | feat: update web-search skill build script with dependency installation |
+| [x] | 2026-03-02 | `8104a1c` | feat: improve web-search skill build script portability |
+| [x] | 2026-03-02 | `bd37205` | feat: 保持浏览器跨搜索复用，避免重复开关抢占焦点 |
+| [x] | 2026-03-02 | `45dd68d` | feat: 修改依赖web search的其他skill默认不关闭浏览器 |
+| [x] | 2026-03-02 | `ce32d94` | feat: 修改technology-news-search 名称并默认关闭 |
 | [ ] | 2026-03-02 | `8aca4b6` | http -> https |
 
 ---
@@ -169,7 +169,7 @@
 | [ ] | 2026-02-27 | `6037611` | feat: add in-app download with progress and auto-install for app updates |
 | [ ] | 2026-02-27 | `e9bd057` | feat: add in-app download with progress bar and auto-install for app updates |
 | [x] | 2026-02-27 | `6aecd7b` | feat: switch Windows update installer from silent mode to interactive UI |
-| [ ] | 2026-02-27 | `8ddfbf9` | feat: mod download url |
+| [已有] | 2026-02-27 | `8ddfbf9` | feat: mod download url |
 
 ---
 
@@ -186,7 +186,7 @@
 
 | 状态 | 日期 | Git ID | 说明 |
 |------|------|--------|------|
-| [ ] | 2026-02-27 | `594d216` | feat: 增强定时任务 IM 通知，支持媒体发送和通知目标持久化 |
+| [x] | 2026-02-27 | `594d216` | feat: 增强定时任务 IM 通知，支持媒体发送和通知目标持久化 |
 | [x] | 2026-02-27 | `734644d` | fix: 优化 chat 管理定时任务（查看/修改/删除/启停） |
 
 ---
@@ -201,11 +201,11 @@
 | [x] | 2026-02-25 | `e4077f9` | fix: pass parent window to dialog.showOpenDialog on Windows |
 | [x] | 2026-02-26 | `159dd30` | fix: ensure Windows system PATH and env vars are present for cowork sessions |
 | [x] | 2026-02-26 | `d2d1a33` | fix: resolve Windows PATH format incompatibility with git-bash in cowork sessions |
-| [ ] | 2026-03-02 | `305c13d` | fix: Windows 平台 electron-builder 打包 asar 缺失 dist 目录 |
-| [ ] | 2026-03-02 | `bf960b2` | fix: 修复 Windows 端提示找不到cygpath的问题 |
-| [ ] | 2026-03-02 | `b6c6d0e` | fix: 解决 Windows 中文系统 GBK 编码导致命令行输出乱码 |
-| [ ] | 2026-03-02 | `ac4d371` | fix: Windows 打包时 skill 依赖安装失败 - spawnSync 无法解析 npm.cmd |
-| [ ] | 2026-03-02 | `4ca5f85` | fix: 修复 Windows 端提示缺少 git bash 的问题 |
+| [x] | 2026-03-02 | `305c13d` | fix: Windows 平台 electron-builder 打包 asar 缺失 dist 目录 |
+| [x] | 2026-03-02 | `bf960b2` | fix: 修复 Windows 端提示找不到cygpath的问题 |
+| [x] | 2026-03-02 | `b6c6d0e` | fix: 解决 Windows 中文系统 GBK 编码导致命令行输出乱码 |
+| [x] | 2026-03-02 | `ac4d371` | fix: Windows 打包时 skill 依赖安装失败 - spawnSync 无法解析 npm.cmd |
+| [x] | 2026-03-02 | `4ca5f85` | fix: 修复 Windows 端提示缺少 git bash 的问题 |
 | [ ] | 2026-03-01 | `298aa63` | feature: add bundled Windows Python runtime support |
 
 ---
@@ -214,8 +214,8 @@
 
 | 状态 | 日期 | Git ID | 说明 |
 |------|------|--------|------|
-| [ ] | 2026-03-02 | `e499e12` | feat: add desktop entry metadata for Linux AppImage builds |
-| [ ] | 2026-03-02 | `1caa044` | feat: add deb package format to Linux build targets |
+| [x] | 2026-03-02 | `e499e12` | feat: add desktop entry metadata for Linux AppImage builds |
+| [x] | 2026-03-02 | `1caa044` | feat: add deb package format to Linux build targets |
 | [ ] | 2026-03-02 | `e6a51c5` | docs: update Linux build output .deb formats in README |
 
 ---
@@ -244,7 +244,7 @@
 | [ ] | 2026-02-24 | `4b9d9e7` | feat: fix auto setup status error |
 | [x] | 2026-02-26 | `4b6773c` | feat: 支持系统代理设置，默认关闭 |
 | [ ] | 2026-02-25 | `a11a551` | feat: mod python to nodejs script |
-| [ ] | 2026-02-28 | `b28f250` | chore: add star history in README |
+| [跳过] | 2026-02-28 | `b28f250` | chore: add star history in README |
 
 ---
 
@@ -326,52 +326,52 @@
 | 69 | [x] | 02-27 | `76e124c` | 更新 | feat: adapt app update to new API with changelog display |
 | 70 | [x] | 02-27 | `6037611` | 更新 | feat: add in-app download with progress and auto-install |
 | 71 | [x] | 02-27 | `e9bd057` | 更新 | feat: add in-app download with progress bar and auto-install |
-| 72 | [ ] | 02-27 | `594d216` | 定时任务 | feat: 增强定时任务 IM 通知，支持媒体发送和通知目标持久化 |
-| 73 | [ ] | 02-27 | `030670e` | IM | fix: add sendNotificationWithMedia to NimGateway |
+| 72 | [x] | 02-27 | `594d216` | 定时任务 | feat: 增强定时任务 IM 通知，支持媒体发送和通知目标持久化 |
+| 73 | [跳过] | 02-27 | `030670e` | IM | fix: add sendNotificationWithMedia to NimGateway |
 | 74 | [x] | 02-27 | `d508bb5` | Provider | fix: improve Ollama model support in Cowork proxy |
 | 75 | [x] | 02-27 | `c3b79da` | Provider | feat: customize Ollama model edit dialog to reduce user confusion |
 | 76 | [x] | 02-27 | `734644d` | 定时任务 | fix: 优化 chat 管理定时任务（查看/修改/删除/启停） |
 | 77 | [x] | 02-27 | `6aecd7b` | 更新 | feat: switch Windows update installer from silent mode to interactive UI |
 | 78 | [已有] | 02-27 | `063780a` | 图片 | feat: cowork 模式支持图片附件 base64 直传给视觉模型 |
-| 79 | [ ] | 02-27 | `8ddfbf9` | 更新 | feat: mod download url |
-| 80 | [ ] | 02-27 | `92239e3` | Provider | fix: add Moonshot/Kimi Coding Plan endpoint switch |
+| 79 | [已有] | 02-27 | `8ddfbf9` | 更新 | feat: mod download url |
+| 80 | [已有] | 02-27 | `92239e3` | Provider | fix: add Moonshot/Kimi Coding Plan endpoint switch |
 | 81 | [ ] | 02-27 | `a0e05b3` | 关于页 | feature: 增加关于 |
 | 82 | [已有] | 02-27 | `e1766e5` | 图片 | fix: 修复第二轮对话图片预览不显示及新增聊天图片预览 |
 | 83 | [ ] | 02-27 | `ac2425f` | IM | fix: 测试连通性时不开启云信通道开关 |
-| 84 | [ ] | 02-27 | `c5a3a06` | Skill | fix: 修复 websearch skills 中文乱码的问题 |
+| 84 | [x] | 02-27 | `c5a3a06` | Skill | fix: 修复 websearch skills 中文乱码的问题 |
 | 85 | [ ] | 02-28 | `b6e15e8` | 邮箱 | fix: 解决自定义邮箱的高级设置的 bug & 优化体验 |
-| 86 | [ ] | 02-28 | `b28f250` | 其他 | chore: add star history in README |
-| 87 | [ ] | 02-28 | `b8e3818` | Skill | feat: auto-close browser after web-search completes |
-| 88 | [ ] | 02-28 | `0963f35` | Skill | feat: optimize technology-news-search |
-| 89 | [ ] | 02-28 | `72d1f0c` | Skill | feat: add .sh/.ps1 entry scripts for seedance, seedream skills |
-| 90 | [ ] | 03-01 | `5fef710` | Skill | feat: bump web-search skill version |
+| 86 | [跳过] | 02-28 | `b28f250` | 其他 | chore: add star history in README |
+| 87 | [x] | 02-28 | `b8e3818` | Skill | feat: auto-close browser after web-search completes |
+| 88 | [x] | 02-28 | `0963f35` | Skill | feat: optimize technology-news-search |
+| 89 | [x] | 02-28 | `72d1f0c` | Skill | feat: add .sh/.ps1 entry scripts for seedance, seedream skills |
+| 90 | [x] | 03-01 | `5fef710` | Skill | feat: bump web-search skill version |
 | 91 | [ ] | 03-01 | `298aa63` | Windows | feature: add bundled Windows Python runtime support |
 | 92 | [ ] | 03-01 | `9f081d8` | Provider | fix: disambiguate model selection by provider key |
 | 93 | [已有] | 03-02 | `ff45c22` | 图片 | fix: startSession 路径丢失 imageAttachments |
 | 94 | [已有] | 03-02 | `59c2452` | 图片 | chore: 添加图片附件流转的调试日志 |
-| 95 | [ ] | 03-02 | `0600e72` | Skill | refactor: standardize skill descriptions and improve routing accuracy |
-| 96 | [ ] | 03-02 | `e499e12` | Linux | feat: add desktop entry metadata for Linux AppImage builds |
-| 97 | [ ] | 03-02 | `5f863c5` | Skill | feat: update web-search skill build script with dependency installation |
-| 98 | [ ] | 03-02 | `8104a1c` | Skill | feat: improve web-search skill build script portability |
-| 99 | [ ] | 03-02 | `b6c6d0e` | Windows | fix: 解决 Windows 中文系统 GBK 编码导致命令行输出乱码 |
-| 100 | [ ] | 03-02 | `83ab864` | 安全 | fix: bind OpenAI compat proxy to 127.0.0.1 to prevent RCE |
-| 101 | [ ] | 03-02 | `ce32d94` | Skill | feat: 修改technology-news-search 名称并默认关闭 |
-| 102 | [ ] | 03-02 | `305c13d` | Windows | fix: Windows 平台 electron-builder 打包 asar 缺失 dist 目录 |
-| 103 | [ ] | 03-02 | `bf960b2` | Windows | fix: 修复 Windows 端提示找不到cygpath的问题 |
-| 104 | [ ] | 03-02 | `1caa044` | Linux | feat: add deb package format to Linux build targets |
+| 95 | [x] | 03-02 | `0600e72` | Skill | refactor: standardize skill descriptions and improve routing accuracy |
+| 96 | [x] | 03-02 | `e499e12` | Linux | feat: add desktop entry metadata for Linux AppImage builds |
+| 97 | [跳过] | 03-02 | `5f863c5` | Skill | feat: update web-search skill build script with dependency installation |
+| 98 | [x] | 03-02 | `8104a1c` | Skill | feat: improve web-search skill build script portability |
+| 99 | [x] | 03-02 | `b6c6d0e` | Windows | fix: 解决 Windows 中文系统 GBK 编码导致命令行输出乱码 |
+| 100 | [x] | 03-02 | `83ab864` | 安全 | fix: bind OpenAI compat proxy to 127.0.0.1 to prevent RCE |
+| 101 | [x] | 03-02 | `ce32d94` | Skill | feat: 修改technology-news-search 名称并默认关闭 |
+| 102 | [x] | 03-02 | `305c13d` | Windows | fix: Windows 平台 electron-builder 打包 asar 缺失 dist 目录 |
+| 103 | [x] | 03-02 | `bf960b2` | Windows | fix: 修复 Windows 端提示找不到cygpath的问题 |
+| 104 | [x] | 03-02 | `1caa044` | Linux | feat: add deb package format to Linux build targets |
 | 105 | [ ] | 03-02 | `091cd22` | 配置 | feat: add author metadata to package.json |
-| 106 | [ ] | 03-02 | `205dd02` | 邮箱 | fix: Windows 邮箱连通性测试失败 - npm 检测与依赖安装修复 |
-| 107 | [ ] | 03-02 | `e56384a` | Skill | fix: SKILL.md 添加配置已预设说明 |
-| 108 | [ ] | 03-02 | `bd37205` | Skill | feat: 保持浏览器跨搜索复用，避免重复开关抢占焦点 |
+| 106 | [x] | 03-02 | `205dd02` | 邮箱 | fix: Windows 邮箱连通性测试失败 - npm 检测与依赖安装修复 |
+| 107 | [x] | 03-02 | `e56384a` | Skill | fix: SKILL.md 添加配置已预设说明 |
+| 108 | [x] | 03-02 | `bd37205` | Skill | feat: 保持浏览器跨搜索复用，避免重复开关抢占焦点 |
 | 109 | [ ] | 03-02 | `e6a51c5` | Linux | docs: update Linux build output .deb formats in README |
-| 110 | [ ] | 03-02 | `ac4d371` | Windows | fix: Windows 打包时 skill 依赖安装失败 |
-| 111 | [ ] | 03-02 | `45dd68d` | Skill | feat: 修改依赖web search的其他skill默认不关闭浏览器 |
+| 110 | [x] | 03-02 | `ac4d371` | Windows | fix: Windows 打包时 skill 依赖安装失败 |
+| 111 | [x] | 03-02 | `45dd68d` | Skill | feat: 修改依赖web search的其他skill默认不关闭浏览器 |
 | 112 | [ ] | 03-02 | `8aca4b6` | Skill | http -> https |
 | 113 | [ ] | 03-02 | `ae9d7bb` | IM | fix: 修复云信NIM连通性测试失败的问题 |
 | 114 | [已有] | 03-02 | `6abaa79` | KaTeX | feat: 支持数理化公式渲染（KaTeX + remark-math） |
 | 115 | [ ] | 03-02 | `c81069a` | MCP | feat: mcp基础功能 |
 | 116 | [ ] | 03-02 | `1359d83` | IM | 支持小蜜蜂账号实时变更 |
-| 117 | [ ] | 03-02 | `4ca5f85` | Windows | fix: 修复 Windows 端提示缺少 git bash 的问题 |
+| 117 | [x] | 03-02 | `4ca5f85` | Windows | fix: 修复 Windows 端提示缺少 git bash 的问题 |
 | 118 | [ ] | 03-02 | `e09ac45` | IM | fix: 修复 IM 配置保存的bug & 邮箱配置页交互闪跳的问题 |
 | 119 | [ ] | 03-03 | `a7034e7` | 关于页 | feature: 关于中增加服务条款和导出日志的功能 |
 | 120 | [ ] | 03-03 | `12f8be3` | MCP | mcp 布局优化 |

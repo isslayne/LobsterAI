@@ -1831,6 +1831,20 @@ export class CoworkRunner extends EventEmitter {
     ].join('\n');
   }
 
+  private buildWindowsEncodingPrompt(): string {
+    if (process.platform !== 'win32') {
+      return '';
+    }
+
+    return [
+      '## Windows Encoding Policy',
+      '- This session runs on Windows. The environment is pre-configured with UTF-8 encoding (LANG=C.UTF-8, chcp 65001).',
+      '- If a Bash command returns garbled/mojibake text (e.g. Chinese characters appear as "ÖÐ¹ú" or "ÂÒÂë"), it means the console code page was reset. Fix it by prepending `chcp.com 65001 > /dev/null 2>&1 &&` to the command.',
+      '- For PowerShell commands, use `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` if output is garbled.',
+      '- Always prefer UTF-8 when reading or writing files on Windows (e.g. `Get-Content -Encoding UTF8`, `iconv`, `python -X utf8`).',
+    ].join('\n');
+  }
+
   private buildWorkspaceSafetyPrompt(
     workspaceRoot: string,
     cwd: string,
@@ -1872,6 +1886,7 @@ export class CoworkRunner extends EventEmitter {
   ): string {
     const safetyPrompt = this.buildWorkspaceSafetyPrompt(workspaceRoot, cwd, confirmationMode);
     const localTimePrompt = this.buildLocalTimeContextPrompt();
+    const windowsEncodingPrompt = this.buildWindowsEncodingPrompt();
     const memoryRecallPrompt = [
       '## Memory Strategy',
       '- Historical retrieval is tool-first: when the user references previous chats, earlier outputs, prior decisions, or says "还记得/之前/上次/刚才", call `conversation_search` or `recent_chats` before answering.',
@@ -1887,7 +1902,7 @@ export class CoworkRunner extends EventEmitter {
       );
     }
     const trimmedBasePrompt = baseSystemPrompt?.trim();
-    return [safetyPrompt, localTimePrompt, userMemoriesXml, memoryRecallPrompt.join('\n'), trimmedBasePrompt]
+    return [safetyPrompt, localTimePrompt, windowsEncodingPrompt, userMemoriesXml, memoryRecallPrompt.join('\n'), trimmedBasePrompt]
       .filter((section): section is string => Boolean(section?.trim()))
       .join('\n\n');
   }
@@ -2522,16 +2537,26 @@ export class CoworkRunner extends EventEmitter {
     // On Windows, check that git-bash is available before attempting to start.
     // Claude Code CLI requires git-bash for shell tool execution.
     if (process.platform === 'win32' && !envVars.CLAUDE_CODE_GIT_BASH_PATH) {
-      const errorMsg = 'Windows local execution requires a bundled Git Bash runtime, but this installation is missing it. '
-        + 'This is a packaging issue in this app build (PortableGit was not bundled). '
+      const bashResolutionDiagnostic = typeof envVars.LOBSTERAI_GIT_BASH_RESOLUTION_ERROR === 'string'
+        ? envVars.LOBSTERAI_GIT_BASH_RESOLUTION_ERROR.trim()
+        : '';
+      const errorMsg = 'Windows local execution requires a healthy Git Bash runtime, but no valid bash was resolved. '
+        + 'This may be caused by missing bundled PortableGit or a conflicting system bash that cannot run cygpath. '
         + 'Please reinstall or upgrade to a correctly built version that includes resources/mingit. '
         + 'Advanced fallback: set CLAUDE_CODE_GIT_BASH_PATH to your bash.exe path '
-        + '(e.g. C:\\Program Files\\Git\\bin\\bash.exe).';
+        + '(e.g. C:\\Program Files\\Git\\bin\\bash.exe).'
+        + (bashResolutionDiagnostic ? ` Resolver diagnostic: ${bashResolutionDiagnostic}` : '');
       coworkLog('ERROR', 'runClaudeCodeLocal', errorMsg);
       this.handleError(sessionId, errorMsg);
       this.clearPendingPermissions(sessionId);
       this.activeSessions.delete(sessionId);
       return;
+    }
+
+    if (process.platform === 'win32') {
+      coworkLog('INFO', 'runClaudeCodeLocal', 'Resolved Windows git-bash path', {
+        gitBashPath: envVars.CLAUDE_CODE_GIT_BASH_PATH,
+      });
     }
 
     const options: Record<string, unknown> = {
@@ -2872,16 +2897,26 @@ export class CoworkRunner extends EventEmitter {
     }
 
     if (process.platform === 'win32' && !envVars.CLAUDE_CODE_GIT_BASH_PATH) {
-      const errorMsg = 'Windows local execution requires a bundled Git Bash runtime, but this installation is missing it. '
-        + 'This is a packaging issue in this app build (PortableGit was not bundled). '
+      const bashResolutionDiagnostic = typeof envVars.LOBSTERAI_GIT_BASH_RESOLUTION_ERROR === 'string'
+        ? envVars.LOBSTERAI_GIT_BASH_RESOLUTION_ERROR.trim()
+        : '';
+      const errorMsg = 'Windows local execution requires a healthy Git Bash runtime, but no valid bash was resolved. '
+        + 'This may be caused by missing bundled PortableGit or a conflicting system bash that cannot run cygpath. '
         + 'Please reinstall or upgrade to a correctly built version that includes resources/mingit. '
         + 'Advanced fallback: set CLAUDE_CODE_GIT_BASH_PATH to your bash.exe path '
-        + '(e.g. C:\\Program Files\\Git\\bin\\bash.exe).';
+        + '(e.g. C:\\Program Files\\Git\\bin\\bash.exe).'
+        + (bashResolutionDiagnostic ? ` Resolver diagnostic: ${bashResolutionDiagnostic}` : '');
       coworkLog('ERROR', 'initPersistentProcess', errorMsg);
       this.handleError(sessionId, errorMsg);
       this.clearPendingPermissions(sessionId);
       this.activeSessions.delete(sessionId);
       return;
+    }
+
+    if (process.platform === 'win32') {
+      coworkLog('INFO', 'initPersistentProcess', 'Resolved Windows git-bash path', {
+        gitBashPath: envVars.CLAUDE_CODE_GIT_BASH_PATH,
+      });
     }
 
     const options: Record<string, unknown> = {

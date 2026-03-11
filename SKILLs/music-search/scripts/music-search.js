@@ -259,6 +259,8 @@ async function callWebSearch(query, maxResults) {
   const isWindows = process.platform === 'win32';
   const queryArg = `@${tmpFile}`;
 
+  const childEnv = { ...process.env };
+
   try {
     let stdout;
     if (isWindows) {
@@ -286,14 +288,14 @@ async function callWebSearch(query, maxResults) {
       const result = await execFileAsync(
         bashPath,
         [scriptPath, queryArg, String(maxResults)],
-        { timeout: config.timeout * 2, maxBuffer: 10 * 1024 * 1024, env: process.env }
+        { timeout: config.timeout * 2, maxBuffer: 10 * 1024 * 1024, env: childEnv }
       );
       stdout = result.stdout;
     } else {
       const result = await execFileAsync(
         'bash',
         [scriptPath, queryArg, String(maxResults)],
-        { timeout: config.timeout * 2, maxBuffer: 10 * 1024 * 1024, env: process.env }
+        { timeout: config.timeout * 2, maxBuffer: 10 * 1024 * 1024, env: childEnv }
       );
       stdout = result.stdout;
     }
@@ -844,7 +846,7 @@ async function main() {
     }
   } catch (err) {
     outputError(err.message || String(err));
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 

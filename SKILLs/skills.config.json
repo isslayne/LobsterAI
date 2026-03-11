@@ -19,9 +19,9 @@
     "imap-smtp-email": { "order": 211, "enabled": true, "official": true },
     "seedance": { "order": 212, "enabled": true, "official": true },
     "seedream": { "order": 213, "enabled": true, "official": true },
-    "technology-news-search": { "order": 214, "enabled": true, "official": true },
     "films-search": { "order": 222, "enabled": true, "official": false },
     "music-search": { "order": 223, "enabled": true, "official": false },
+    "technology-news-search": { "order": 224, "enabled": false },
     "skill-creator": { "order": 300, "enabled": true, "official": true }
   }
 }

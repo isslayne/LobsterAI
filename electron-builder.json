@@ -8,9 +8,17 @@
   "beforePack": "./scripts/electron-builder-hooks.cjs",
   "afterPack": "./scripts/electron-builder-hooks.cjs",
   "files": [
-    "dist/**/*",
-    "dist-electron/**/*",
-    "sandbox/agent-runner/AGENT_SYSTEM_PROMPT.md"
+    "sandbox/agent-runner/AGENT_SYSTEM_PROMPT.md",
+    {
+      "from": "dist",
+      "to": "dist",
+      "filter": ["**/*"]
+    },
+    {
+      "from": "dist-electron",
+      "to": "dist-electron",
+      "filter": ["**/*"]
+    }
   ],
   "extraResources": [
     {
@@ -68,10 +76,16 @@
   },
   "linux": {
     "target": [
-      "AppImage"
+      "AppImage",
+      "deb"
     ],
     "icon": "build/icons/png",
-    "category": "Utility"
+    "category": "Utility",
+    "desktop": {
+      "Name": "LobsterAI",
+      "Comment": "AI-assisted coding and productivity tool",
+      "Terminal": "false"
+    }
   },
   "nsis": {
     "oneClick": false,

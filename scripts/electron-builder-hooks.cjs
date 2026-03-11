@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('path');
-const { existsSync, readdirSync, statSync } = require('fs');
+const { existsSync, mkdirSync, readdirSync, statSync } = require('fs');
 const { spawnSync } = require('child_process');
 const { ensurePortableGit } = require('./setup-mingit.js');
 
@@ -40,14 +40,20 @@ function installSkillDependencies() {
     if (!existsSync(pkgJson) || existsSync(nodeModules)) continue;
 
     console.log(`[electron-builder-hooks] Installing dependencies for skill: ${entry}`);
+    // On Windows, use shell: true so cmd.exe resolves npm.cmd correctly
+    const isWin = process.platform === 'win32';
     const result = spawnSync('npm', ['install', '--production'], {
       cwd: skillDir,
       encoding: 'utf-8',
       stdio: 'inherit',
       timeout: 120000,
+      shell: isWin,
     });
     if (result.status !== 0) {
       console.warn(`[electron-builder-hooks] Failed to install deps for ${entry}`);
+      if (result.error) {
+        console.error(`[electron-builder-hooks]     Error: ${result.error.message}`);
+      }
     }
   }
 }
@@ -73,6 +79,40 @@ function findPackagedBash(appOutDir) {
   }
 
   return null;
+}
+
+function verifyPackagedPortableGitRuntimeDirs(appOutDir) {
+  const requiredDirs = [
+    path.join(appOutDir, 'resources', 'mingit', 'dev', 'shm'),
+    path.join(appOutDir, 'resources', 'mingit', 'dev', 'mqueue'),
+  ];
+  const createdDirs = [];
+
+  for (const dir of requiredDirs) {
+    if (existsSync(dir)) continue;
+    mkdirSync(dir, { recursive: true });
+    createdDirs.push(dir);
+  }
+
+  const missingDirs = requiredDirs.filter((dir) => !existsSync(dir));
+  if (missingDirs.length > 0) {
+    throw new Error(
+      'Windows package is missing required PortableGit runtime directories. '
+      + `Missing: ${missingDirs.join(', ')}`
+    );
+  }
+
+  if (createdDirs.length > 0) {
+    console.log(
+      '[electron-builder-hooks] Created missing PortableGit runtime directories: '
+      + createdDirs.join(', ')
+    );
+  }
+
+  console.log(
+    '[electron-builder-hooks] Verified PortableGit runtime directories: '
+    + requiredDirs.join(', ')
+  );
 }
 
 function applyMacIconFix(appPath) {
@@ -148,6 +188,7 @@ async function afterPack(context) {
     }
 
     console.log(`[electron-builder-hooks] Verified bundled PortableGit: ${bashPath}`);
+    verifyPackagedPortableGitRuntimeDirs(context.appOutDir);
   }
 
   if (isMacTarget(context)) {
