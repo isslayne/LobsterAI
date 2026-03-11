@@ -80,6 +80,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
   const [themeStyle, setThemeStyle] = useState<'tahoe' | 'steelblue'>('tahoe');
   const [language, setLanguage] = useState<LanguageType>('zh');
   const [autoLaunch, setAutoLaunch] = useState(false);
+  const [useSystemProxy, setUseSystemProxy] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [noticeMessage, setNoticeMessage] = useState<string | null>(notice ?? null);
@@ -112,6 +113,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
       setTheme(config.theme);
       setThemeStyle(config.themeStyle || 'tahoe');
       setLanguage(config.language);
+      setUseSystemProxy(config.useSystemProxy ?? false);
       if (config.shortcuts) setShortcuts(prev => ({ ...prev, ...config.shortcuts }));
 
       window.electron.autoLaunch.get().then(({ enabled }) => setAutoLaunch(enabled)).catch(() => {});
@@ -157,7 +159,7 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
     try {
       const firstEnabled = Object.entries(providers).find(([, c]) => c.enabled);
       const primary = firstEnabled ? firstEnabled[1] : providers[activeProvider];
-      await configService.updateConfig({ api: { key: primary?.apiKey || '', baseUrl: primary?.baseUrl || '' }, providers, theme, themeStyle, language, shortcuts });
+      await configService.updateConfig({ api: { key: primary?.apiKey || '', baseUrl: primary?.baseUrl || '' }, providers, theme, themeStyle, language, useSystemProxy, shortcuts });
       themeService.setTheme(theme);
       themeService.setStyle(themeStyle);
       i18nService.setLanguage(language, { persist: false });
@@ -262,6 +264,8 @@ const Settings: React.FC<SettingsProps> = ({ onClose, initialTab, notice }) => {
                   onLanguageChange={(l) => { setLanguage(l); i18nService.setLanguage(l, { persist: false }); }}
                   autoLaunch={autoLaunch}
                   onAutoLaunchChange={setAutoLaunch}
+                  useSystemProxy={useSystemProxy}
+                  onUseSystemProxyChange={setUseSystemProxy}
                   systemPrompt={coworkSystemPrompt}
                   onSystemPromptChange={setCoworkSystemPrompt}
                   attachmentPath={coworkAttachmentPath}

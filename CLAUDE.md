@@ -219,3 +219,18 @@ The Artifacts feature provides rich preview of code outputs similar to Claude's 
 - Prefer `type: short imperative summary` (e.g., `feat: add artifact toolbar actions`).
 - PRs should include a concise description, linked issue if applicable, and screenshots for UI changes.
 - Call out any Electron-specific behavior changes (IPC, storage, windowing) in the PR description.
+
+## Upstream Sync Guidelines
+
+This is a fork of the upstream LobsterAI repository. When syncing upstream commits:
+
+1. **Analysis first, merge second**: Before executing any merge, comprehensively analyze all affected modules and their related functionality. Never mechanically copy code without understanding the full picture.
+2. **Analysis checklist**:
+   - Upstream diff: what changed and why
+   - Fork current state: how the same module looks in this fork
+   - Structural/logic differences: naming, architecture, patterns that differ between fork and upstream
+   - Edge cases and race conditions: boundary scenarios that could break
+   - Dependencies: which commits depend on which, ordering constraints
+3. **Conflict resolution**: For modules with conflicts, explicitly document the merge strategy (adopt upstream / keep fork / hybrid) with reasoning. When in doubt, discuss with the user before proceeding.
+4. **Commit messages**: Include the upstream commit ID(s) in the commit message (e.g., `feat: add system proxy setting (upstream 4b6773c)`).
+5. **Post-sync**: Update `UPSTREAM-SYNC.md` to mark synced commits with `[x]` and include the upstream commit ID.

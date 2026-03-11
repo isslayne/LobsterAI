@@ -49,6 +49,7 @@ const SettingsIM: React.FC<SettingsIMProps> = ({ onCancel, onSave }) => {
   const [activePlatform, setActivePlatform] = useState<IMPlatform>('dingtalk');
   const [testingPlatform, setTestingPlatform] = useState<IMPlatform | null>(null);
   const [connectivityResults, setConnectivityResults] = useState<Partial<Record<IMPlatform, IMConnectivityTestResult>>>({});
+  const [configLoaded, setConfigLoaded] = useState(false);
   const [language, setLanguage] = useState<'zh' | 'en'>(i18nService.getLanguage());
 
   useEffect(() => {
@@ -56,7 +57,19 @@ const SettingsIM: React.FC<SettingsIMProps> = ({ onCancel, onSave }) => {
     return unsubscribe;
   }, []);
 
-  useEffect(() => { void imService.init(); return () => { imService.destroy(); }; }, []);
+  useEffect(() => {
+    let cancelled = false;
+    void imService.init().then(() => {
+      if (!cancelled) {
+        setConfigLoaded(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+      setConfigLoaded(false);
+      imService.destroy();
+    };
+  }, []);
 
   const platforms = useMemo<IMPlatform[]>(() => getVisibleIMPlatforms(language) as IMPlatform[], [language]);
 
@@ -91,7 +104,10 @@ const SettingsIM: React.FC<SettingsIMProps> = ({ onCancel, onSave }) => {
   const handleTelegramChange = (field: 'botToken' | 'allowedUserIds', value: string | string[]) => { dispatch(setTelegramConfig({ [field]: value })); };
   const handleDiscordChange = (field: 'botToken' | 'guildId', value: string) => { dispatch(setDiscordConfig({ [field]: value })); };
 
-  const handleSaveConfig = async () => { await imService.updateConfig(config); };
+  const handleSaveConfig = async () => {
+    if (!configLoaded) return;
+    await imService.updateConfig({ [activePlatform]: config[activePlatform] });
+  };
 
   const handleSelectMediaDir = async () => {
     const result = await window.electron.dialog.selectDirectory();

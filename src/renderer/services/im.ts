@@ -24,11 +24,21 @@ import type {
 class IMService {
   private statusUnsubscribe: (() => void) | null = null;
   private messageUnsubscribe: (() => void) | null = null;
+  private initPromise: Promise<void> | null = null;
 
   /**
    * Initialize IM service
    */
   async init(): Promise<void> {
+    if (this.initPromise) return this.initPromise;
+    this.initPromise = this._doInit();
+    return this.initPromise;
+  }
+
+  /**
+   * Internal initialization implementation
+   */
+  private async _doInit(): Promise<void> {
     // Set up status change listener
     this.statusUnsubscribe = window.electron.im.onStatusChange((status: IMGatewayStatus) => {
       store.dispatch(setStatus(status));
@@ -56,6 +66,7 @@ class IMService {
       this.messageUnsubscribe();
       this.messageUnsubscribe = null;
     }
+    this.initPromise = null;
   }
 
   /**

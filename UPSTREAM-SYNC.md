@@ -52,9 +52,9 @@
 | [x] | 2026-02-25 | `f87e728` | feat: add Volcengine (火山引擎) model provider support |
 | [x] | 2026-02-25 | `27b1c85` | fix: resolve MiniMax OpenAI-compatible API errors in cowork proxy |
 | [x] | 2026-02-25 | `28fdf99` | fix: correct URL builder for GLM Coding Plan test connection |
-| [ ] | 2026-02-26 | `b461975` | Fix-MiniMax OpenAI Invalid Parma |
-| [ ] | 2026-02-26 | `119e745` | feat: add Moonshot coding plan support and fix Zhipu coding plan for Anthropic format |
-| [ ] | 2026-02-26 | `c1459ab` | Fix Default model in the settings |
+| [x] | 2026-02-26 | `b461975` | Fix-MiniMax OpenAI Invalid Parma |
+| [x] | 2026-02-26 | `119e745` | feat: add Moonshot coding plan support and fix Zhipu coding plan for Anthropic format |
+| [已有] | 2026-02-26 | `c1459ab` | Fix Default model in the settings |
 | [ ] | 2026-02-27 | `c3b79da` | feat: customize Ollama model edit dialog to reduce user confusion |
 | [ ] | 2026-02-27 | `d508bb5` | fix: improve Ollama model support in Cowork proxy |
 | [ ] | 2026-02-27 | `92239e3` | fix: add Moonshot/Kimi Coding Plan endpoint switch for cowork sessions |
@@ -100,8 +100,8 @@
 | [ ] | 2026-02-26 | `ff90b69` | fix: 修改云信机器人配置未能实时生效 |
 | [ ] | 2026-02-26 | `0153868` | feat: 云信通道支持发送和接受图片、音频、视频、文件消息 |
 | [ ] | 2026-02-26 | `d6553f6` | 添加小蜜蜂im接入 |
-| [ ] | 2026-02-26 | `748d895` | fix: IM 配置清空bug |
-| [ ] | 2026-02-26 | `adc0f43` | fix: 飞书系统代理解析格式问题 |
+| [x] | 2026-02-26 | `748d895` | fix: IM 配置清空bug |
+| [x] | 2026-02-26 | `adc0f43` | fix: 飞书系统代理解析格式问题 |
 | [ ] | 2026-02-26 | `32a5856` | feat: 支持配置白名单账号 |
 | [ ] | 2026-02-27 | `68e7b38` | fix: remove extra closing brace in IMSettings.tsx |
 | [ ] | 2026-02-27 | `030670e` | fix: add sendNotificationWithMedia to NimGateway & fix cleanupOldNimMediaFiles call |
@@ -136,13 +136,13 @@
 | [x] | 2026-02-23 | `ad070cf` | feat: mod skill text |
 | [x] | 2026-02-24 | `0cc5663` | feat: mod skills tag |
 | [x] | 2026-02-24 | `e8244dc` | feat: add seedance & seedream && technology news search skills |
-| [ ] | 2026-02-26 | `c0b9195` | fix: skill的基本信息解析支持完整的yaml格式 |
-| [ ] | 2026-02-26 | `292c303` | feat: migrate scripts from Python to JavaScript |
-| [ ] | 2026-02-26 | `20e6b65` | feat: migrate films-search skill from Python to JavaScript |
-| [ ] | 2026-02-26 | `7863e46` | feat: migrate music-search skill from Python to JavaScript |
-| [ ] | 2026-02-26 | `b1235c7` | feat: support version-based skill update on app upgrade |
-| [ ] | 2026-02-26 | `d36e98d` | feat: add version-based skill update on app upgrade and display version in UI |
-| [ ] | 2026-02-27 | `703b236` | feat: bundle rss-parser for technology-news-search skill |
+| [x] | 2026-02-26 | `c0b9195` | fix: skill的基本信息解析支持完整的yaml格式 |
+| [x] | 2026-02-26 | `292c303` | feat: migrate scripts from Python to JavaScript |
+| [x] | 2026-02-26 | `20e6b65` | feat: migrate films-search skill from Python to JavaScript |
+| [x] | 2026-02-26 | `7863e46` | feat: migrate music-search skill from Python to JavaScript |
+| [x] | 2026-02-26 | `b1235c7` | feat: support version-based skill update on app upgrade |
+| [x] | 2026-02-26 | `d36e98d` | feat: add version-based skill update on app upgrade and display version in UI |
+| [x] | 2026-02-27 | `703b236` | feat: bundle rss-parser for technology-news-search skill |
 | [ ] | 2026-02-27 | `c5a3a06` | fix: 修复 websearch skills 中文乱码的问题 |
 | [ ] | 2026-02-28 | `b8e3818` | feat: auto-close browser after web-search completes |
 | [ ] | 2026-02-28 | `0963f35` | feat: optimize technology-news-search with parallel fetching, tokenized matching, and tiered fallback |
@@ -199,8 +199,8 @@
 | [ ] | 2026-02-24 | `6588e96` | fix: resolve app crash when installed to path with non-ASCII characters on Windows |
 | [x] | 2026-02-24 | `bab44b1` | fix: mac平台打Windows包运行node-nim报错 |
 | [x] | 2026-02-25 | `e4077f9` | fix: pass parent window to dialog.showOpenDialog on Windows |
-| [ ] | 2026-02-26 | `159dd30` | fix: ensure Windows system PATH and env vars are present for cowork sessions |
-| [ ] | 2026-02-26 | `d2d1a33` | fix: resolve Windows PATH format incompatibility with git-bash in cowork sessions |
+| [x] | 2026-02-26 | `159dd30` | fix: ensure Windows system PATH and env vars are present for cowork sessions |
+| [x] | 2026-02-26 | `d2d1a33` | fix: resolve Windows PATH format incompatibility with git-bash in cowork sessions |
 | [ ] | 2026-03-02 | `305c13d` | fix: Windows 平台 electron-builder 打包 asar 缺失 dist 目录 |
 | [ ] | 2026-03-02 | `bf960b2` | fix: 修复 Windows 端提示找不到cygpath的问题 |
 | [ ] | 2026-03-02 | `b6c6d0e` | fix: 解决 Windows 中文系统 GBK 编码导致命令行输出乱码 |
@@ -242,7 +242,7 @@
 | 状态 | 日期 | Git ID | 说明 |
 |------|------|--------|------|
 | [ ] | 2026-02-24 | `4b9d9e7` | feat: fix auto setup status error |
-| [ ] | 2026-02-26 | `4b6773c` | feat: 支持系统代理设置，默认关闭 |
+| [x] | 2026-02-26 | `4b6773c` | feat: 支持系统代理设置，默认关闭 |
 | [ ] | 2026-02-25 | `a11a551` | feat: mod python to nodejs script |
 | [ ] | 2026-02-28 | `b28f250` | chore: add star history in README |
 
@@ -300,25 +300,25 @@
 | 43 | [x] | 02-25 | `27b1c85` | Provider | fix: resolve MiniMax OpenAI-compatible API errors in cowork proxy |
 | 44 | [x] | 02-25 | `f87e728` | Provider | feat: add Volcengine (火山引擎) model provider support |
 | 45 | [x] | 02-25 | `709f85b` | IM | feat: 钉钉/飞书/Telegram/Discord支持媒体内容输入 |
-| 46 | [ ] | 02-26 | `159dd30` | Windows | fix: ensure Windows system PATH and env vars are present |
-| 47 | [ ] | 02-26 | `d2d1a33` | Windows | fix: resolve Windows PATH format incompatibility with git-bash |
-| 48 | [ ] | 02-26 | `c0b9195` | Skill | fix: skill的基本信息解析支持完整的yaml格式 |
-| 49 | [ ] | 02-26 | `b461975` | Provider | Fix-MiniMax OpenAI Invalid Parma |
+| 46 | [x] | 02-26 | `159dd30` | Windows | fix: ensure Windows system PATH and env vars are present |
+| 47 | [x] | 02-26 | `d2d1a33` | Windows | fix: resolve Windows PATH format incompatibility with git-bash |
+| 48 | [x] | 02-26 | `c0b9195` | Skill | fix: skill的基本信息解析支持完整的yaml格式 |
+| 49 | [x] | 02-26 | `b461975` | Provider | Fix-MiniMax OpenAI Invalid Parma |
 | 50 | [ ] | 02-26 | `0153868` | IM | feat: 云信通道支持发送和接受图片、音频、视频、文件消息 |
-| 51 | [ ] | 02-26 | `292c303` | Skill | feat: migrate scripts from Python to JavaScript |
-| 52 | [ ] | 02-26 | `20e6b65` | Skill | feat: migrate films-search skill from Python to JavaScript |
+| 51 | [x] | 02-26 | `292c303` | Skill | feat: migrate scripts from Python to JavaScript |
+| 52 | [x] | 02-26 | `20e6b65` | Skill | feat: migrate films-search skill from Python to JavaScript |
 | 53 | [ ] | 02-26 | `ff90b69` | IM | fix: 修改云信机器人配置未能实时生效 |
-| 54 | [ ] | 02-26 | `c1459ab` | Provider | Fix Default model in the settings |
-| 55 | [ ] | 02-26 | `4b6773c` | 其他 | feat: 支持系统代理设置，默认关闭 |
-| 56 | [ ] | 02-26 | `7863e46` | Skill | feat: migrate music-search skill from Python to JavaScript |
-| 57 | [ ] | 02-26 | `119e745` | Provider | feat: add Moonshot coding plan support and fix Zhipu coding plan |
-| 58 | [ ] | 02-26 | `adc0f43` | IM | fix: 飞书系统代理解析格式问题 |
-| 59 | [ ] | 02-26 | `b1235c7` | Skill | feat: support version-based skill update on app upgrade |
+| 54 | [已有] | 02-26 | `c1459ab` | Provider | Fix Default model in the settings |
+| 55 | [x] | 02-26 | `4b6773c` | 其他 | feat: 支持系统代理设置，默认关闭 |
+| 56 | [x] | 02-26 | `7863e46` | Skill | feat: migrate music-search skill from Python to JavaScript |
+| 57 | [x] | 02-26 | `119e745` | Provider | feat: add Moonshot coding plan support and fix Zhipu coding plan |
+| 58 | [x] | 02-26 | `adc0f43` | IM | fix: 飞书系统代理解析格式问题 |
+| 59 | [x] | 02-26 | `b1235c7` | Skill | feat: support version-based skill update on app upgrade |
 | 60 | [ ] | 02-26 | `32a5856` | IM | feat: 支持配置白名单账号 |
-| 61 | [ ] | 02-26 | `d36e98d` | Skill | feat: add version-based skill update on app upgrade and display version in UI |
-| 62 | [ ] | 02-26 | `748d895` | IM | fix: IM 配置清空bug |
+| 61 | [x] | 02-26 | `d36e98d` | Skill | feat: add version-based skill update on app upgrade and display version in UI |
+| 62 | [x] | 02-26 | `748d895` | IM | fix: IM 配置清空bug |
 | 63 | [ ] | 02-26 | `d6553f6` | IM | 添加小蜜蜂im接入 |
-| 64 | [ ] | 02-27 | `703b236` | Skill | feat: bundle rss-parser for technology-news-search skill |
+| 64 | [x] | 02-27 | `703b236` | Skill | feat: bundle rss-parser for technology-news-search skill |
 | 65 | [ ] | 02-27 | `ae69360` | 配置 | feat: 删除octobot数据迁移逻辑 |
 | 66 | [ ] | 02-27 | `68e7b38` | IM | fix: remove extra closing brace in IMSettings.tsx |
 | 67 | [ ] | 02-27 | `c84b657` | 更新 | feat: adapt app update API to new response structure with changelog |

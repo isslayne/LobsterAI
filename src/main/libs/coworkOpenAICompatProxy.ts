@@ -680,14 +680,12 @@ function remapMessageRolesForMiniMax(
 }
 
 /**
- * MiniMax (and some other providers) reject requests with multiple system messages.
+ * Some providers reject requests with multiple system messages.
  * Merge them into a single system message at the beginning of the array.
  */
 function mergeSystemMessagesForProvider(
-  openAIRequest: Record<string, unknown>,
-  provider?: string
+  openAIRequest: Record<string, unknown>
 ): void {
-  if (provider !== 'minimax') return;
   const messages = toArray(openAIRequest.messages);
   if (messages.length === 0) return;
 
@@ -696,7 +694,7 @@ function mergeSystemMessagesForProvider(
 
   for (const msg of messages) {
     const msgObj = toOptionalObject(msg);
-    if (msgObj && (msgObj.role === 'system' || msgObj.role === 'developer')) {
+    if (msgObj && msgObj.role === 'system') {
       const content = typeof msgObj.content === 'string' ? msgObj.content : '';
       if (content) {
         systemContents.push(content);
@@ -710,7 +708,7 @@ function mergeSystemMessagesForProvider(
 
   const mergedSystem = {
     role: 'system',
-    content: systemContents.join('\n\n'),
+    content: systemContents.join('\n'),
   };
 
   openAIRequest.messages = [mergedSystem, ...nonSystemMessages];
@@ -2247,7 +2245,7 @@ async function handleRequest(
   }
   filterOpenAIToolsForProvider(openAIRequest, upstreamConfig.provider);
   remapMessageRolesForMiniMax(openAIRequest, upstreamConfig.provider);
-  mergeSystemMessagesForProvider(openAIRequest, upstreamConfig.provider);
+  mergeSystemMessagesForProvider(openAIRequest);
   hydrateOpenAIRequestToolCalls(openAIRequest, upstreamConfig.provider, upstreamConfig.baseURL);
 
   // For non-Anthropic/non-OpenAI providers, remap model to user-configured model

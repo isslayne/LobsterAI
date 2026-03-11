@@ -10,11 +10,15 @@ export interface ApiConfig {
 }
 
 // Coding Plan endpoint constants
-const ZHIPU_CODING_PLAN_BASE_URL = 'https://open.bigmodel.cn/api/coding/paas/v4';
+const ZHIPU_CODING_PLAN_OPENAI_BASE_URL = 'https://open.bigmodel.cn/api/coding/paas/v4';
+const ZHIPU_CODING_PLAN_ANTHROPIC_BASE_URL = 'https://open.bigmodel.cn/api/anthropic';
 const QWEN_CODING_PLAN_OPENAI_BASE_URL = 'https://coding.dashscope.aliyuncs.com/v1';
 const QWEN_CODING_PLAN_ANTHROPIC_BASE_URL = 'https://coding.dashscope.aliyuncs.com/apps/anthropic';
 const VOLCENGINE_CODING_PLAN_OPENAI_BASE_URL = 'https://ark.cn-beijing.volces.com/api/v3';
 const VOLCENGINE_CODING_PLAN_ANTHROPIC_BASE_URL = 'https://ark.cn-beijing.volces.com/api/v3/anthropic';
+// Moonshot Coding Plan 专属端点 (OpenAI 兼容和 Anthropic 兼容)
+const MOONSHOT_CODING_PLAN_OPENAI_BASE_URL = 'https://api.kimi.com/coding/v1';
+const MOONSHOT_CODING_PLAN_ANTHROPIC_BASE_URL = 'https://api.kimi.com/coding';
 
 export class ApiError extends Error {
   constructor(
@@ -303,8 +307,12 @@ class ApiService {
 
         // Coding Plan endpoint switching
         if (provider === 'zhipu' && providerConfig.codingPlanEnabled) {
-          baseUrl = ZHIPU_CODING_PLAN_BASE_URL;
-          apiFormat = 'openai';
+          if (apiFormat === 'anthropic') {
+            baseUrl = ZHIPU_CODING_PLAN_ANTHROPIC_BASE_URL;
+          } else {
+            baseUrl = ZHIPU_CODING_PLAN_OPENAI_BASE_URL;
+            apiFormat = 'openai';
+          }
         }
         if (provider === 'qwen' && providerConfig.codingPlanEnabled) {
           if (apiFormat === 'anthropic') {
@@ -319,6 +327,15 @@ class ApiService {
             baseUrl = VOLCENGINE_CODING_PLAN_ANTHROPIC_BASE_URL;
           } else {
             baseUrl = VOLCENGINE_CODING_PLAN_OPENAI_BASE_URL;
+            apiFormat = 'openai';
+          }
+        }
+        // Handle Moonshot Coding Plan endpoint switch
+        if (provider === 'moonshot' && providerConfig.codingPlanEnabled) {
+          if (apiFormat === 'anthropic') {
+            baseUrl = MOONSHOT_CODING_PLAN_ANTHROPIC_BASE_URL;
+          } else {
+            baseUrl = MOONSHOT_CODING_PLAN_OPENAI_BASE_URL;
             apiFormat = 'openai';
           }
         }

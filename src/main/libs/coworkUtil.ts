@@ -1,4 +1,4 @@
-import { app, session } from 'electron';
+import { app } from 'electron';
 import { execSync } from 'child_process';
 import { existsSync, mkdirSync, writeFileSync, chmodSync } from 'fs';
 import { delimiter, dirname, join } from 'path';
@@ -8,6 +8,7 @@ import { buildEnvForConfig, getClaudeCodePath, getCurrentApiConfig } from './cla
 import type { OpenAICompatProxyTarget } from './coworkOpenAICompatProxy';
 import { getInternalApiBaseURL } from './coworkOpenAICompatProxy';
 import { coworkLog } from './coworkLogger';
+import { isSystemProxyEnabled, resolveSystemProxyUrl } from './systemProxy';
 
 function appendEnvPath(current: string | undefined, additions: string[]): string | undefined {
   const items = new Set<string>();
@@ -62,6 +63,114 @@ function resolveUserShellPath(): string | null {
   }
 
   return cachedUserShellPath;
+}
+
+/**
+ * Cached Windows registry PATH. Resolved once and reused.
+ */
+let cachedWindowsRegistryPath: string | null | undefined;
+
+/**
+ * Resolve the latest PATH from the Windows registry (Machine + User).
+ *
+ * When a packaged Electron app is launched from the Start Menu, desktop shortcut,
+ * or Explorer, its `process.env.PATH` is inherited from the Explorer shell process.
+ * If the user installed tools (Python, Node.js, npm, etc.) after Explorer started
+ * — or without restarting Explorer — those new PATH entries won't be in
+ * `process.env.PATH`. This causes commands like `python`, `npm`, `pip` to be
+ * missing from the cowork session even though they work fine in a freshly opened
+ * terminal (which reads the latest registry values).
+ *
+ * This function reads the current Machine and User PATH directly from the registry
+ * to get the most up-to-date values, similar to how `resolveUserShellPath()` works
+ * for macOS/Linux.
+ */
+function resolveWindowsRegistryPath(): string | null {
+  if (cachedWindowsRegistryPath !== undefined) return cachedWindowsRegistryPath;
+
+  if (process.platform !== 'win32') {
+    cachedWindowsRegistryPath = null;
+    return null;
+  }
+
+  try {
+    // Use PowerShell to read both Machine and User PATH from registry.
+    // [Environment]::GetEnvironmentVariable reads directly from the registry,
+    // not from the current process environment, so it always returns the latest values.
+    //
+    // Use -EncodedCommand with Base64 to avoid quote-escaping issues.
+    // When Node.js calls execSync, outer double quotes for `-Command "..."` can
+    // conflict with inner double quotes needed by PowerShell string arguments.
+    // -EncodedCommand bypasses all quoting problems entirely.
+    const psScript = [
+      '$machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")',
+      '$userPath = [Environment]::GetEnvironmentVariable("Path", "User")',
+      '[Console]::Write("$machinePath;$userPath")',
+    ].join('; ');
+    // PowerShell -EncodedCommand expects a Base64-encoded UTF-16LE string
+    const encodedCommand = Buffer.from(psScript, 'utf16le').toString('base64');
+
+    const result = execSync(`powershell -NoProfile -NonInteractive -EncodedCommand ${encodedCommand}`, {
+      encoding: 'utf-8',
+      timeout: 10000,
+      windowsHide: true,
+    });
+
+    const registryPath = result.trim();
+    if (registryPath) {
+      // Deduplicate and remove empty entries
+      const entries = registryPath
+        .split(';')
+        .map((entry) => entry.trim())
+        .filter(Boolean);
+      const unique = Array.from(new Set(entries));
+      cachedWindowsRegistryPath = unique.join(';');
+      coworkLog('INFO', 'resolveWindowsRegistryPath', `Resolved ${unique.length} PATH entries from Windows registry`);
+    } else {
+      cachedWindowsRegistryPath = null;
+    }
+  } catch (error) {
+    coworkLog('WARN', 'resolveWindowsRegistryPath', `Failed to read PATH from Windows registry: ${error instanceof Error ? error.message : String(error)}`);
+    cachedWindowsRegistryPath = null;
+  }
+
+  return cachedWindowsRegistryPath;
+}
+
+/**
+ * Merge the current process PATH with registry-resolved PATH on Windows.
+ *
+ * This ensures that any PATH entries the user has added (e.g. Python, Node.js,
+ * npm, pip) are available even if the Electron app inherited a stale PATH from
+ * Explorer. The registry PATH entries are appended after the current entries
+ * so that any overrides already in the env (like Git toolchain, shims) take priority.
+ */
+function ensureWindowsRegistryPathEntries(env: Record<string, string | undefined>): void {
+  const registryPath = resolveWindowsRegistryPath();
+  if (!registryPath) return;
+
+  const currentPath = env.PATH || '';
+  const currentEntriesLower = new Set(
+    currentPath.split(delimiter).map((entry) => entry.toLowerCase().replace(/\\$/, ''))
+  );
+
+  const missingEntries: string[] = [];
+  for (const entry of registryPath.split(';')) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    // Normalize: remove trailing backslash for comparison
+    const normalizedLower = trimmed.toLowerCase().replace(/\\$/, '');
+    if (!currentEntriesLower.has(normalizedLower)) {
+      missingEntries.push(trimmed);
+      currentEntriesLower.add(normalizedLower); // prevent duplicates within registry entries
+    }
+  }
+
+  if (missingEntries.length > 0) {
+    // Append registry entries at the END so existing overrides (Git, shims) take priority
+    env.PATH = currentPath ? `${currentPath}${delimiter}${missingEntries.join(delimiter)}` : missingEntries.join(delimiter);
+    coworkLog('INFO', 'ensureWindowsRegistryPathEntries', `Appended ${missingEntries.length} missing PATH entries from Windows registry: ${missingEntries.join(', ')}`);
+  }
 }
 
 /**
@@ -314,10 +423,142 @@ function resolveWindowsGitBashPath(): string | null {
   return null;
 }
 
+/**
+ * Windows system directories that must be in PATH for built-in commands
+ * (ipconfig, systeminfo, netstat, ping, nslookup, etc.) to work.
+ */
+const WINDOWS_SYSTEM_PATH_ENTRIES = [
+  'System32',
+  'System32\\Wbem',
+  'System32\\WindowsPowerShell\\v1.0',
+  'System32\\OpenSSH',
+];
+
+/**
+ * Critical Windows environment variables that some system commands and DLLs depend on.
+ * Without these, commands like ipconfig may fail even if System32 is in PATH.
+ */
+const WINDOWS_CRITICAL_ENV_VARS: Record<string, () => string | undefined> = {
+  SystemRoot: () => process.env.SystemRoot || process.env.SYSTEMROOT || 'C:\\windows',
+  windir: () => process.env.windir || process.env.WINDIR || process.env.SystemRoot || process.env.SYSTEMROOT || 'C:\\windows',
+  COMSPEC: () => process.env.COMSPEC || process.env.comspec || 'C:\\windows\\system32\\cmd.exe',
+  SYSTEMDRIVE: () => process.env.SYSTEMDRIVE || process.env.SystemDrive || 'C:',
+};
+
+/**
+ * Ensure critical Windows system environment variables are present in the env object.
+ *
+ * Packaged Electron apps or certain launch contexts may strip environment variables
+ * like SystemRoot, windir, COMSPEC, and SYSTEMDRIVE. Many Windows system commands
+ * and DLLs depend on these variables to locate system resources.
+ */
+function ensureWindowsSystemEnvVars(env: Record<string, string | undefined>): void {
+  const injected: string[] = [];
+
+  for (const [key, resolver] of Object.entries(WINDOWS_CRITICAL_ENV_VARS)) {
+    if (!env[key]) {
+      const value = resolver();
+      if (value) {
+        env[key] = value;
+        injected.push(`${key}=${value}`);
+      }
+    }
+  }
+
+  if (injected.length > 0) {
+    coworkLog('INFO', 'ensureWindowsSystemEnvVars', `Injected missing Windows system env vars: ${injected.join(', ')}`);
+  }
+}
+
+/**
+ * Ensure Windows system directories (System32, etc.) are present in PATH.
+ */
+function ensureWindowsSystemPathEntries(env: Record<string, string | undefined>): void {
+  const systemRoot = env.SystemRoot || env.SYSTEMROOT || 'C:\\windows';
+  const currentPath = env.PATH || '';
+  const currentEntries = currentPath.split(delimiter).map((entry) => entry.toLowerCase());
+
+  const missingDirs: string[] = [];
+  for (const relDir of WINDOWS_SYSTEM_PATH_ENTRIES) {
+    const fullDir = join(systemRoot, relDir);
+    if (!currentEntries.includes(fullDir.toLowerCase()) && existsSync(fullDir)) {
+      missingDirs.push(fullDir);
+    }
+  }
+
+  // Also ensure the systemRoot itself (e.g. C:\windows) is in PATH
+  if (!currentEntries.includes(systemRoot.toLowerCase()) && existsSync(systemRoot)) {
+    missingDirs.push(systemRoot);
+  }
+
+  if (missingDirs.length > 0) {
+    env.PATH = currentPath ? `${currentPath}${delimiter}${missingDirs.join(delimiter)}` : missingDirs.join(delimiter);
+    coworkLog('INFO', 'ensureWindowsSystemPathEntries', `Appended missing Windows system PATH entries: ${missingDirs.join(', ')}`);
+  }
+}
+
+/**
+ * Convert a Windows-format PATH string to MSYS2/POSIX format for git-bash.
+ *
+ * Windows PATH uses semicolons (;) as delimiters and backslash paths (C:\...),
+ * while MSYS2 bash expects colons (:) and forward-slash POSIX paths (/c/...).
+ */
+function convertWindowsPathToMsys(windowsPath: string): string {
+  if (!windowsPath) return windowsPath;
+
+  const entries = windowsPath.split(';').filter(Boolean);
+  const converted: string[] = [];
+
+  for (const entry of entries) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+
+    // Convert Windows path to POSIX: C:\foo\bar → /c/foo/bar
+    const driveMatch = trimmed.match(/^([A-Za-z]):[/\\](.*)/);
+    if (driveMatch) {
+      const driveLetter = driveMatch[1].toLowerCase();
+      const rest = driveMatch[2].replace(/\\/g, '/').replace(/\/+$/, '');
+      converted.push(`/${driveLetter}${rest ? '/' + rest : ''}`);
+    } else if (trimmed.startsWith('/')) {
+      converted.push(trimmed);
+    } else {
+      converted.push(trimmed.replace(/\\/g, '/'));
+    }
+  }
+
+  return converted.join(':');
+}
+
+/**
+ * Set ORIGINAL_PATH with POSIX-converted PATH for git-bash to inherit.
+ *
+ * Git-bash's /etc/profile (with MSYS2_PATH_TYPE=inherit) reads ORIGINAL_PATH
+ * and appends it to the MSYS2 PATH. By pre-setting ORIGINAL_PATH to the
+ * POSIX-converted version, we ensure bash can correctly parse all PATH entries.
+ * This MUST be called AFTER all PATH modifications.
+ */
+function ensureWindowsOriginalPath(env: Record<string, string | undefined>): void {
+  const currentPath = env.PATH || '';
+  if (!currentPath) return;
+
+  const posixPath = convertWindowsPathToMsys(currentPath);
+  env.ORIGINAL_PATH = posixPath;
+  coworkLog('INFO', 'ensureWindowsOriginalPath', `Set ORIGINAL_PATH with ${posixPath.split(':').length} POSIX-format entries`);
+}
+
 function applyPackagedEnvOverrides(env: Record<string, string | undefined>): void {
   // On Windows, resolve git-bash and ensure Git toolchain directories are available in PATH.
   if (process.platform === 'win32') {
     env.LOBSTERAI_ELECTRON_PATH = process.execPath;
+
+    // Ensure critical Windows system environment variables are always present.
+    ensureWindowsSystemEnvVars(env);
+
+    // Ensure Windows system directories (System32, etc.) are always in PATH.
+    ensureWindowsSystemPathEntries(env);
+
+    // Merge the latest PATH entries from the Windows registry (Machine + User).
+    ensureWindowsRegistryPathEntries(env);
 
     const configuredBashPath = normalizeWindowsPath(env.CLAUDE_CODE_GIT_BASH_PATH);
     const bashPath = configuredBashPath && existsSync(configuredBashPath)
@@ -336,6 +577,16 @@ function applyPackagedEnvOverrides(env: Record<string, string | undefined>): voi
       env.PATH = appendEnvPath(env.PATH, [shimDir]);
       coworkLog('INFO', 'resolveNodeShim', `Injected Electron Node shim PATH entry: ${shimDir}`);
     }
+
+    // Tell git-bash to inherit PATH from the parent process
+    if (!env.MSYS2_PATH_TYPE) {
+      env.MSYS2_PATH_TYPE = 'inherit';
+      coworkLog('INFO', 'applyPackagedEnvOverrides', 'Set MSYS2_PATH_TYPE=inherit to preserve PATH in git-bash');
+    }
+
+    // Pre-set ORIGINAL_PATH in POSIX format so git-bash can use it.
+    // MUST be done AFTER all PATH modifications above.
+    ensureWindowsOriginalPath(env);
   }
 
   if (!app.isPackaged) {
@@ -373,38 +624,6 @@ function applyPackagedEnvOverrides(env: Record<string, string | undefined>): voi
     env.NODE_PATH = appendEnvPath(env.NODE_PATH, nodePaths);
   }
 }
-
-/**
- * Resolve system proxy configuration from Electron session
- * @param targetUrl Target URL to resolve proxy for
- */
-async function resolveSystemProxy(targetUrl: string): Promise<string | null> {
-  try {
-    const proxyResult = await session.defaultSession.resolveProxy(targetUrl);
-    if (!proxyResult || proxyResult === 'DIRECT') {
-      return null;
-    }
-
-    // proxyResult format: "PROXY host:port" or "SOCKS5 host:port"
-    const match = proxyResult.match(/^(PROXY|SOCKS5?)\s+(.+)$/i);
-    if (match) {
-      const [, type, hostPort] = match;
-      const prefix = type.toUpperCase().startsWith('SOCKS') ? 'socks5' : 'http';
-      return `${prefix}://${hostPort}`;
-    }
-
-    return null;
-  } catch (error) {
-    console.error('Failed to resolve system proxy:', error);
-    return null;
-  }
-}
-
-/**
- * Cached system proxy result. Resolved once and reused for PROXY_CACHE_TTL_MS.
- */
-let cachedProxyResult: { url: string | null; expiresAt: number } | null = null;
-const PROXY_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 /**
  * Get SKILLs directory path (handles both development and production)
@@ -462,18 +681,18 @@ export async function getEnhancedEnv(target: OpenAICompatProxyTarget = 'local'):
     env.LOBSTERAI_API_BASE_URL = internalApiBaseURL;
   }
 
+  // User can disable system proxy from settings.
+  if (!isSystemProxyEnabled()) {
+    return env;
+  }
+
   // Skip system proxy resolution if proxy env vars already exist
   if (env.http_proxy || env.HTTP_PROXY || env.https_proxy || env.HTTPS_PROXY) {
     return env;
   }
 
-  // Resolve proxy from system settings (cached for 5 minutes)
-  const now = Date.now();
-  if (!cachedProxyResult || now > cachedProxyResult.expiresAt) {
-    const url = await resolveSystemProxy('https://openrouter.ai');
-    cachedProxyResult = { url, expiresAt: now + PROXY_CACHE_TTL_MS };
-  }
-  const proxyUrl = cachedProxyResult.url;
+  // Resolve proxy from system settings
+  const proxyUrl = await resolveSystemProxyUrl('https://openrouter.ai');
   if (proxyUrl) {
     env.http_proxy = proxyUrl;
     env.https_proxy = proxyUrl;

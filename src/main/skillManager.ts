@@ -2,6 +2,7 @@ import { app, BrowserWindow, session } from 'electron';
 import { execSync, spawn, spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import yaml from 'js-yaml';
 import extractZip from 'extract-zip';
 import { SqliteStore } from './sqliteStore';
 import { cpRecursiveSync } from './fsCompat';
@@ -16,6 +17,7 @@ export type SkillRecord = {
   updatedAt: number;
   prompt: string;
   skillPath: string;
+  version?: string;
 };
 
 type SkillStateMap = Record<string, { enabled: boolean }>;
@@ -58,31 +60,31 @@ const WATCH_DEBOUNCE_MS = 250;
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 
-const parseFrontmatter = (raw: string): { frontmatter: Record<string, string>; content: string } => {
+const parseFrontmatter = (raw: string): { frontmatter: Record<string, unknown>; content: string } => {
   const normalized = raw.replace(/^\uFEFF/, '');
   const match = normalized.match(FRONTMATTER_RE);
   if (!match) {
     return { frontmatter: {}, content: normalized };
   }
 
-  const frontmatter: Record<string, string> = {};
-  const lines = match[1].split(/\r?\n/);
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const kv = trimmed.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-    if (!kv) continue;
-    const key = kv[1];
-    const value = (kv[2] ?? '').trim().replace(/^['"]|['"]$/g, '');
-    frontmatter[key] = value;
+  let frontmatter: Record<string, unknown> = {};
+  try {
+    const parsed = yaml.load(match[1]);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      frontmatter = parsed as Record<string, unknown>;
+    }
+  } catch (e) {
+    console.warn('[skills] Failed to parse YAML frontmatter:', e);
   }
 
   const content = normalized.slice(match[0].length);
   return { frontmatter, content };
 };
 
-const isTruthy = (value?: string): boolean => {
+const isTruthy = (value?: unknown): boolean => {
+  if (value === true) return true;
   if (!value) return false;
+  if (typeof value !== 'string') return false;
   const normalized = value.trim().toLowerCase();
   return normalized === 'true' || normalized === 'yes' || normalized === '1';
 };
@@ -103,6 +105,23 @@ const normalizeFolderName = (name: string): string => {
 };
 
 const isZipFile = (filePath: string): boolean => path.extname(filePath).toLowerCase() === '.zip';
+
+/**
+ * Compare two semver-like version strings (e.g. "1.0.0" vs "1.0.1").
+ * Returns 1 if a > b, -1 if a < b, 0 if equal.
+ * Non-numeric segments are treated as 0.
+ */
+const compareVersions = (a: string, b: string): number => {
+  const pa = a.split('.').map(s => parseInt(s, 10) || 0);
+  const pb = b.split('.').map(s => parseInt(s, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const na = pa[i] || 0;
+    const nb = pb[i] || 0;
+    if (na > nb) return 1;
+    if (na < nb) return -1;
+  }
+  return 0;
+};
 
 const resolveWithin = (root: string, target: string): string => {
   const resolvedRoot = path.resolve(root);
@@ -788,15 +807,56 @@ export class SkillManager {
         const id = path.basename(dir);
         const targetDir = path.join(userRoot, id);
         const targetExists = fs.existsSync(targetDir);
-        const shouldRepair = id === 'web-search' && targetExists && isWebSearchSkillBroken(targetDir);
+
+        // Check if skill needs repair
+        let shouldRepair = false;
+        let needsCleanCopy = false;
+        if (targetExists) {
+          // Version-based update: if bundled has a version and it's newer, force update
+          const bundledVer = this.getSkillVersion(dir);
+          if (bundledVer && compareVersions(bundledVer, this.getSkillVersion(targetDir) || '0.0.0') > 0) {
+            shouldRepair = true;
+            needsCleanCopy = true;
+          }
+          // web-search has specific broken checks
+          else if (id === 'web-search' && isWebSearchSkillBroken(targetDir)) {
+            shouldRepair = true;
+          }
+          // Generic check: if bundled has node_modules but target doesn't, repair it
+          else if (fs.existsSync(path.join(dir, 'node_modules')) && !fs.existsSync(path.join(targetDir, 'node_modules'))) {
+            shouldRepair = true;
+          }
+        }
         if (targetExists && !shouldRepair) return;
         try {
+          console.log(`[skills] syncBundledSkillsToUserData: copying "${id}" from ${dir} to ${targetDir}`);
+
+          // Preserve .env file before clean copy
+          let envBackup: Buffer | null = null;
+          const envPath = path.join(targetDir, '.env');
+          if (needsCleanCopy && fs.existsSync(envPath)) {
+            envBackup = fs.readFileSync(envPath);
+          }
+
+          // Version-based update: delete target dir first to remove stale files
+          // (e.g. old .py scripts, __pycache__, leftover package-lock.json)
+          if (needsCleanCopy) {
+            fs.rmSync(targetDir, { recursive: true, force: true });
+          }
+
           cpRecursiveSync(dir, targetDir, {
             dereference: true,
             force: shouldRepair,
           });
+
+          // Restore .env file after clean copy
+          if (envBackup !== null) {
+            fs.writeFileSync(envPath, envBackup);
+          }
+
+          console.log(`[skills] syncBundledSkillsToUserData: copied "${id}" successfully`);
           if (shouldRepair) {
-            console.log('[skills] Repaired bundled skill "web-search" in user data');
+            console.log(`[skills] Repaired bundled skill "${id}" in user data`);
           }
         } catch (error) {
           console.warn(`[skills] Failed to sync bundled skill "${id}":`, error);
@@ -805,11 +865,53 @@ export class SkillManager {
 
       const bundledConfig = path.join(bundledRoot, SKILLS_CONFIG_FILE);
       const targetConfig = path.join(userRoot, SKILLS_CONFIG_FILE);
-      if (fs.existsSync(bundledConfig) && !fs.existsSync(targetConfig)) {
-        cpRecursiveSync(bundledConfig, targetConfig);
+      if (fs.existsSync(bundledConfig)) {
+        if (!fs.existsSync(targetConfig)) {
+          console.log('[skills] syncBundledSkillsToUserData: copying skills.config.json');
+          cpRecursiveSync(bundledConfig, targetConfig);
+        } else {
+          this.mergeSkillsConfig(bundledConfig, targetConfig);
+        }
       }
+      console.log('[skills] syncBundledSkillsToUserData: done');
     } catch (error) {
       console.warn('[skills] Failed to sync bundled skills:', error);
+    }
+  }
+
+  private getSkillVersion(skillDir: string): string {
+    try {
+      const raw = fs.readFileSync(path.join(skillDir, SKILL_FILE_NAME), 'utf8');
+      const { frontmatter } = parseFrontmatter(raw);
+      return typeof frontmatter.version === 'string' ? frontmatter.version
+        : typeof frontmatter.version === 'number' ? String(frontmatter.version)
+        : '';
+    } catch {
+      return '';
+    }
+  }
+
+  private mergeSkillsConfig(bundledPath: string, targetPath: string): void {
+    try {
+      const bundled = JSON.parse(fs.readFileSync(bundledPath, 'utf-8'));
+      const target = JSON.parse(fs.readFileSync(targetPath, 'utf-8'));
+      if (!bundled.defaults || !target.defaults) return;
+      let changed = false;
+      for (const [id, config] of Object.entries(bundled.defaults)) {
+        if (!(id in target.defaults)) {
+          target.defaults[id] = config;
+          changed = true;
+        }
+      }
+      if (changed) {
+        // Write to temp file first, then rename for atomic update
+        const tmpPath = targetPath + '.tmp';
+        fs.writeFileSync(tmpPath, JSON.stringify(target, null, 2) + '\n', 'utf-8');
+        fs.renameSync(tmpPath, targetPath);
+        console.log('[skills] mergeSkillsConfig: merged new skill entries into user config');
+      }
+    } catch (e) {
+      console.warn('[skills] Failed to merge skills config:', e);
     }
   }
 
@@ -1084,15 +1186,18 @@ export class SkillManager {
     try {
       const raw = fs.readFileSync(skillFile, 'utf8');
       const { frontmatter, content } = parseFrontmatter(raw);
-      const name = (frontmatter.name || path.basename(dir)).trim() || path.basename(dir);
-      const description = (frontmatter.description || extractDescription(content) || name).trim();
+      const name = (String(frontmatter.name || '') || path.basename(dir)).trim() || path.basename(dir);
+      const description = (String(frontmatter.description || '') || extractDescription(content) || name).trim();
       const isOfficial = isTruthy(frontmatter.official) || isTruthy(frontmatter.isOfficial);
+      const version = typeof frontmatter.version === 'string' ? frontmatter.version
+        : typeof frontmatter.version === 'number' ? String(frontmatter.version)
+        : undefined;
       const updatedAt = fs.statSync(skillFile).mtimeMs;
       const id = path.basename(dir);
       const prompt = content.trim();
       const defaultEnabled = defaults[id]?.enabled ?? true;
       const enabled = state[id]?.enabled ?? defaultEnabled;
-      return { id, name, description, enabled, isOfficial, isBuiltIn, updatedAt, prompt, skillPath: skillFile };
+      return { id, name, description, enabled, isOfficial, isBuiltIn, updatedAt, prompt, skillPath: skillFile, version };
     } catch (error) {
       console.warn('[skills] Failed to parse skill:', dir, error);
       return null;
@@ -1517,3 +1622,9 @@ export class SkillManager {
     return null;
   }
 }
+
+export const __skillManagerTestUtils = {
+  parseFrontmatter,
+  isTruthy,
+  extractDescription,
+};

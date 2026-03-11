@@ -11,6 +11,8 @@ export interface SettingsGeneralProps {
   onLanguageChange: (language: LanguageType) => void;
   autoLaunch: boolean;
   onAutoLaunchChange: (enabled: boolean) => void;
+  useSystemProxy: boolean;
+  onUseSystemProxyChange: (enabled: boolean) => void;
   systemPrompt: string;
   onSystemPromptChange: (prompt: string) => void;
   attachmentPath: string;
@@ -19,7 +21,7 @@ export interface SettingsGeneralProps {
 
 const SettingsGeneral: React.FC<SettingsGeneralProps> = ({
   theme, onThemeChange, themeStyle, onThemeStyleChange, language, onLanguageChange, autoLaunch, onAutoLaunchChange,
-  systemPrompt, onSystemPromptChange, attachmentPath, onAttachmentPathChange,
+  useSystemProxy, onUseSystemProxyChange, systemPrompt, onSystemPromptChange, attachmentPath, onAttachmentPathChange,
 }) => {
   const [isUpdatingAutoLaunch, setIsUpdatingAutoLaunch] = useState(false);
 
@@ -151,6 +153,23 @@ const SettingsGeneral: React.FC<SettingsGeneralProps> = ({
             } ${autoLaunch ? 'bg-accent' : 'bg-border'}`}
           >
             <span className={`inline-block h-4 w-4 transform rounded-full transition-transform ${autoLaunch ? 'bg-white translate-x-[18px]' : 'bg-content-secondary translate-x-0.5'}`} />
+          </button>
+        </div>
+        <div className="flex items-center justify-between mt-3">
+          <div>
+            <span className="block text-sm text-content">{i18nService.t('useSystemProxy')}</span>
+            <span className="block text-xs text-content-secondary mt-0.5">{i18nService.t('useSystemProxyDescription')}</span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={useSystemProxy}
+            onClick={() => onUseSystemProxyChange(!useSystemProxy)}
+            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+              useSystemProxy ? 'bg-accent' : 'bg-border'
+            }`}
+          >
+            <span className={`inline-block h-4 w-4 transform rounded-full transition-transform ${useSystemProxy ? 'bg-white translate-x-[18px]' : 'bg-content-secondary translate-x-0.5'}`} />
           </button>
         </div>
       </div>

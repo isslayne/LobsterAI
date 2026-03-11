@@ -37,7 +37,7 @@ const providerMeta: Record<ProviderType, { label: string; icon: React.ReactNode 
 const providerSwitchableDefaultBaseUrls: Partial<Record<ProviderType, { anthropic: string; openai: string }>> = {
   deepseek: { anthropic: 'https://api.deepseek.com/anthropic', openai: 'https://api.deepseek.com' },
   moonshot: { anthropic: 'https://api.moonshot.cn/anthropic', openai: 'https://api.moonshot.cn/v1' },
-  zhipu: { anthropic: 'https://open.bigmodel.cn/api/anthropic', openai: 'https://open.bigmodel.cn/api/paas/v4/chat/completions' },
+  zhipu: { anthropic: 'https://open.bigmodel.cn/api/anthropic', openai: 'https://open.bigmodel.cn/api/paas/v4' },
   minimax: { anthropic: 'https://api.minimaxi.com/anthropic', openai: 'https://api.minimaxi.com/v1' },
   volcengine: { anthropic: 'https://ark.cn-beijing.volces.com/api/v3/anthropic', openai: 'https://ark.cn-beijing.volces.com/api/v3' },
   qwen: { anthropic: 'https://dashscope.aliyuncs.com/apps/anthropic', openai: 'https://dashscope.aliyuncs.com/compatible-mode/v1' },
@@ -234,8 +234,12 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
 
       // Coding Plan endpoint switching for test connection
       if (activeProvider === 'zhipu' && providerConfig.codingPlanEnabled) {
-        normalizedBaseUrl = 'https://open.bigmodel.cn/api/coding/paas/v4';
-        useAnthropicFormat = false;
+        if (useAnthropicFormat) {
+          normalizedBaseUrl = 'https://open.bigmodel.cn/api/anthropic';
+        } else {
+          normalizedBaseUrl = 'https://open.bigmodel.cn/api/coding/paas/v4';
+          useAnthropicFormat = false;
+        }
       }
       if (activeProvider === 'qwen' && providerConfig.codingPlanEnabled) {
         if (useAnthropicFormat) {
@@ -250,6 +254,14 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
           normalizedBaseUrl = 'https://ark.cn-beijing.volces.com/api/v3/anthropic';
         } else {
           normalizedBaseUrl = 'https://ark.cn-beijing.volces.com/api/v3';
+          useAnthropicFormat = false;
+        }
+      }
+      if (activeProvider === 'moonshot' && providerConfig.codingPlanEnabled) {
+        if (useAnthropicFormat) {
+          normalizedBaseUrl = 'https://api.kimi.com/coding';
+        } else {
+          normalizedBaseUrl = 'https://api.kimi.com/coding/v1';
           useAnthropicFormat = false;
         }
       }
@@ -588,23 +600,29 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
               type="text"
               value={currentProvider.codingPlanEnabled
                 ? (activeProvider === 'zhipu'
-                  ? 'https://open.bigmodel.cn/api/coding/paas/v4'
-                  : activeProvider === 'qwen'
                     ? (getEffectiveApiFormat(activeProvider, currentProvider.apiFormat) === 'anthropic'
-                      ? 'https://coding.dashscope.aliyuncs.com/apps/anthropic'
-                      : 'https://coding.dashscope.aliyuncs.com/v1')
-                    : activeProvider === 'volcengine'
-                      ? (getEffectiveApiFormat(activeProvider, currentProvider.apiFormat) === 'anthropic'
-                        ? 'https://ark.cn-beijing.volces.com/api/v3/anthropic'
-                        : 'https://ark.cn-beijing.volces.com/api/v3')
-                      : currentProvider.baseUrl)
+                        ? 'https://open.bigmodel.cn/api/anthropic'
+                        : 'https://open.bigmodel.cn/api/coding/paas/v4')
+                    : activeProvider === 'qwen'
+                        ? (getEffectiveApiFormat(activeProvider, currentProvider.apiFormat) === 'anthropic'
+                            ? 'https://coding.dashscope.aliyuncs.com/apps/anthropic'
+                            : 'https://coding.dashscope.aliyuncs.com/v1')
+                        : activeProvider === 'volcengine'
+                            ? (getEffectiveApiFormat(activeProvider, currentProvider.apiFormat) === 'anthropic'
+                                ? 'https://ark.cn-beijing.volces.com/api/v3/anthropic'
+                                : 'https://ark.cn-beijing.volces.com/api/v3')
+                            : activeProvider === 'moonshot'
+                                ? (getEffectiveApiFormat(activeProvider, currentProvider.apiFormat) === 'anthropic'
+                                    ? 'https://api.kimi.com/coding'
+                                    : 'https://api.kimi.com/coding/v1')
+                                : currentProvider.baseUrl)
                 : currentProvider.baseUrl}
               onChange={(e) => updateProvider(activeProvider, { baseUrl: e.target.value })}
-              disabled={currentProvider.codingPlanEnabled && (activeProvider === 'zhipu' || activeProvider === 'qwen' || activeProvider === 'volcengine')}
+              disabled={currentProvider.codingPlanEnabled && (activeProvider === 'zhipu' || activeProvider === 'qwen' || activeProvider === 'volcengine' || activeProvider === 'moonshot')}
               className="w-full rounded-lg border border-border bg-surface-inset text-content text-xs px-3 py-2 focus:outline-none focus:ring-2 focus:shadow-focus-accent focus:border-accent disabled:opacity-50 disabled:cursor-not-allowed"
               placeholder={i18nService.t('baseUrlPlaceholder') || 'https://api.example.com'}
             />
-            {currentProvider.codingPlanEnabled && (activeProvider === 'zhipu' || activeProvider === 'qwen' || activeProvider === 'volcengine') && (
+            {currentProvider.codingPlanEnabled && (activeProvider === 'zhipu' || activeProvider === 'qwen' || activeProvider === 'volcengine' || activeProvider === 'moonshot') && (
               <p className="mt-1 text-[11px] text-content-tertiary">
                 {i18nService.t('codingPlanEndpointHint') || 'Coding Plan 模式已自动切换 API 端点'}
               </p>
@@ -641,7 +659,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
           )}
 
           {/* Coding Plan Toggle (zhipu, qwen & volcengine) */}
-          {(activeProvider === 'zhipu' || activeProvider === 'qwen' || activeProvider === 'volcengine') && (
+          {(activeProvider === 'zhipu' || activeProvider === 'qwen' || activeProvider === 'volcengine' || activeProvider === 'moonshot') && (
             <div>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -651,7 +669,7 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
                   className="h-3.5 w-3.5 accent-[var(--t-accent)]"
                 />
                 <span className="text-xs text-content">
-                  {activeProvider === 'zhipu' ? 'GLM Coding Plan' : activeProvider === 'volcengine' ? 'Volcengine Coding Plan' : 'Qwen Coding Plan'}
+                  {activeProvider === 'zhipu' ? 'GLM Coding Plan' : activeProvider === 'volcengine' ? 'Volcengine Coding Plan' : activeProvider === 'moonshot' ? 'Moonshot Coding Plan' : 'Qwen Coding Plan'}
                 </span>
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[rgba(99,102,241,0.15)] text-[#818CF8]">
                   Beta
@@ -662,7 +680,9 @@ const SettingsModel: React.FC<SettingsModelProps> = ({
                   ? (i18nService.t('zhipuCodingPlanHint') || '启用后将使用智谱 GLM Coding Plan 专用端点')
                   : activeProvider === 'volcengine'
                     ? (i18nService.t('volcengineCodingPlanHint') || '启用后将使用火山引擎 Coding Plan 专用端点')
-                    : (i18nService.t('qwenCodingPlanHint') || '启用后将使用百炼 Qwen Coding Plan 专用端点')}
+                    : activeProvider === 'moonshot'
+                      ? (i18nService.t('moonshotCodingPlanHint') || '启用后将使用 Moonshot Coding Plan 专用端点')
+                      : (i18nService.t('qwenCodingPlanHint') || '启用后将使用百炼 Qwen Coding Plan 专用端点')}
               </p>
             </div>
           )}

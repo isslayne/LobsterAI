@@ -300,9 +300,19 @@ const SkillsView: React.FC<SkillsViewProps> = ({ isSidebarCollapsed, isCollapsin
                     )}
                   </div>
                 </div>
-                {/* Footer: date + delete(hover) + toggle */}
+                {/* Footer: date + version + delete(hover) + toggle */}
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-content-tertiary">{formatSkillDate(skill)}</span>
+                  <div className="flex items-center gap-1.5 text-[11px] text-content-tertiary">
+                    {skill.version && (
+                      <>
+                        <span className="px-1.5 py-0.5 rounded bg-surface-hover font-medium">
+                          v{skill.version}
+                        </span>
+                        <span>·</span>
+                      </>
+                    )}
+                    <span>{formatSkillDate(skill)}</span>
+                  </div>
                   <div className="flex items-center gap-2">
                     {!skill.isBuiltIn && (
                       <button

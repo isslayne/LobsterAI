@@ -85,12 +85,14 @@ const translations: Record<LanguageType, Record<string, string>> = {
     apiFormatNative: 'Anthropic 兼容',
     apiFormatOpenAI: 'OpenAI 兼容',
     apiFormatHint: '请选择 API 协议兼容格式：Anthropic 兼容或 OpenAI 兼容',
-    zhipuCodingPlanHint: '启用后将使用智谱 GLM Coding Plan 专用端点',
-    zhipuCodingPlanEndpointHint: 'Coding Plan 模式已自动切换 API 端点',
+    zhipuCodingPlanHint: '启用后使用 GLM Coding Plan 专属 API 端点',
+    zhipuCodingPlanEndpointHint: '使用 GLM Coding Plan 时，系统将自动切换到 Coding 专属端点',
     qwenCodingPlanHint: '启用后将使用百炼 Qwen Coding Plan 专用端点',
     qwenCodingPlanEndpointHint: 'Coding Plan 模式已自动切换 API 端点',
     volcengineCodingPlanHint: '启用后将使用火山引擎 Coding Plan 专用端点',
     volcengineCodingPlanEndpointHint: 'Coding Plan 模式已自动切换 API 端点',
+    moonshotCodingPlanHint: '启用后使用 Moonshot Coding Plan 专属 API 端点',
+    moonshotCodingPlanEndpointHint: '使用 Coding Plan 时，系统将自动切换到 Coding 专属端点',
     codingPlanEndpointHint: 'Coding Plan 模式已自动切换 API 端点',
     import: '导入',
     export: '导出',
@@ -532,6 +534,8 @@ const translations: Record<LanguageType, Record<string, string>> = {
     // 通用设置
     autoLaunch: '开机自动启动',
     autoLaunchDescription: '登录时自动在后台启动 LobsterAI',
+    useSystemProxy: '使用系统代理',
+    useSystemProxyDescription: '开启后网络请求将跟随系统代理（保存后生效）',
 
     // 定时任务
     scheduledTasks: '定时任务',
@@ -790,12 +794,14 @@ const translations: Record<LanguageType, Record<string, string>> = {
     apiFormatNative: 'Anthropic Compatible',
     apiFormatOpenAI: 'OpenAI Compatible',
     apiFormatHint: 'Select protocol compatibility: Anthropic Compatible or OpenAI Compatible',
-    zhipuCodingPlanHint: 'Enable to use Zhipu GLM Coding Plan dedicated endpoint',
-    zhipuCodingPlanEndpointHint: 'Coding Plan mode has auto-switched the API endpoint',
+    zhipuCodingPlanHint: 'When enabled, uses the GLM Coding Plan dedicated API endpoint',
+    zhipuCodingPlanEndpointHint: 'When using GLM Coding Plan, the system will automatically switch to the dedicated Coding endpoint',
     qwenCodingPlanHint: 'Enable to use Bailian Qwen Coding Plan dedicated endpoint',
     qwenCodingPlanEndpointHint: 'Coding Plan mode has auto-switched the API endpoint',
     volcengineCodingPlanHint: 'Enable to use Volcengine Coding Plan dedicated endpoint',
     volcengineCodingPlanEndpointHint: 'Coding Plan mode has auto-switched the API endpoint',
+    moonshotCodingPlanHint: 'When enabled, uses the Moonshot Coding Plan dedicated API endpoint',
+    moonshotCodingPlanEndpointHint: 'When using Coding Plan, the system will automatically switch to the dedicated Coding endpoint',
     codingPlanEndpointHint: 'Coding Plan mode has auto-switched the API endpoint',
     import: 'Import',
     export: 'Export',
@@ -1237,6 +1243,8 @@ const translations: Record<LanguageType, Record<string, string>> = {
     // General Settings
     autoLaunch: 'Launch at Login',
     autoLaunchDescription: 'Automatically start in the background on login',
+    useSystemProxy: 'Use System Proxy',
+    useSystemProxyDescription: 'When enabled, network requests will follow system proxy settings (takes effect after save)',
 
     // Scheduled Tasks
     scheduledTasks: 'Scheduled Tasks',
