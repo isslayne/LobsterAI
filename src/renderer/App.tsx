@@ -15,6 +15,7 @@ import Settings from './components/settings/Settings';
 import SkillsView from './components/skills/SkillsView';
 import ScheduledTasksView from './components/scheduledTasks/ScheduledTasksView';
 import WindowTitleBar from './components/window/WindowTitleBar';
+import AppUpdateModal from './components/update/AppUpdateModal';
 import { coworkService } from './services/cowork';
 import { configService } from './services/config';
 import { apiService } from './services/api';
@@ -32,7 +33,10 @@ export interface SettingsOpenOptions {
 const App: React.FC = () => {
   const { isInitialized, initError } = useAppInit();
   const { toastMessage, showToast, clearToast } = useToast();
-  const { updateInfo, handleOpenUpdateModal, handleConfirmUpdate, showUpdateModal, setShowUpdateModal } = useAppUpdate(isInitialized, showToast);
+  const {
+    updateInfo, handleOpenUpdateModal, handleConfirmUpdate, showUpdateModal, setShowUpdateModal,
+    updateModalState, downloadProgress, updateError, handleCancelDownload, handleRetryUpdate,
+  } = useAppUpdate(isInitialized, showToast);
 
   const [showSettings, setShowSettings] = useState(false);
   const [settingsOptions, setSettingsOptions] = useState<SettingsOpenOptions>({});
@@ -180,16 +184,16 @@ const App: React.FC = () => {
       )}
 
       {showUpdateModal && updateInfo && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowUpdateModal(false)}>
-          <div className="w-full max-w-sm mx-4 bg-surface rounded-2xl shadow-modal p-6 animate-modal-in" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-content mb-2">{i18nService.t('updateAvailable') || '有新版本可用'}</h3>
-            <p className="text-sm text-content-secondary mb-6">v{updateInfo.latestVersion}</p>
-            <div className="flex justify-end gap-3">
-              <button onClick={() => setShowUpdateModal(false)} className="px-4 py-2 text-sm rounded-lg border border-border text-content hover:bg-surface-hover">{i18nService.t('later') || '稍后'}</button>
-              <button onClick={handleConfirmUpdate} className="px-4 py-2 text-sm rounded-lg bg-accent hover:bg-accent-hover text-white">{i18nService.t('update') || '更新'}</button>
-            </div>
-          </div>
-        </div>
+        <AppUpdateModal
+          updateInfo={updateInfo}
+          onConfirm={handleConfirmUpdate}
+          onCancel={() => setShowUpdateModal(false)}
+          modalState={updateModalState}
+          downloadProgress={downloadProgress}
+          errorMessage={updateError}
+          onCancelDownload={handleCancelDownload}
+          onRetry={handleRetryUpdate}
+        />
       )}
 
       <PermissionOverlay />

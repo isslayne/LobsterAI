@@ -319,13 +319,13 @@
 | 62 | [x] | 02-26 | `748d895` | IM | fix: IM 配置清空bug |
 | 63 | [ ] | 02-26 | `d6553f6` | IM | 添加小蜜蜂im接入 |
 | 64 | [x] | 02-27 | `703b236` | Skill | feat: bundle rss-parser for technology-news-search skill |
-| 65 | [ ] | 02-27 | `ae69360` | 配置 | feat: 删除octobot数据迁移逻辑 |
-| 66 | [ ] | 02-27 | `68e7b38` | IM | fix: remove extra closing brace in IMSettings.tsx |
-| 67 | [ ] | 02-27 | `c84b657` | 更新 | feat: adapt app update API to new response structure with changelog |
-| 68 | [ ] | 02-27 | `189184a` | 更新 | feat: adapt app update to new API structure with changelog |
-| 69 | [ ] | 02-27 | `76e124c` | 更新 | feat: adapt app update to new API with changelog display |
-| 70 | [ ] | 02-27 | `6037611` | 更新 | feat: add in-app download with progress and auto-install |
-| 71 | [ ] | 02-27 | `e9bd057` | 更新 | feat: add in-app download with progress bar and auto-install |
+| 65 | [x] | 02-27 | `ae69360` | 配置 | feat: 删除octobot数据迁移逻辑 |
+| 66 | [跳过] | 02-27 | `68e7b38` | IM | fix: remove extra closing brace in IMSettings.tsx |
+| 67 | [x] | 02-27 | `c84b657` | 更新 | feat: adapt app update API to new response structure with changelog |
+| 68 | [x] | 02-27 | `189184a` | 更新 | feat: adapt app update to new API structure with changelog |
+| 69 | [x] | 02-27 | `76e124c` | 更新 | feat: adapt app update to new API with changelog display |
+| 70 | [x] | 02-27 | `6037611` | 更新 | feat: add in-app download with progress and auto-install |
+| 71 | [x] | 02-27 | `e9bd057` | 更新 | feat: add in-app download with progress bar and auto-install |
 | 72 | [ ] | 02-27 | `594d216` | 定时任务 | feat: 增强定时任务 IM 通知，支持媒体发送和通知目标持久化 |
 | 73 | [ ] | 02-27 | `030670e` | IM | fix: add sendNotificationWithMedia to NimGateway |
 | 74 | [ ] | 02-27 | `d508bb5` | Provider | fix: improve Ollama model support in Cowork proxy |
