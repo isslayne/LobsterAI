@@ -20,6 +20,7 @@ import { cpRecursiveSync } from './fsCompat';
 import { downloadUpdate, installUpdate, cancelActiveDownload } from './libs/appUpdateInstaller';
 import { createTray, destroyTray, updateTrayMenu } from './trayManager';
 import { isAutoLaunched, getAutoLaunchEnabled, setAutoLaunchEnabled } from './autoLaunchManager';
+import { McpStore } from './mcpStore';
 import { ScheduledTaskStore } from './scheduledTaskStore';
 import { Scheduler } from './libs/scheduler';
 import { initLogger, getLogFilePath } from './logger';
@@ -478,6 +479,7 @@ let store: SqliteStore | null = null;
 let coworkStore: CoworkStore | null = null;
 let coworkRunner: CoworkRunner | null = null;
 let skillManager: SkillManager | null = null;
+let mcpStore: McpStore | null = null;
 let imGatewayManager: IMGatewayManager | null = null;
 let scheduledTaskStore: ScheduledTaskStore | null = null;
 let scheduler: Scheduler | null = null;
@@ -512,9 +514,18 @@ const getCoworkStore = () => {
   return coworkStore;
 };
 
+const getMcpStore = () => {
+  if (!mcpStore) {
+    const sqliteStore = getStore();
+    mcpStore = new McpStore(sqliteStore.getDatabase(), sqliteStore.getSaveFunction());
+  }
+  return mcpStore;
+};
+
 const getCoworkRunner = () => {
   if (!coworkRunner) {
     coworkRunner = new CoworkRunner(getCoworkStore());
+    coworkRunner.setMcpServerProvider(() => getMcpStore().getEnabledServers());
 
     // Set up event listeners to forward to renderer
     coworkRunner.on('message', (sessionId: string, message: any) => {
@@ -1064,6 +1075,100 @@ if (!gotTheLock) {
     config: Record<string, string>
   ) => {
     return getSkillManager().testEmailConnectivity(skillId, config);
+  });
+
+  // MCP IPC handlers
+  // Transform McpServerRow to flattened IPC format for the renderer
+  const listMcpServersForIpc = () => {
+    return getMcpStore().listServers().map((row) => {
+      const cfg = row.config as unknown as Record<string, unknown>;
+      return {
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        enabled: row.enabled,
+        transportType: row.transportType,
+        command: cfg.command as string | undefined,
+        args: cfg.args as string[] | undefined,
+        env: cfg.env as Record<string, string> | undefined,
+        url: cfg.url as string | undefined,
+        headers: cfg.headers as Record<string, string> | undefined,
+        isBuiltIn: false,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+      };
+    });
+  };
+
+  ipcMain.handle('mcp:list', () => {
+    try {
+      const servers = listMcpServersForIpc();
+      return { success: true, servers };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to list MCP servers' };
+    }
+  });
+
+  ipcMain.handle('mcp:create', (_event, data: any) => {
+    try {
+      // Transform flattened form data to McpStore format
+      const { name, description, transportType, command, args, env, url, headers, githubUrl, registryId } = data;
+      const config = transportType === 'stdio'
+        ? { command: command ?? '', args: args ?? [], env: env ?? {} }
+        : { url: url ?? '', headers: headers ?? {} };
+      getMcpStore().createServer({
+        name,
+        description,
+        transportType,
+        config,
+      });
+      const servers = listMcpServersForIpc();
+      return { success: true, servers };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to create MCP server' };
+    }
+  });
+
+  ipcMain.handle('mcp:update', (_event, id: string, data: any) => {
+    try {
+      const update: any = {};
+      if (data.name !== undefined) update.name = data.name;
+      if (data.description !== undefined) update.description = data.description;
+      if (data.enabled !== undefined) update.enabled = data.enabled;
+      if (data.transportType !== undefined) update.transportType = data.transportType;
+      // Rebuild config from flattened fields if transport-related fields are present
+      const tt = data.transportType ?? getMcpStore().getServer(id)?.transportType ?? 'stdio';
+      if (data.command !== undefined || data.args !== undefined || data.env !== undefined || data.url !== undefined || data.headers !== undefined) {
+        update.config = tt === 'stdio'
+          ? { command: data.command ?? '', args: data.args ?? [], env: data.env ?? {} }
+          : { url: data.url ?? '', headers: data.headers ?? {} };
+      }
+      getMcpStore().updateServer(id, update);
+      const servers = listMcpServersForIpc();
+      return { success: true, servers };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to update MCP server' };
+    }
+  });
+
+  ipcMain.handle('mcp:delete', (_event, id: string) => {
+    try {
+      getMcpStore().deleteServer(id);
+      const servers = listMcpServersForIpc();
+      return { success: true, servers };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to delete MCP server' };
+    }
+  });
+
+  ipcMain.handle('mcp:setEnabled', (_event, options: { id: string; enabled: boolean }) => {
+    try {
+      getMcpStore().setEnabled(options.id, options.enabled);
+      const servers = listMcpServersForIpc();
+      return { success: true, servers };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to update MCP server' };
+    }
   });
 
   // Cowork IPC handlers

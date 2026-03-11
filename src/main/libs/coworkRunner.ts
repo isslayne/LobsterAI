@@ -453,10 +453,81 @@ export class CoworkRunner extends EventEmitter {
   private turnMemoryQueueKeys: Set<string> = new Set();
   private lastTurnMemoryKeyBySession: Map<string, string> = new Map();
   private drainingTurnMemoryQueue = false;
+  private mcpServerProvider: (() => { name: string; transportType: string; config: any }[]) | null = null;
 
   constructor(store: CoworkStore) {
     super();
     this.store = store;
+  }
+
+  setMcpServerProvider(provider: () => { name: string; transportType: string; config: any }[]): void {
+    this.mcpServerProvider = provider;
+  }
+
+  /**
+   * Inject user-configured MCP servers from McpStore into SDK options.
+   * Skips servers whose name conflicts with already-registered servers.
+   */
+  private injectUserMcpServers(options: any): void {
+    if (!this.mcpServerProvider) return;
+
+    let servers: { name: string; transportType: string; config: any }[];
+    try {
+      servers = this.mcpServerProvider();
+    } catch (error) {
+      coworkLog('WARN', 'injectUserMcpServers', 'Failed to load user MCP servers', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+
+    if (!servers || servers.length === 0) return;
+
+    const existing = options.mcpServers as Record<string, unknown> | undefined;
+    for (const server of servers) {
+      if (existing && server.name in existing) {
+        coworkLog('INFO', 'injectUserMcpServers', `Skipping user MCP server (name conflicts): ${server.name}`);
+        continue;
+      }
+
+      let serverConfig: Record<string, unknown>;
+      if (server.transportType === 'stdio') {
+        const cfg = server.config as { command: string; args?: string[]; env?: Record<string, string> };
+        serverConfig = {
+          type: 'stdio',
+          command: cfg.command,
+          args: cfg.args ?? [],
+          env: cfg.env ?? {},
+        };
+      } else if (server.transportType === 'sse') {
+        const cfg = server.config as { url: string; headers?: Record<string, string> };
+        serverConfig = {
+          type: 'sse',
+          url: cfg.url,
+          headers: cfg.headers ?? {},
+        };
+      } else if (server.transportType === 'http') {
+        const cfg = server.config as { url: string; headers?: Record<string, string> };
+        serverConfig = {
+          type: 'http',
+          url: cfg.url,
+          headers: cfg.headers ?? {},
+        };
+      } else {
+        coworkLog('WARN', 'injectUserMcpServers', `Unknown transport type for MCP server: ${server.name}`, {
+          transportType: server.transportType,
+        });
+        continue;
+      }
+
+      if (!options.mcpServers) {
+        options.mcpServers = {};
+      }
+      (options.mcpServers as Record<string, unknown>)[server.name] = serverConfig;
+      coworkLog('INFO', 'injectUserMcpServers', `Injected user MCP server: ${server.name}`, {
+        transportType: server.transportType,
+      });
+    }
   }
 
   private isSessionStopRequested(sessionId: string, activeSession?: ActiveSession): boolean {
@@ -2902,6 +2973,9 @@ export class CoworkRunner extends EventEmitter {
         }),
       };
 
+      // Inject user-configured MCP servers from settings
+      this.injectUserMcpServers(options);
+
       const result = await query({ prompt, options } as any);
       const ttftQueryReady = Date.now();
       coworkLog('INFO', 'TTFT', 'Timing breakdown', {
@@ -3253,6 +3327,9 @@ export class CoworkRunner extends EventEmitter {
           tools: memoryTools,
         }),
       };
+
+      // Inject user-configured MCP servers from settings
+      this.injectUserMcpServers(options);
 
       // Create async queue and enqueue the first user message
       const inputQueue = new AsyncQueue<unknown>();

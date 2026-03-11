@@ -15,9 +15,9 @@
 
 | 状态 | 日期 | Git ID | 说明 |
 |------|------|--------|------|
-| [ ] | 2026-03-02 | `c81069a` | feat: mcp基础功能 |
-| [ ] | 2026-03-03 | `12f8be3` | mcp 布局优化 |
-| [ ] | 2026-03-03 | `d03b00a` | 更新mcp市场内容 |
+| [x] | 2026-03-02 | `c81069a` | feat: mcp基础功能 |
+| [x] | 2026-03-03 | `12f8be3` | mcp 布局优化 |
+| [x] | 2026-03-03 | `d03b00a` | 更新mcp市场内容 |
 
 ---
 
@@ -58,7 +58,7 @@
 | [x] | 2026-02-27 | `c3b79da` | feat: customize Ollama model edit dialog to reduce user confusion |
 | [x] | 2026-02-27 | `d508bb5` | fix: improve Ollama model support in Cowork proxy |
 | [已有] | 2026-02-27 | `92239e3` | fix: add Moonshot/Kimi Coding Plan endpoint switch for cowork sessions |
-| [ ] | 2026-03-01 | `9f081d8` | fix: disambiguate model selection by provider key |
+| [x] | 2026-03-01 | `9f081d8` | fix: disambiguate model selection by provider key |
 | [x] | 2026-02-23 | `060e986` | chore: extract provider icons into standalone components |
 
 ---
@@ -96,7 +96,7 @@
 | [x] | 2026-02-24 | `4c3d762` | fix: 取消IM会话超时限制 |
 | [ ] | 2026-02-24 | `06de409` | feat: Telegram机器人支持User ID白名单机制 |
 | [x] | 2026-02-25 | `709f85b` | feat: 钉钉/飞书/Telegram/Discord支持媒体内容输入 |
-| [ ] | 2026-02-25 | `de6605e` | fix: IM多个并发请求不报错，保持和桌面端同样逻辑 |
+| [跳过] | 2026-02-25 | `de6605e` | fix: IM多个并发请求不报错，保持和桌面端同样逻辑 |
 | [ ] | 2026-02-26 | `ff90b69` | fix: 修改云信机器人配置未能实时生效 |
 | [ ] | 2026-02-26 | `0153868` | feat: 云信通道支持发送和接受图片、音频、视频、文件消息 |
 | [ ] | 2026-02-26 | `d6553f6` | 添加小蜜蜂im接入 |
@@ -105,10 +105,10 @@
 | [ ] | 2026-02-26 | `32a5856` | feat: 支持配置白名单账号 |
 | [ ] | 2026-02-27 | `68e7b38` | fix: remove extra closing brace in IMSettings.tsx |
 | [ ] | 2026-02-27 | `030670e` | fix: add sendNotificationWithMedia to NimGateway & fix cleanupOldNimMediaFiles call |
-| [ ] | 2026-02-27 | `ac2425f` | fix: 测试连通性时不开启云信通道开关 |
-| [ ] | 2026-03-02 | `ae9d7bb` | fix: 修复云信NIM连通性测试失败的问题 |
-| [ ] | 2026-03-02 | `1359d83` | 支持小蜜蜂账号实时变更 |
-| [ ] | 2026-03-02 | `e09ac45` | fix: 修复 IM 配置保存的bug & 邮箱配置页交互闪跳的问题 |
+| [跳过] | 2026-02-27 | `ac2425f` | fix: 测试连通性时不开启云信通道开关 |
+| [跳过] | 2026-03-02 | `ae9d7bb` | fix: 修复云信NIM连通性测试失败的问题 |
+| [跳过] | 2026-03-02 | `1359d83` | 支持小蜜蜂账号实时变更 |
+| [x] | 2026-03-02 | `e09ac45` | fix: 修复 IM 配置保存的bug & 邮箱配置页交互闪跳的问题 |
 
 ---
 
@@ -116,9 +116,9 @@
 
 | 状态 | 日期 | Git ID | 说明 |
 |------|------|--------|------|
-| [ ] | 2026-02-28 | `b6e15e8` | fix: 解决自定义邮箱的高级设置的 bug & 优化体验 |
+| [x] | 2026-02-28 | `b6e15e8` | fix: 解决自定义邮箱的高级设置的 bug & 优化体验 |
 | [x] | 2026-03-02 | `205dd02` | fix: Windows 邮箱连通性测试失败 - npm 检测与依赖安装修复 |
-| [ ] | 2026-03-03 | `83e9fca` | fix: 修复邮件日期差1天及输出过大问题 |
+| [x] | 2026-03-03 | `83e9fca` | fix: 修复邮件日期差1天及输出过大问题 |
 | [ ] | 2026-02-25 | `cc8e4b2` | feat: add automatic dependency management for imap-smtp-email skill |
 | [x] | 2026-02-24 | `b8586a2` | feat: auto install deps for imap-smtp-email skill |
 
@@ -155,7 +155,7 @@
 | [x] | 2026-03-02 | `bd37205` | feat: 保持浏览器跨搜索复用，避免重复开关抢占焦点 |
 | [x] | 2026-03-02 | `45dd68d` | feat: 修改依赖web search的其他skill默认不关闭浏览器 |
 | [x] | 2026-03-02 | `ce32d94` | feat: 修改technology-news-search 名称并默认关闭 |
-| [ ] | 2026-03-02 | `8aca4b6` | http -> https |
+| [跳过] | 2026-03-02 | `8aca4b6` | http -> https |
 
 ---
 
@@ -177,8 +177,8 @@
 
 | 状态 | 日期 | Git ID | 说明 |
 |------|------|--------|------|
-| [ ] | 2026-02-27 | `a0e05b3` | feature: 增加关于 |
-| [ ] | 2026-03-03 | `a7034e7` | feature: 关于中增加服务条款和导出日志的功能 |
+| [已有] | 2026-02-27 | `a0e05b3` | feature: 增加关于 |
+| [x] | 2026-03-03 | `a7034e7` | feature: 关于中增加服务条款和导出日志的功能 |
 
 ---
 
@@ -206,7 +206,7 @@
 | [x] | 2026-03-02 | `b6c6d0e` | fix: 解决 Windows 中文系统 GBK 编码导致命令行输出乱码 |
 | [x] | 2026-03-02 | `ac4d371` | fix: Windows 打包时 skill 依赖安装失败 - spawnSync 无法解析 npm.cmd |
 | [x] | 2026-03-02 | `4ca5f85` | fix: 修复 Windows 端提示缺少 git bash 的问题 |
-| [ ] | 2026-03-01 | `298aa63` | feature: add bundled Windows Python runtime support |
+| [x] | 2026-03-01 | `298aa63` | feature: add bundled Windows Python runtime support |
 
 ---
 
@@ -216,7 +216,7 @@
 |------|------|--------|------|
 | [x] | 2026-03-02 | `e499e12` | feat: add desktop entry metadata for Linux AppImage builds |
 | [x] | 2026-03-02 | `1caa044` | feat: add deb package format to Linux build targets |
-| [ ] | 2026-03-02 | `e6a51c5` | docs: update Linux build output .deb formats in README |
+| [跳过] | 2026-03-02 | `e6a51c5` | docs: update Linux build output .deb formats in README |
 
 ---
 
@@ -232,7 +232,7 @@
 | [x] | 2026-02-23 | `a059a55` | chore: remove obsolete eslint-disable comment for no-var-requires & update version |
 | [x] | 2026-02-23 | `7435158` | feat: mod electron-builder.json |
 | [x] | 2026-02-24 | `c484ef4` | feat: 添加打包资源 |
-| [ ] | 2026-03-02 | `091cd22` | feat: add author metadata to package.json |
+| [跳过] | 2026-03-02 | `091cd22` | feat: add author metadata to package.json |
 | [ ] | 2026-02-27 | `ae69360` | feat: 删除octobot数据迁移逻辑 |
 
 ---

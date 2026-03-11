@@ -121,6 +121,24 @@ interface CoworkSandboxProgress {
   url?: string;
 }
 
+interface McpServerConfigIPC {
+  id: string;
+  name: string;
+  description: string;
+  enabled: boolean;
+  transportType: 'stdio' | 'sse' | 'http';
+  command?: string;
+  args?: string[];
+  env?: Record<string, string>;
+  url?: string;
+  headers?: Record<string, string>;
+  isBuiltIn: boolean;
+  githubUrl?: string;
+  registryId?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 interface WindowState {
   isMaximized: boolean;
   isFullscreen: boolean;
@@ -199,6 +217,13 @@ interface IElectronAPI {
       config: Record<string, string>
     ) => Promise<{ success: boolean; result?: EmailConnectivityTestResult; error?: string }>;
     onChanged: (callback: () => void) => () => void;
+  };
+  mcp: {
+    list: () => Promise<{ success: boolean; servers?: McpServerConfigIPC[]; error?: string }>;
+    create: (data: any) => Promise<{ success: boolean; servers?: McpServerConfigIPC[]; error?: string }>;
+    update: (id: string, data: any) => Promise<{ success: boolean; servers?: McpServerConfigIPC[]; error?: string }>;
+    delete: (id: string) => Promise<{ success: boolean; servers?: McpServerConfigIPC[]; error?: string }>;
+    setEnabled: (options: { id: string; enabled: boolean }) => Promise<{ success: boolean; servers?: McpServerConfigIPC[]; error?: string }>;
   };
   api: {
     fetch: (options: {
@@ -347,6 +372,13 @@ interface IElectronAPI {
     listAllRuns: (limit?: number, offset?: number) => Promise<any>;
     onStatusUpdate: (callback: (data: any) => void) => () => void;
     onRunUpdate: (callback: (data: any) => void) => () => void;
+  };
+  mcp: {
+    list: () => Promise<any>;
+    create: (data: any) => Promise<any>;
+    update: (id: string, data: any) => Promise<any>;
+    delete: (id: string) => Promise<any>;
+    setEnabled: (options: { id: string; enabled: boolean }) => Promise<any>;
   };
   permissions: {
     checkCalendar: () => Promise<{ success: boolean; status?: string; error?: string; autoRequested?: boolean }>;

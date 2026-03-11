@@ -6,6 +6,7 @@ import { i18nService } from '../../services/i18n';
 import NavItem from './NavItem';
 import SessionList from './SessionList';
 import SearchModal from './SearchModal';
+import ConnectorIcon from '../icons/ConnectorIcon';
 import type { MainView } from '../../App';
 
 export interface SidebarProps {
@@ -14,6 +15,7 @@ export interface SidebarProps {
   onShowSkills: () => void;
   onShowCowork: () => void;
   onShowScheduledTasks: () => void;
+  onShowMcp: () => void;
   onNewChat: () => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
@@ -27,6 +29,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   onShowSkills,
   onShowCowork,
   onShowScheduledTasks,
+  onShowMcp,
   onNewChat,
   isCollapsed,
   onToggleCollapse,
@@ -140,6 +143,12 @@ const Sidebar: React.FC<SidebarProps> = ({
             label={i18nService.t('skills')}
             isActive={activeView === 'skills'}
             onClick={() => { setIsSearchOpen(false); onShowSkills(); }}
+          />
+          <NavItem
+            icon={<ConnectorIcon className="h-4 w-4" />}
+            label={i18nService.t('mcpServers')}
+            isActive={activeView === 'mcp'}
+            onClick={() => { setIsSearchOpen(false); onShowMcp(); }}
           />
         </div>
 

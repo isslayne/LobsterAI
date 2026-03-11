@@ -14,6 +14,7 @@ import PermissionOverlay from './components/cowork/PermissionOverlay';
 import Settings from './components/settings/Settings';
 import SkillsView from './components/skills/SkillsView';
 import ScheduledTasksView from './components/scheduledTasks/ScheduledTasksView';
+import { McpView } from './components/mcp';
 import WindowTitleBar from './components/window/WindowTitleBar';
 import AppUpdateModal from './components/update/AppUpdateModal';
 import { coworkService } from './services/cowork';
@@ -23,7 +24,7 @@ import { i18nService } from './services/i18n';
 import { setAvailableModels } from './store/slices/modelSlice';
 import { clearSelection } from './store/slices/quickActionSlice';
 
-export type MainView = 'cowork' | 'skills' | 'scheduledTasks';
+export type MainView = 'cowork' | 'skills' | 'scheduledTasks' | 'mcp';
 
 export interface SettingsOpenOptions {
   initialTab?: string;
@@ -133,6 +134,7 @@ const App: React.FC = () => {
           onShowSkills={() => setMainView('skills')}
           onShowCowork={() => setMainView('cowork')}
           onShowScheduledTasks={() => setMainView('scheduledTasks')}
+          onShowMcp={() => setMainView('mcp')}
           onNewChat={handleNewChat}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={handleToggleSidebar}
@@ -164,6 +166,15 @@ const App: React.FC = () => {
             )}
             {mainView === 'scheduledTasks' && (
               <ScheduledTasksView
+                isSidebarCollapsed={isSidebarFullyCollapsed}
+                isCollapsing={isSidebarCollapsed}
+                onToggleSidebar={handleToggleSidebar}
+                onNewChat={handleNewChat}
+                updateBadge={isSidebarFullyCollapsed ? updateBadge : undefined}
+              />
+            )}
+            {mainView === 'mcp' && (
+              <McpView
                 isSidebarCollapsed={isSidebarFullyCollapsed}
                 isCollapsing={isSidebarCollapsed}
                 onToggleSidebar={handleToggleSidebar}
